@@ -865,6 +865,18 @@ body.tiktok-mode header,body.tiktok-mode footer,body.tiktok-mode .tabbar,body.ti
 .backend-meta p{color:var(--muted);font-size:13px;margin-top:4px;line-height:1.5;overflow-wrap:anywhere}
 .server-accounts{margin-top:6px}
 @media(max-width:640px){.backend-meta{grid-template-columns:1fr}}
+
+/* ===== v18 : composeur d'envoi superadmin ===== */
+.compose-status{margin:14px 0 18px}
+.compose-vars{border:1px dashed var(--line2);border-radius:16px;padding:15px 16px;display:grid;gap:13px}
+.compose-vars>b{font-size:13.5px}
+.compose-vars .field label{font-size:12.5px;color:var(--muted)}
+.compose-vars .field input{min-height:46px;padding:11px 14px}
+#composeBody{min-height:168px;line-height:1.6}
+.compose-result{margin-top:2px}
+.compose-result.err{border-style:dashed}
+.compose-send{width:100%;min-height:54px;font-size:15.5px}
+.compose-send[disabled]{opacity:.55}
 </style>
 <noscript><style>.rv{opacity:1;transform:none}.view{display:block}</style></noscript>
 </head>
@@ -5824,8 +5836,8 @@ function fmtMailTime(ts){
 }
 function mailJournalHtml(){
  if(!mailLog.length)return emptyBox(
-  'Aucun e-mail pour le moment. Crée un compte, connecte-toi par code, achète un robot ou envoie un e-mail de test : chaque envoi simulé apparaîtra ici.',
-  'No email yet. Create an account, sign in with a code, buy a robot or send a test email: every simulated send will appear here.');
+  'Aucun e-mail pour le moment. Crée un compte, connecte-toi par code, achète un robot ou envoie un e-mail depuis le composeur : chaque envoi simulé apparaîtra ici.',
+  'No email yet. Create an account, sign in with a code, buy a robot or send an email from the composer: every simulated send will appear here.');
  return '<div class="mail-log">'+mailLog.map(function(m){
   return '<div class="mail-log-row"><div class="grow"><b>'+esc(m.to)+'</b>'
    +'<div class="mail-log-meta">'+esc(emailTypeLabel(m.type))
@@ -6395,8 +6407,8 @@ renderEmailAdmin=function(){
   +'<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center">'
   +'<h3 class="adm-h" style="margin:0">'+L('Journal des e-mails du site','Site email log')+'</h3>'
   +'<button class="btn ghost sm" type="button" onclick="clearMailLog()">'+L('Vider le journal','Clear log')+'</button></div>'
-  +'<p class="small muted" style="margin:8px 0 6px">'+L('Code inscription/connexion, bienvenue, confirmation achat/location, rappel renouvellement, réponse devis et tests : destinataire, modèle, objet, heure et statut. Statut actuel : simulation, envoi réel via Brevo dès le backend branché.',
-      'Signup/sign-in code, welcome, purchase/rental confirmation, renewal reminder, quote reply and tests: recipient, template, subject, time and status. Current status: simulation, real sending via Brevo once the backend is connected.')+'</p>'
+  +'<p class="small muted" style="margin:8px 0 6px">'+L('Code inscription/connexion, bienvenue, confirmation achat/location, rappel renouvellement, réponse devis et envois du composeur : destinataire, modèle, objet, heure et statut. Statut actuel : simulation, envoi réel via Brevo dès le backend branché.',
+      'Signup/sign-in code, welcome, purchase/rental confirmation, renewal reminder, quote reply and composer sends: recipient, template, subject, time and status. Current status: simulation, real sending via Brevo once the backend is connected.')+'</p>'
   +'<div id="mailJournal">'+mailJournalHtml()+'</div></div>';
  refreshTestPreview();
 };
@@ -6935,8 +6947,8 @@ function syncAdminGateNote(){
   if(!backendState.checked)
    note.textContent=L('Vérification du backend Render…','Checking the Render backend…');
   else if(backendState.present&&backendState.brevo)
-   note.textContent=L('Connexion vérifiée côté serveur Render (cookie admin). Les e-mails de code et de test partent en vrai via Brevo depuis '+senderLabel()+'.',
-                      'Sign-in is verified on the Render server (admin cookie). Code and test emails are sent for real via Brevo from '+senderLabel()+'.');
+   note.textContent=L('Connexion vérifiée côté serveur Render (cookie admin). Les e-mails de code et ceux du composeur superadmin partent en vrai via Brevo depuis '+senderLabel()+'.',
+                      'Sign-in is verified on the Render server (admin cookie). Code emails and super admin composer emails are sent for real via Brevo from '+senderLabel()+'.');
   else if(backendState.present)
    note.textContent=L('Backend Render détecté, mais la clé Brevo semble manquante côté serveur : connecte-toi pour voir l’état exact dans Emails & domaine.',
                       'Render backend detected, but the Brevo key seems missing on the server: sign in to see the exact state in Emails & domain.');
@@ -7068,8 +7080,8 @@ function backendStatusCardHtml(){
  else if(adminServer.error&&!status)
   intro=adminServer.error;
  else if(brevo)
-  intro=L('Le backend Render répond et <b style="color:var(--ink)">Brevo est branché</b> : les codes d’inscription/connexion et l’e-mail de test ci-dessous partent en vrai. Les autres e-mails automatiques (achat, renouvellement, réponse devis) restent en aperçu tant que leur envoi serveur n’est pas branché. Aucune clé API ne transite par cette page.',
-          'The Render backend responds and <b style="color:var(--ink)">Brevo is connected</b>: signup/sign-in codes and the test email below are sent for real. Other automatic emails (purchase, renewal, quote reply) stay as previews until their server sending is connected. No API key ever goes through this page.');
+  intro=L('Le backend Render répond et <b style="color:var(--ink)">Brevo est branché</b> : les codes d’inscription/connexion et les e-mails envoyés depuis le composeur ci-dessous partent en vrai. Les autres e-mails automatiques (achat, renouvellement, réponse devis) restent en aperçu tant que leur envoi serveur n’est pas branché. Aucune clé API ne transite par cette page.',
+          'The Render backend responds and <b style="color:var(--ink)">Brevo is connected</b>: signup/sign-in codes and emails sent from the composer below are sent for real. Other automatic emails (purchase, renewal, quote reply) stay as previews until their server sending is connected. No API key ever goes through this page.');
  else
   intro=L('Le backend Render répond, mais <b style="color:var(--ink)">la clé Brevo est manquante côté serveur</b> : ajoute le secret BREVO_API_KEY dans les variables d’environnement Render, puis redéploie. En attendant, aucun code ne peut partir par e-mail et aucun code n’est affiché aux clients.',
           'The Render backend responds, but <b style="color:var(--ink)">the Brevo key is missing on the server</b>: add the BREVO_API_KEY secret to the Render environment variables, then redeploy. Until then, no code can be sent by email and no code is shown to clients.');
@@ -7108,8 +7120,8 @@ function serverJournalHtml(){
  else if(!status||!status.journal.length)
   head='<div class="empty glass"><b style="color:var(--ink)">'
    +L('Aucun envoi réel journalisé côté serveur pour le moment.','No real send logged on the server yet.')+'</b><br>'
-   +L('Les codes d’inscription/connexion et les e-mails de test envoyés via Brevo apparaîtront ici.',
-       'Signup/sign-in codes and test emails sent via Brevo will appear here.')+'</div>';
+   +L('Les codes d’inscription/connexion et les e-mails envoyés depuis le composeur apparaîtront ici.',
+       'Signup/sign-in codes and emails sent from the composer will appear here.')+'</div>';
  else head='<div class="mail-log">'+status.journal.slice(0,30).map(function(m){
    m=m||{};
    var to=normEmail(m.to||m.email||m.recipient||m.destinataire||'');
@@ -7215,8 +7227,8 @@ function enhanceEmailAdminReal(){
  if(introCard){
   var introP=introCard.querySelector('p.small.muted');
   if(introP)introP.innerHTML=brevo
-   ?L('Backend Render branché : les codes clients et l’e-mail de test partent en vrai via Brevo depuis <b style="color:var(--ink)">'+esc(senderLabel())+'</b>, sans gêner le site. Ci-dessous : checklist, expéditeur, modèles personnalisables, test réel et journal serveur. Aucune vraie clé ne doit être collée dans cette page.',
-      'Render backend connected: client codes and the test email are sent for real via Brevo from <b style="color:var(--ink)">'+esc(senderLabel())+'</b>, without affecting the site. Below: checklist, sender, customisable templates, real test and server log. No real key must ever be pasted into this page.')
+   ?L('Backend Render branché : les codes clients et les e-mails du composeur partent en vrai via Brevo depuis <b style="color:var(--ink)">'+esc(senderLabel())+'</b>, sans gêner le site. Ci-dessous : checklist, expéditeur, composeur d’envoi, modèles personnalisables et journal serveur. Aucune vraie clé ne doit être collée dans cette page.',
+      'Render backend connected: client codes and composer emails are sent for real via Brevo from <b style="color:var(--ink)">'+esc(senderLabel())+'</b>, without affecting the site. Below: checklist, sender, email composer, customisable templates and server log. No real key must ever be pasted into this page.')
    :L('Backend Render détecté, mais <b style="color:var(--ink)">la clé Brevo est manquante côté serveur</b> : ajoute le secret BREVO_API_KEY sur Render puis redéploie. Ci-dessous : checklist, expéditeur, modèles, test et journal dès que l’envoi réel sera actif.',
       'Render backend detected, but <b style="color:var(--ink)">the Brevo key is missing on the server</b>: add the BREVO_API_KEY secret on Render, then redeploy. Below: checklist, sender, templates, test and log once real sending is active.');
  }
@@ -7231,8 +7243,8 @@ function enhanceEmailAdminReal(){
    if(backendSel)backendSel.value='done';
    if(secretDesc)secretDesc.innerHTML=L('Clé détectée côté serveur Render (secret BREVO_API_KEY) : elle n’apparaît jamais dans cette page ni dans GitHub.',
                                         'Key detected on the Render server (BREVO_API_KEY secret): it never appears on this page or in GitHub.');
-   if(backendDesc)backendDesc.innerHTML=L('Backend d’envoi branché : codes d’inscription/connexion et e-mail de test envoyés en vrai via Brevo, journalisés ci-dessous. Achat, renouvellement et réponse devis restent en aperçu tant que leur envoi serveur n’est pas branché.',
-                                          'Sending backend connected: signup/sign-in codes and test email sent for real via Brevo, logged below. Purchase, renewal and quote reply stay as previews until their server sending is connected.');
+   if(backendDesc)backendDesc.innerHTML=L('Backend d’envoi branché : codes d’inscription/connexion et e-mails du composeur envoyés en vrai via Brevo, journalisés ci-dessous. Achat, renouvellement et réponse devis restent en aperçu tant que leur envoi serveur n’est pas branché.',
+                                          'Sending backend connected: signup/sign-in codes and composer emails sent for real via Brevo, logged below. Purchase, renewal and quote reply stay as previews until their server sending is connected.');
   }else{
    if(backendDesc)backendDesc.innerHTML=L('Backend Render détecté, mais envoi inactif : ajoute le secret BREVO_API_KEY dans les variables d’environnement Render, puis redéploie. Cette étape se cochera automatiquement quand Brevo répondra.',
                                           'Render backend detected, but sending inactive: add the BREVO_API_KEY secret to the Render environment variables, then redeploy. This step will tick itself once Brevo responds.');
@@ -7246,8 +7258,8 @@ function enhanceEmailAdminReal(){
   var submitBtn=configForm.querySelector('button[type="submit"]');
   upsertNote(configForm,'backendConfigNote','real-note',
    '<b>'+L('Expéditeur réel côté serveur : ','Real sender on the server: ')+esc(senderLabel())+'.</b> '
-   +L('Les champs ci-dessus règlent les aperçus et l’e-mail de test dans cette session ; pour changer l’expéditeur réel des codes, modifie la configuration du serveur Render (et l’expéditeur validé dans Brevo).',
-       'The fields above control previews and the test email in this session; to change the real code sender, update the Render server configuration (and the validated sender in Brevo).'),
+   +L('Les champs ci-dessus règlent les aperçus et le composeur dans cette session ; pour changer l’expéditeur réel des codes, modifie la configuration du serveur Render (et l’expéditeur validé dans Brevo).',
+       'The fields above control previews and the composer in this session; to change the real code sender, update the Render server configuration (and the validated sender in Brevo).'),
    submitBtn);
  }
  /* modeles : apercu + test, code reel genere serveur */
@@ -7255,7 +7267,7 @@ function enhanceEmailAdminReal(){
  var tplCard=tplTabs?tplTabs.closest('.card'):null;
  if(tplCard){
   upsertNote(tplCard,'backendTplNote','real-note',
-   '<b>'+L('Modèles utilisés pour l’aperçu et l’e-mail de test réel.','Templates used for the preview and the real test email.')+'</b> '
+   '<b>'+L('Modèles utilisés pour l’aperçu et le composeur d’envoi ci-dessus.','Templates used for the preview and the email composer above.')+'</b> '
    +L('L’e-mail de code envoyé aux clients est généré côté serveur ; personnaliser un modèle ici ne change pas encore le code réel tant que les modèles ne sont pas enregistrés côté backend.',
        'The code email sent to clients is generated on the server; customising a template here does not change the real code email yet until templates are saved on the backend.'),
    null);
@@ -7283,8 +7295,8 @@ function enhanceEmailAdminReal(){
  var journalCard=journal?journal.closest('.card'):null;
  if(journalCard){
   var journalDesc=journalCard.querySelector('p.small.muted');
-  if(journalDesc)journalDesc.textContent=L('Journal réel du serveur : codes d’inscription/connexion et e-mails de test envoyés via Brevo (destinataire, modèle, objet, heure, statut). Les envois simulés de cette session, s’il y en a, sont listés séparément en dessous.',
-      'Real server log: signup/sign-in codes and test emails sent via Brevo (recipient, template, subject, time, status). Simulated sends from this session, if any, are listed separately below.');
+  if(journalDesc)journalDesc.textContent=L('Journal réel du serveur : codes d’inscription/connexion et e-mails envoyés depuis le superadmin via Brevo (destinataire, modèle, objet, heure, statut). Les envois simulés de cette session, s’il y en a, sont listés séparément en dessous.',
+      'Real server log: signup/sign-in codes and emails sent from the super admin via Brevo (recipient, template, subject, time, status). Simulated sends from this session, if any, are listed separately below.');
   var clearBtn=journalCard.querySelector('button.btn.ghost');
   if(clearBtn){
    clearBtn.textContent=L('Actualiser le journal','Refresh log');
@@ -7371,6 +7383,397 @@ setLang=function(l){_setLang17(l);syncAdminGateNote();};
 syncAdminGateNote();
 renderClientGate();
 backendReady=detectBackend();
+</script>
+
+<script>
+/* ===== v18 : superadmin -> Emails, composeur d'envoi reel =====
+   Remplace la carte "e-mail de test" par un composeur visible en haut de
+   l'onglet : destinataire libre ou client connu (serveur + local), modele
+   parmi les 5 existants ou message libre, pre-remplissage avec valeurs
+   d'exemple modifiables, objet/titre/message editables, apercu stylé
+   EDGEFX en temps reel. Backend present : envoi reel via
+   POST /api/admin/test-email {to,subject,title,body}, confirmation ou
+   erreur serveur affichee, journal serveur actualise. Sans backend :
+   simulation etiquetee et notee au journal local, comme avant. */
+var _emailTypeLabel18=emailTypeLabel;
+emailTypeLabel=function(type){
+ if(type==='free')return L('Message libre','Free message');
+ return _emailTypeLabel18(type);
+};
+var composeMail={
+ to:'',type:'code',subject:'',title:'',body:'',bodyEmail:'',
+ vars:{prenom:'Alex',robot:'Burst Gold EA',licence:'EDGEFX-7K2P-9QX4-M8RD',
+       expiration:'',code:'482 913'},
+ dirty:false,initialized:false,lang:'',busy:false,result:'',error:''
+};
+composeMail.vars.expiration=fmtLicDate(addMonthsISO(isoDay(0),1));
+
+function composeVarsMap(){
+ var email=validEmail(composeMail.to)?normEmail(composeMail.to)
+  :(composeMail.bodyEmail||'alex@exemple.fr');
+ return{
+  prenom:composeMail.vars.prenom,email:email,
+  code:String(composeMail.vars.code||'').replace(/\s/g,''),
+  robot:composeMail.vars.robot,licence:composeMail.vars.licence,
+  expiration:composeMail.vars.expiration,plateforme:'MT5',
+  lien_espace_client:'https://edgefx.fr/#/client',
+  projet:L('Application mobile white label','White-label mobile application'),
+  reponse:L('Merci pour ton brief. On te propose un démarrage sous 7 jours, prix et étapes détaillés dans ton espace client.',
+            'Thanks for your brief. We can start within 7 days; price and steps are detailed in your client area.')
+ };
+}
+function applyComposeTemplate(type){
+ composeMail.type=type;
+ composeMail.dirty=false;composeMail.initialized=true;composeMail.lang=LANG;
+ testMail.type=type==='free'?'code':type;
+ var vars=composeVarsMap();
+ composeMail.bodyEmail=vars.email;
+ if(type==='free'){
+  composeMail.subject='';
+  composeMail.title=L('Bonjour ','Hello ')+composeMail.vars.prenom;
+  composeMail.body='';
+  return;
+ }
+ var tpl=tplOf(type);
+ composeMail.subject=fillVars(tpl.subject,vars);
+ composeMail.title=fillVars(tpl.title,vars);
+ composeMail.body=fillVars(tpl.intro,vars);
+ if(type==='code'){
+  composeMail.body+='\n\n'+L('Ton code : ','Your code: ')+composeMail.vars.code
+   +L(' (code d’exemple : remplace-le par le vrai code si besoin).',
+      ' (example code: replace it with the real code if needed).');
+ }
+ if(type==='welcome'){
+  composeMail.body+='\n\n'+L('Compte client : ','Client account: ')+vars.email
+   +'\n'+L('Connexion : code reçu par e-mail, aucun mot de passe à retenir.',
+           'Sign-in: code received by email, no password to remember.');
+ }
+ if(type==='purchase'||type==='renewal'){
+  composeMail.body+='\n\n'+L('Robot : ','Robot: ')+composeMail.vars.robot+' · MT5'
+   +'\n'+L('Licence : ','Licence: ')+(type==='renewal'
+     ?L('location 1 mois, expire le ','1-month rental, expires ')+composeMail.vars.expiration
+     :L('achat, licence à vie','purchase, lifetime licence'))
+   +'\n'+L('Clé de licence : ','Licence key: ')+composeMail.vars.licence
+   +'\n'+L('Compte client : ','Client account: ')+vars.email;
+ }
+ if(type==='quote'){
+  composeMail.body+='\n\n'+L('Demande : ','Request: ')+vars.projet
+   +'\n'+L('Réponse EDGEFX : ','EDGEFX reply: ')+vars.reponse;
+ }
+}
+function knownComposeClients(){
+ var seen={},out=[];
+ function add(name,email,server){
+  email=normEmail(email);
+  if(!validEmail(email)||seen[email])return;
+  seen[email]=1;
+  out.push({name:String(name||'').trim(),email:email,server:!!server});
+ }
+ if(adminServer.status&&adminServer.status.accounts)
+  adminServer.status.accounts.forEach(function(a){
+   a=a||{};add(a.prenom||a.firstName||a.name||a.nom,a.email||a.mail,true);
+  });
+ (DB.accounts||[]).forEach(function(a){add(a.name,a.email,false);});
+ (DB.clients||[]).forEach(function(c){add(c.name,c.mail,false);});
+ return out;
+}
+function composeClientsOptionsHtml(){
+ var clients=knownComposeClients();
+ var html='<option value="">'+L('Choisir un client connu…','Pick a known client…')+'</option>';
+ clients.forEach(function(c){
+  html+='<option value="'+esc(c.email)+'"'
+   +(normEmail(composeMail.to)===c.email?' selected':'')+'>'
+   +esc((c.name?c.name+' — ':'')+c.email)
+   +(c.server?' · '+L('compte serveur','server account'):'')+'</option>';
+ });
+ return html;
+}
+function composePreviewHtml(){
+ var vars=composeVarsMap();
+ var subject=fillVars(composeMail.subject,vars).trim();
+ var title=fillVars(composeMail.title,vars).trim();
+ var body=composeMail.body.trim();
+ var footer=composeMail.type==='free'
+  ?L('EDGEFX · edgefx.fr — Une question ? Réponds à cet e-mail ou écris-nous sur Telegram : t.me/edgefxsav.',
+     'EDGEFX · edgefx.fr — A question? Reply to this email or write to us on Telegram: t.me/edgefxsav.')
+  :fillVars(tplOf(composeMail.type).footer,vars);
+ return '<div class="mailmock">'
+  +'<div class="mailmock-meta"><b>'+esc(emailConfig.senderName)+'</b> &lt;'+esc(emailConfig.senderEmail)+'&gt;<br>'
+  +L('À','To')+' : '+esc(validEmail(composeMail.to)?normEmail(composeMail.to):L('destinataire@exemple.fr','recipient@example.com'))
+  +(emailConfig.replyTo?'<br>Reply-To : '+esc(emailConfig.replyTo):'')
+  +'<br><b>'+esc(subject||L('(objet vide)','(empty subject)'))+'</b></div>'
+  +'<div class="mailmock-body"><div class="mail-card">'
+  +'<div class="mail-head"><div class="mail-logo">EDGE<span>FX</span></div>'
+  +'<p>'+L('Robots MT5 · Codage sur mesure · Service prestataires','MT5 Robots · Custom coding · Provider service')+'</p></div>'
+  +'<div class="mail-content"><h2>'+richMailText(title||L('(titre vide)','(empty title)'),vars)+'</h2>'
+  +'<p>'+richMailText(body||L('(message vide : écris ton texte à gauche, il apparaîtra ici en temps réel.)',
+                               '(empty message: type your text on the left, it will appear here in real time.)'),vars)+'</p></div>'
+  +'<div class="mail-foot">'+richMailText(footer,vars)+'</div>'
+  +'</div></div></div>';
+}
+function composeResultHtml(){
+ if(composeMail.error)
+  return '<div class="real-note compose-result err" role="alert"><b>'+esc(composeMail.error)+'</b></div>';
+ if(composeMail.result)
+  return '<div class="real-note compose-result" role="status"><b>'+esc(composeMail.result)+'</b></div>';
+ return '';
+}
+function composeStatusHtml(){
+ if(backendState.present&&backendState.brevo)
+  return '<div class="real-note compose-status"><b>'+L('Envoi réel activé.','Real sending on.')+'</b> '
+   +L('Ton e-mail partira en vrai via Brevo depuis '+esc(senderLabel())+', dans le même style que l’aperçu. Il apparaîtra ensuite dans le journal ci-dessous.',
+      'Your email will be sent for real via Brevo from '+esc(senderLabel())+', in the same style as the preview. It will then appear in the log below.')
+   +'</div>';
+ if(backendState.present)
+  return '<div class="sim-note compose-status"><b>'+L('Backend détecté, clé Brevo manquante côté serveur.','Backend detected, Brevo key missing on the server.')+'</b> '
+   +L('L’envoi échouera tant que le secret BREVO_API_KEY n’est pas ajouté sur Render.',
+      'Sending will fail until the BREVO_API_KEY secret is added on Render.')+'</div>';
+ return '<div class="sim-note compose-status"><b>'+L('Simulation — aucun e-mail réel ne part sans le backend.','Simulation — no real email is sent without the backend.')+'</b> '
+  +L('Tu peux tout préparer et tester l’aperçu : l’envoi sera noté au journal comme simulé. Sur le site en production, le même bouton envoie en vrai via Brevo.',
+      'You can prepare everything and test the preview: sending will be recorded in the log as simulated. On the production site, the same button sends for real via Brevo.')
+  +'</div>';
+}
+function composeCardHtml(){
+ var clients=knownComposeClients();
+ var v=composeMail.vars;
+ return '<span class="tag">'+L('Superadmin · Envoi direct','Super admin · Direct sending')+'</span>'
+  +'<h3 class="adm-h" style="margin-top:12px">'+L('Envoyer un email','Send an email')+'</h3>'
+  +'<p class="small muted">'+L('Choisis un destinataire et un modèle : objet, titre et message se pré-remplissent avec des valeurs d’exemple que tu peux modifier. Vérifie l’aperçu stylé EDGEFX, puis envoie.',
+      'Pick a recipient and a template: subject, title and message are pre-filled with example values you can edit. Check the styled EDGEFX preview, then send.')
+  +'</p>'
+  +composeStatusHtml()
+  +'<div class="test-mail-grid"><form class="form" onsubmit="sendComposeEmail(event)">'
+  +(clients.length
+    ?'<div class="field"><label for="composeClientPick">'+L('Client connu (choix rapide)','Known client (quick pick)')+'</label>'
+     +'<select id="composeClientPick" onchange="pickComposeClient(this.value)">'
+     +composeClientsOptionsHtml()+'</select></div>':'')
+  +'<div class="field"><label for="composeTo">'+L('Destinataire','Recipient')+'</label>'
+  +'<input id="composeTo" type="email" required list="composeClientsList" autocomplete="email" placeholder="'
+  +L('client@email.fr','client@email.com')+'" value="'+esc(composeMail.to)+'"'
+  +' oninput="setComposeTo(this.value)" onchange="commitComposeTo(this.value)">'
+  +'<datalist id="composeClientsList">'
+  +clients.map(function(c){return '<option value="'+esc(c.email)+'">'+esc(c.name)+'</option>';}).join('')
+  +'</datalist></div>'
+  +'<div class="field"><label for="composeType">'+L('Modèle d’email','Email template')+'</label>'
+  +'<select id="composeType" onchange="setComposeType(this.value)">'
+  +EMAIL_TYPES.map(function(t){
+     return '<option value="'+t+'"'+(composeMail.type===t?' selected':'')+'>'+emailTypeLabel(t)+'</option>';
+    }).join('')
+  +'<option value="free"'+(composeMail.type==='free'?' selected':'')+'>'+emailTypeLabel('free')+'</option>'
+  +'</select></div>'
+  +'<div class="compose-vars"><b>'+L('Valeurs d’exemple modifiables','Editable example values')+'</b>'
+  +'<div class="f2"><div class="field"><label for="composeVarPrenom">'+L('Prénom','First name')+'</label>'
+  +'<input id="composeVarPrenom" value="'+esc(v.prenom)+'" oninput="setComposeVar(\'prenom\',this.value)"></div>'
+  +'<div class="field"><label for="composeVarRobot">Robot</label>'
+  +'<input id="composeVarRobot" value="'+esc(v.robot)+'" oninput="setComposeVar(\'robot\',this.value)"></div></div>'
+  +'<div class="f2"><div class="field"><label for="composeVarLicence">'+L('Clé de licence','Licence key')+'</label>'
+  +'<input id="composeVarLicence" value="'+esc(v.licence)+'" oninput="setComposeVar(\'licence\',this.value)"></div>'
+  +'<div class="field"><label for="composeVarExpiration">Expiration</label>'
+  +'<input id="composeVarExpiration" value="'+esc(v.expiration)+'" oninput="setComposeVar(\'expiration\',this.value)"></div></div>'
+  +(composeMail.type==='code'
+    ?'<div class="field"><label for="composeVarCode">'+L('Code affiché dans l’email','Code shown in the email')+'</label>'
+     +'<input id="composeVarCode" value="'+esc(v.code)+'" oninput="setComposeVar(\'code\',this.value)"></div>':'')
+  +'<p class="small muted" style="margin:0">'+L('Changer une valeur met à jour le texte pré-rempli. Tu peux aussi modifier directement l’objet, le titre et le message ci-dessous.',
+      'Changing a value updates the pre-filled text. You can also edit the subject, title and message directly below.')
+  +'</p></div>'
+  +'<div class="field"><label for="composeSubject">'+L('Objet','Subject')+'</label>'
+  +'<input id="composeSubject" value="'+esc(composeMail.subject)+'" placeholder="'
+  +L('Objet de l’email','Email subject')+'" oninput="setComposeField(\'subject\',this.value)"></div>'
+  +'<div class="field"><label for="composeTitle">'+L('Titre dans l’email','Title inside the email')+'</label>'
+  +'<input id="composeTitle" value="'+esc(composeMail.title)+'" placeholder="'
+  +L('Titre affiché en haut du message','Title shown at the top of the message')
+  +'" oninput="setComposeField(\'title\',this.value)"></div>'
+  +'<div class="field"><label for="composeBody">Message</label>'
+  +'<textarea id="composeBody" placeholder="'
+  +L('Écris ton message… Entoure un texte de ** pour le mettre en gras dans l’aperçu.',
+      'Write your message… Wrap text in ** to make it bold in the preview.')
+  +'" oninput="setComposeField(\'body\',this.value)">'+esc(composeMail.body)+'</textarea></div>'
+  +'<div id="composeResult">'+composeResultHtml()+'</div>'
+  +'<button class="btn solid compose-send" id="composeSendBtn" type="submit"'
+  +(composeMail.busy?' disabled':'')+'>'
+  +(composeMail.busy?L('Envoi en cours…','Sending…'):L('Envoyer maintenant','Send now'))+'</button>'
+  +'</form>'
+  +'<div class="tpl-preview"><div class="small muted" style="margin-bottom:10px"><b style="color:var(--ink)">'
+  +L('Aperçu en temps réel','Live preview')+'</b> · '
+  +L('même style que les emails reçus par les clients','same style as the emails clients receive')
+  +'</div><div id="composePreview">'+composePreviewHtml()+'</div></div>'
+  +'</div>';
+}
+function buildComposer(){
+ var box=$('adminEmails');if(!box||!box.innerHTML.trim())return;
+ if(!composeMail.initialized)applyComposeTemplate(composeMail.type);
+ else if(composeMail.lang!==LANG){
+  composeMail.result='';composeMail.error='';
+  if(!composeMail.dirty)applyComposeTemplate(composeMail.type);
+  else composeMail.lang=LANG;
+ }
+ var card=document.getElementById('composeCard');
+ if(!card){
+  var testTo=$('testMailTo');
+  card=testTo?testTo.closest('.card'):null;
+  if(!card)return;
+  card.id='composeCard';
+ }
+ card.innerHTML=composeCardHtml();
+ card.style.marginTop='18px';
+ var ref=document.getElementById('backendStatusCard')||box.firstElementChild;
+ if(ref&&ref!==card&&ref.nextSibling!==card)
+  box.insertBefore(card,ref.nextSibling);
+}
+function refreshComposePreview(){
+ var p=$('composePreview');
+ if(p)p.innerHTML=composePreviewHtml();
+}
+function syncComposeFields(){
+ var map={composeTo:composeMail.to,composeSubject:composeMail.subject,
+  composeTitle:composeMail.title,composeBody:composeMail.body};
+ Object.keys(map).forEach(function(id){
+  var el=$(id);if(el&&el.value!==map[id])el.value=map[id];
+ });
+ refreshComposePreview();
+}
+function replaceInCompose(oldValue,newValue){
+ if(!oldValue||oldValue===newValue)return;
+ ['subject','title','body'].forEach(function(k){
+  composeMail[k]=composeMail[k].split(oldValue).join(newValue);
+ });
+}
+function setComposeTo(value){
+ composeMail.to=value;
+ refreshComposePreview();
+}
+function commitComposeTo(value){
+ composeMail.to=value;
+ var email=normEmail(value);
+ if(validEmail(email)){
+  replaceInCompose(composeMail.bodyEmail,email);
+  composeMail.bodyEmail=email;
+ }
+ syncComposeFields();
+}
+function pickComposeClient(email){
+ if(!email)return;
+ var client=knownComposeClients().filter(function(c){return c.email===email;})[0];
+ composeMail.to=email;
+ var toInput=$('composeTo');if(toInput)toInput.value=email;
+ if(client&&client.name){
+  var prenom=firstNameOf(client.name,email);
+  replaceInCompose(composeMail.vars.prenom,prenom);
+  composeMail.vars.prenom=prenom;
+  var pInput=$('composeVarPrenom');if(pInput)pInput.value=prenom;
+ }
+ commitComposeTo(email);
+}
+function refreshComposeClients(){
+ var sel=$('composeClientPick');
+ if(sel)sel.innerHTML=composeClientsOptionsHtml();
+}
+function setComposeType(type){
+ composeMail.result='';composeMail.error='';
+ applyComposeTemplate(type);
+ buildComposer();
+ var sel=$('composeType');if(sel)sel.focus();
+}
+function setComposeVar(key,value){
+ var old=composeMail.vars[key];
+ composeMail.vars[key]=value;
+ replaceInCompose(old,value);
+ syncComposeFields();
+}
+function setComposeField(key,value){
+ composeMail[key]=value;
+ composeMail.dirty=true;
+ refreshComposePreview();
+}
+function updateComposeSendUi(){
+ var btn=$('composeSendBtn');
+ if(btn){
+  btn.disabled=composeMail.busy;
+  btn.textContent=composeMail.busy?L('Envoi en cours…','Sending…'):L('Envoyer maintenant','Send now');
+ }
+ var res=$('composeResult');
+ if(res)res.innerHTML=composeResultHtml();
+}
+function sendComposeEmail(e){
+ e.preventDefault();
+ if(composeMail.busy)return;
+ var to=normEmail(composeMail.to);
+ var vars=composeVarsMap();
+ var subject=fillVars(composeMail.subject,vars).trim();
+ var title=fillVars(composeMail.title,vars).trim();
+ var body=fillVars(composeMail.body,vars).replace(/\*\*/g,'').trim();
+ composeMail.result='';composeMail.error='';
+ if(!validEmail(to)){
+  composeMail.error=L('Entre l’e-mail du destinataire.','Enter the recipient email.');
+  updateComposeSendUi();return;
+ }
+ if(!subject||!body){
+  composeMail.error=L('Ajoute un objet et un message avant d’envoyer.','Add a subject and a message before sending.');
+  updateComposeSendUi();return;
+ }
+ composeMail.to=to;testMail.to=to;
+ if(!backendState.present){
+  mailLog.unshift({
+   id:'MAIL-'+(mailLogSeq++),
+   type:composeMail.type==='free'?'test':composeMail.type,
+   template:composeMail.type,to:to,subject:subject,time:Date.now(),
+   status:L('Simulé — backend Brevo à brancher','Simulated — Brevo backend to connect')
+  });
+  var j=$('mailJournal');if(j)j.innerHTML=mailJournalHtml();
+  composeMail.result=L('Simulation : email non envoyé (backend absent), noté au journal pour '+to+'. Sur le site en production, il partira en vrai via Brevo.',
+                       'Simulation: email not sent (no backend), recorded in the log for '+to+'. On the production site, it will be sent for real via Brevo.');
+  updateComposeSendUi();
+  toast(composeMail.result);
+  return;
+ }
+ composeMail.busy=true;updateComposeSendUi();
+ return apiCall('/api/admin/test-email','POST',
+  {to:to,subject:subject,title:title,body:body}).then(function(result){
+  composeMail.busy=false;
+  if(result.ok&&(!result.data||result.data.ok!==false)){
+   testMail.sent=true;
+   composeMail.result=L('Email envoyé à '+to+' via Brevo. Vérifie la boîte de réception (et les spams) : l’envoi apparaît dans le journal ci-dessous.',
+                        'Email sent to '+to+' via Brevo. Check the inbox (and spam): the send appears in the log below.');
+   updateComposeSendUi();
+   toast(L('Email envoyé à '+to,'Email sent to '+to));
+   return fetchAdminStatus();
+  }
+  var raw=serverErrorRaw(result.data);
+  var msg;
+  if(result.status===401||result.status===403)
+   msg=L('Session admin serveur expirée : reconnecte-toi au superadmin puis renvoie l’email.',
+         'Server admin session expired: sign back in to the super admin, then resend the email.');
+  else if(result.status===502||result.status===503)
+   msg=L('Envoi impossible via Brevo : vérifie le secret BREVO_API_KEY, l’expéditeur validé et les IP autorisées côté Brevo / Render.',
+         'Sending via Brevo failed: check the BREVO_API_KEY secret, the validated sender and the authorised IPs in Brevo / Render.');
+  else if(result.network||result.status===0)
+   msg=L('Connexion au serveur impossible : email non envoyé.',
+         'Cannot reach the server: email not sent.');
+  else
+   msg=L('Email refusé par le serveur (erreur '+result.status+').',
+         'Email rejected by the server (error '+result.status+').');
+  if(raw&&raw.length<=240)msg+=' '+L('Détail serveur : ','Server detail: ')+raw;
+  composeMail.error=msg;
+  updateComposeSendUi();
+  toast(msg);
+ });
+}
+
+/* branchements : le composeur survit aux re-rendus, suit le journal serveur
+   et la liste des clients connus */
+var _renderEmailAdmin18=renderEmailAdmin;
+renderEmailAdmin=function(){_renderEmailAdmin18();buildComposer();};
+var _fetchAdminStatus18=fetchAdminStatus;
+fetchAdminStatus=function(){
+ return _fetchAdminStatus18().then(function(status){
+  buildComposer();
+  return status;
+ });
+};
+var _renderAdmin18=renderAdmin;
+renderAdmin=function(){_renderAdmin18();refreshComposeClients();};
+
+buildComposer();
 </script>
 
 </body>
