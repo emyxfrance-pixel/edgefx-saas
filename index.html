@@ -753,6 +753,67 @@ body.tiktok-mode header,body.tiktok-mode footer,body.tiktok-mode .tabbar,body.ti
  .identity-bar .btn{width:100%}
 }
 
+
+/* ===== v15 : offres par robot, import backtest MT4/MT5, Brevo ===== */
+.offer-note{border:1px solid var(--line2);background:var(--glass2);border-radius:16px;padding:14px 16px;font-size:13.5px;color:var(--ink2);margin-bottom:6px}
+.offer-note b{color:var(--ink)}
+.offer-admin{flex-basis:100%;border:1px solid var(--line);border-radius:17px;padding:15px;background:var(--glass);margin-top:2px}
+.offer-admin-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline;margin-bottom:11px}
+.offer-admin-head b{font-size:14.5px}
+.offer-admin-head span{font-size:12.5px;color:var(--muted)}
+.offer-toggles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.offer-toggle{display:flex;align-items:center;gap:12px;text-align:left;border:1px solid var(--line2);background:var(--glass2);border-radius:15px;padding:13px 14px;min-height:62px;color:var(--ink);transition:border-color .2s,background .2s;width:100%}
+.offer-toggle:hover{border-color:var(--ink)}
+.offer-toggle:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.offer-toggle .offer-toggle-txt{flex:1;min-width:0}
+.offer-toggle .offer-toggle-txt b{display:block;font-size:14px}
+.offer-toggle .offer-toggle-txt small{display:block;color:var(--muted);font-size:12px;margin-top:2px;line-height:1.4}
+.offer-toggle.off{opacity:.62}
+.offer-toggle.off .offer-toggle-txt small{text-decoration:line-through}
+.offer-state{font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+.offer-toggle.on .offer-state{color:var(--ink)}
+.switch{width:52px;height:30px;flex:none;border-radius:99px;border:1px solid var(--line2);background:var(--glass3);position:relative;transition:background .22s,border-color .22s}
+.switch i{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--ink);transition:transform .22s,background .22s}
+.offer-toggle.on .switch{background:var(--inv);border-color:var(--inv)}
+.offer-toggle.on .switch i{transform:translateX(22px);background:var(--inv-ink)}
+.price-edit input:disabled{opacity:.4;text-decoration:line-through}
+.offer-single-tag{margin-top:10px}
+.bt-import{border:1.5px dashed var(--line2);border-radius:18px;padding:18px;background:var(--glass2);margin-bottom:14px;transition:border-color .2s,background .2s}
+.bt-import.drag{border-color:var(--ink);background:var(--glass3)}
+.bt-import h6{font-size:15px;margin-bottom:5px}
+.bt-import p{font-size:13px;color:var(--muted);line-height:1.55}
+.bt-import .bt-import-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:13px}
+.bt-import .bt-import-file{font-family:var(--mono);font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.bt-recap{margin-top:15px;border:1px solid var(--line2);border-radius:15px;overflow:hidden;background:var(--glass)}
+.bt-recap-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;padding:12px 14px;background:var(--glass3)}
+.bt-recap-head b{font-size:13.5px}
+.bt-recap-rows{display:grid}
+.bt-recap-row{display:grid;grid-template-columns:1.05fr 1fr 1fr;gap:10px;padding:9px 14px;font-size:12.5px;border-top:1px solid var(--line);align-items:baseline}
+.bt-recap-row.head{font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-size:10.5px;border-top:0}
+.bt-recap-row .before{color:var(--muted);text-decoration:line-through;overflow-wrap:anywhere}
+.bt-recap-row .after{font-weight:750;overflow-wrap:anywhere}
+.bt-recap-row .lbl{color:var(--ink2);font-weight:650}
+.bt-error{margin-top:13px;border:1px solid var(--line2);border-radius:14px;padding:13px 15px;background:var(--glass3);font-size:13.5px;color:var(--ink2);line-height:1.55}
+.bt-error b{color:var(--ink)}
+.alt-config{border:1px solid var(--line);border-radius:15px;padding:14px 16px;background:var(--glass)}
+.alt-config summary{font-weight:750;cursor:pointer;min-height:32px}
+.alt-config .f2{margin-top:13px}
+.brevo-badge{display:inline-flex;padding:4px 11px;border-radius:99px;background:var(--inv);color:var(--inv-ink);font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase}
+.shell>*{min-width:0}
+#view-admin .card,.studio,.offer-admin,.bt-import{min-width:0;max-width:100%}
+.bt-import .btn{white-space:normal;text-align:center}
+.studio .url-row input{min-width:min(200px,100%)}
+.offer-toggle{min-width:0}
+@media(max-width:640px){
+ .offer-toggles{grid-template-columns:1fr}
+ .offer-toggle{min-height:58px}
+ .bt-recap-row{grid-template-columns:1fr 1fr;gap:4px 10px}
+ .bt-recap-row .lbl{grid-column:1/-1}
+ .bt-recap-row.head{display:none}
+ .bt-import{padding:15px}
+}
+@media(prefers-reduced-motion:reduce){.switch,.switch i,.offer-toggle{transition:none}}
+
 </style>
 <noscript><style>.rv{opacity:1;transform:none}.view{display:block}</style></noscript>
 </head>
@@ -845,7 +906,7 @@ body.tiktok-mode header,body.tiktok-mode footer,body.tiktok-mode .tabbar,body.ti
     <span class="num">01</span>
     <h2>Marketplace de robots</h2>
     <p class="desc">Des Expert Advisors MT5 prêts à l'emploi. Tu installes, tu actives, ça trade selon la stratégie.</p>
-    <div class="price"><b>149,99&nbsp;€</b><span>à l'achat · ou location selon le robot</span></div>
+    <div class="price"><b>149,99&nbsp;€</b><span>achat et/ou location selon le robot</span></div>
     <span class="cta">Voir les robots <span class="arrow">→</span></span>
    </a>
 
@@ -923,7 +984,7 @@ body.tiktok-mode header,body.tiktok-mode footer,body.tiktok-mode .tabbar,body.ti
   <div class="pagehead">
    <span class="k">01 · Marketplace de robots</span>
    <h1>Des robots MT5,<br>plug and play.</h1>
-   <p>Chaque robot s'installe en quelques minutes sur MetaTrader 5. Location mensuelle au prix du robot, ou achat définitif à 149,99&nbsp;€.</p>
+   <p>Chaque robot s'installe en quelques minutes sur MetaTrader. Selon le robot : location mensuelle, achat à vie, ou les deux — seules les offres activées sont affichées sur chaque fiche.</p>
   </div>
 
   <div class="tools">
@@ -943,7 +1004,7 @@ body.tiktok-mode header,body.tiktok-mode footer,body.tiktok-mode .tabbar,body.ti
    <div class="secttl"><div><h2>Installé en 4 étapes</h2><p>Aucune compétence technique requise. Le guide complet est fourni avec chaque licence.</p></div></div>
    <div class="how glass" style="margin:0">
     <div class="grid" style="grid-template-columns:repeat(4,1fr)" id="installGrid">
-     <div class="step"><div class="n">1</div><h3>Tu choisis ton robot</h3><p>Location mensuelle ou achat à 149,99&nbsp;€, licence activée immédiatement.</p></div>
+     <div class="step"><div class="n">1</div><h3>Tu choisis ton robot</h3><p>Location mensuelle et/ou achat à vie selon le robot, licence activée immédiatement.</p></div>
      <div class="step"><div class="n">2</div><h3>Tu télécharges le fichier</h3><p>Le fichier Expert Advisor et son guide d'installation, depuis ton espace client.</p></div>
      <div class="step"><div class="n">3</div><h3>Tu le glisses sur MT5</h3><p>Dans MetaTrader 5, tu déposes le robot sur le graphique du marché choisi.</p></div>
      <div class="step"><div class="n">4</div><h3>Tu actives</h3><p>Tu règles ton risque, tu cliques sur « Algo Trading », le robot prend le relais.</p></div>
@@ -954,7 +1015,7 @@ body.tiktok-mode header,body.tiktok-mode footer,body.tiktok-mode .tabbar,body.ti
   <section class="blk">
    <div class="secttl"><div><h2>Questions fréquentes</h2></div></div>
    <div class="faq">
-    <details class="glass"><summary>Location ou achat : quelle différence ?</summary><p>La location te donne accès au robot tant que l'abonnement est actif, au tarif mensuel propre à chaque robot. L'achat à 149,99&nbsp;€ est un paiement unique : la licence est à toi, sans renouvellement.</p></details>
+    <details class="glass"><summary>Location ou achat : quelle différence ?</summary><p>Chaque robot propose la location, l'achat, ou les deux : l'offre disponible est indiquée sur sa fiche. La location te donne accès au robot tant que l'abonnement est actif, au tarif mensuel propre à chaque robot. L'achat est un paiement unique : la licence est à toi à vie, sans renouvellement.</p></details>
     <details class="glass"><summary>Il me faut un VPS ?</summary><p>Un robot MT5 tourne tant que MetaTrader 5 est ouvert. Pour le laisser tourner 24h/24, un VPS est recommandé — le guide d'installation explique comment le configurer en quelques minutes.</p></details>
     <details class="glass"><summary>Quel broker puis-je utiliser ?</summary><p>N'importe quel broker compatible MetaTrader 5. Aucun broker n'est imposé pour utiliser les robots de la marketplace.</p></details>
     <details class="glass"><summary>Les robots garantissent-ils des gains ?</summary><p>Non. Aucun robot ne peut garantir de résultats. Le trading comporte un risque de perte en capital, y compris avec un Expert Advisor. Teste toujours une stratégie en compte démo avant de l'utiliser en réel.</p></details>
@@ -1471,9 +1532,9 @@ body.tiktok-mode header,body.tiktok-mode footer,body.tiktok-mode .tabbar,body.ti
     <div class="tabpane" id="a-clients" hidden><div class="card glass"><h3 class="adm-h">Clients</h3>
       <form class="adm-form" onsubmit="addClient(event)"><input id="newClientName" required placeholder="Nom du client" aria-label="Nom du client"><input id="newClientMail" type="email" required placeholder="E-mail du client" aria-label="E-mail du client"><button class="btn solid sm" type="submit">Ajouter</button></form>
       <div id="adminClients" data-dyn></div></div></div>
-    <div class="tabpane" id="a-robots" hidden><div class="card glass"><h3 class="adm-h">Robots de la marketplace</h3>
+    <div class="tabpane" id="a-robots" hidden><div class="card glass"><h3 class="adm-h">Robots de la marketplace</h3><p class="small muted" style="margin-bottom:16px">Pour chaque robot, active ou désactive l'offre mensuelle (location 1 mois) et l'offre à vie (achat) avec les interrupteurs ci-dessous. Au moins une offre doit rester active ; pour retirer complètement un robot de la marketplace, utilise « Masquer ».</p>
       <form class="adm-form" onsubmit="addRobot(event)"><input id="newRobotName" required placeholder="Nom du robot" aria-label="Nom du robot"><input id="newRobotPair" required placeholder="Paire, ex. XAUUSD" aria-label="Paire"><input id="newRobotRent" type="number" min="0" step="0.01" required placeholder="Location €/mois" aria-label="Location en euros par mois"><button class="btn solid sm" type="submit">Ajouter le robot</button></form>
-      <div id="adminRobots" data-dyn></div></div><div class="card glass" style="margin-top:18px"><h3 class="adm-h">Médias, bannière et backtest réel par robot</h3><p class="small muted" style="margin-bottom:16px">Pour chaque robot : ajoute plusieurs images et vidéos (fichier ou URL), choisis l’image de bannière qui remplace la bannière par défaut sur la carte et la fiche, puis saisis le vrai backtest MT4/MT5 — ses chiffres remplacent les stats de démonstration. Dans cette version statique, les fichiers ajoutés vivent le temps de la session : la persistance des fichiers viendra avec le backend et son stockage.</p><div id="adminRobotStudio" data-dyn></div></div></div>
+      <div id="adminRobots" data-dyn></div></div><div class="card glass" style="margin-top:18px"><h3 class="adm-h">Médias, bannière, offres et backtest réel par robot</h3><p class="small muted" style="margin-bottom:16px">Pour chaque robot : ajoute plusieurs images et vidéos (fichier ou URL), choisis l'image de bannière, puis importe directement le rapport de backtest MT4/MT5 (.htm/.html du Strategy Tester) — les chiffres sont lus et appliqués automatiquement, corrigeables ensuite dans les champs. Dans cette version statique, les fichiers ajoutés vivent le temps de la session : la persistance viendra avec le backend et son stockage.</p><div id="adminRobotStudio" data-dyn></div></div></div>
     <div class="tabpane" id="a-projects" hidden><div class="card glass"><h3 class="adm-h">Projets de codage</h3>
       <form class="adm-form" onsubmit="addProject(event)"><input id="newProjectName" required placeholder="Nom du projet" aria-label="Nom du projet"><input id="newProjectClient" required placeholder="Client / marque" aria-label="Client ou marque"><button class="btn solid sm" type="submit">Ajouter le projet</button></form>
       <div id="adminProjects" data-dyn></div></div></div>
@@ -4526,5 +4587,933 @@ renderEmailAdmin();
 renderAll();
 if(curView==='client'&&!clientSession.email)renderClientGate();
 </script>
+<script>
+/* ===== v15 : offres mensuelle / a vie par robot (superadmin),
+   import direct des rapports de backtest MT4/MT5 (.htm/.html),
+   emails Brevo recommande (gratuit) + domaine Amen ===== */
+
+/* --- offres par robot : etat + regles --- */
+function ensureOffers(p){
+ if(!p)return p;
+ if(p.offerRent===undefined)p.offerRent=true;
+ if(p.offerBuy===undefined)p.offerBuy=true;
+ if(!p.media)p.media=[];
+ if(p.coverIdx===undefined)p.coverIdx=-1;
+ if(p.btReal===undefined)p.btReal=null;
+ if(!p.platform)p.platform='MT5';
+ return p;
+}
+PRODUCTS.forEach(ensureOffers);
+function offerOn(p,mode){ensureOffers(p);return mode==='rent'?p.offerRent!==false:p.offerBuy!==false;}
+function offersLabel(p){
+ var r=offerOn(p,'rent'),b=offerOn(p,'buy');
+ if(r&&b)return L('Location + Achat','Rent + Buy');
+ if(r)return L('Location uniquement','Rent only');
+ if(b)return L('Achat à vie uniquement','Lifetime purchase only');
+ return L('Aucune offre','No offer');
+}
+function pruneCartOffers(){
+ var removed=[];
+ cart=cart.filter(function(i){
+  var p=prodById(i.id);
+  var ok=p&&offerOn(p,i.mode);
+  if(!ok)removed.push(p?p.name:i.id);
+  return !!ok;
+ });
+ return removed;
+}
+function toggleOffer(id,mode){
+ var p=prodById(id);if(!p)return;
+ ensureOffers(p);
+ var other=mode==='rent'?'buy':'rent';
+ var turningOff=offerOn(p,mode);
+ if(turningOff&&!offerOn(p,other)){
+  toast(L('Impossible : au moins une offre doit rester active pour '+p.name+'. Pour retirer complètement ce robot de la marketplace, utilise le bouton « Masquer ».',
+          'Not possible: at least one offer must stay active for '+p.name+'. To remove this robot from the marketplace entirely, use the “Hide” button.'));
+  renderAdmin();
+  return;
+ }
+ if(mode==='rent')p.offerRent=!p.offerRent;else p.offerBuy=!p.offerBuy;
+ var removed=pruneCartOffers();
+ renderAll();
+ if(curView==='robot'&&curRobotId===p.id)renderRobotDetail();
+ var name=mode==='rent'?L('Offre mensuelle (location 1 mois)','Monthly offer (1-month rental)')
+                       :L('Offre à vie (achat)','Lifetime offer (purchase)');
+ toast(offerOn(p,mode)
+  ?name+L(' activée pour ',' enabled for ')+p.name+L(' : visible sur la carte, la fiche et le panier.',' : visible on the card, product page and cart.')
+  :name+L(' désactivée pour ',' disabled for ')+p.name+L(' : elle n’apparaît plus sur la carte, la fiche ni le panier.',' : it no longer appears on the card, product page or cart.')
+   +(removed.length?L(' Retirée du panier en cours.',' Removed from the current cart.'):''));
+}
+function offerToggleHtml(p,mode){
+ var on=offerOn(p,mode);
+ var title=mode==='rent'?L('Offre mensuelle','Monthly offer'):L('Offre à vie','Lifetime offer');
+ var detail=mode==='rent'
+  ?L('Location 1 mois · licence 1 mois · ','1-month rental · 1-month licence · ')+money(p.rent)+L('/mois','/month')
+  :L('Achat · licence à vie · ','Purchase · lifetime licence · ')+money(p.buy);
+ return '<button type="button" class="offer-toggle '+(on?'on':'off')+'" role="switch" aria-checked="'+(on?'true':'false')+'"'
+  +' aria-label="'+esc(title+' — '+p.name)+'" onclick="toggleOffer(\''+p.id+'\',\''+mode+'\')">'
+  +'<span class="offer-toggle-txt"><b>'+title+'</b><small>'+detail+'</small></span>'
+  +'<span class="offer-state">'+(on?L('Activée','On'):L('Désactivée','Off'))+'</span>'
+  +'<span class="switch" aria-hidden="true"><i></i></span></button>';
+}
+function offersAdminHtml(p){
+ return '<div class="offer-admin"><div class="offer-admin-head"><b>'+L('Offres de ce robot','Offers for this robot')+'</b>'
+  +'<span>'+esc(offersLabel(p))+' · '+L('effet immédiat partout','immediate effect everywhere')+'</span></div>'
+  +'<div class="offer-toggles">'+offerToggleHtml(p,'rent')+offerToggleHtml(p,'buy')+'</div>'
+  +'<p class="small muted" style="margin-top:10px">'
+  +L('Au moins une offre doit rester active : les deux interrupteurs ne peuvent pas être désactivés en même temps. Pour retirer complètement le robot, utilise « Masquer ». Licence toujours logique : mensuel = 1 mois, à vie = sans expiration.',
+      'At least one offer must stay active: both switches cannot be off at the same time. To remove the robot entirely, use “Hide”. Licences stay logical: monthly = 1 month, lifetime = no expiry.')
+  +'</p></div>';
+}
+
+/* --- cartes marketplace : seules les offres actives --- */
+renderProducts=function(){
+ var q=($('q').value||'').toLowerCase(),sort=$('sort').value;
+ var list=PRODUCTS.filter(function(p){
+  ensureOffers(p);
+  return p.active&&(curCat==='Tous'||p.cat===curCat)&&
+   (p.name+' '+p.cat+' '+(p.catEn||'')+' '+p.market+' '+p.desc+' '+(p.descEn||'')+' '+pairOf(p)+' '+platformOf(p)
+    +' '+((p.btReal&&p.btReal.expert)||'')).toLowerCase().indexOf(q)>-1;
+ });
+ if(sort==='rent-asc')list.sort(function(a,b){
+  var ka=offerOn(a,'rent')?a.rent:Infinity,kb=offerOn(b,'rent')?b.rent:Infinity;return ka-kb;});
+ else if(sort==='rent-desc')list.sort(function(a,b){
+  var ka=offerOn(a,'rent')?a.rent:-Infinity,kb=offerOn(b,'rent')?b.rent:-Infinity;return kb-ka;});
+ else if(sort==='name')list.sort(function(a,b){return a.name.localeCompare(b.name);});
+ else list.sort(function(a,b){return b.pop-a.pop;});
+ if(!list.length){
+  $('pgrid').innerHTML='<div class="empty glass" style="grid-column:1/-1"><b style="color:var(--ink)">'+L('Aucun robot trouvé.','No robot found.')+'</b><br>'+L('Essaie un autre mot-clé ou une autre catégorie.','Try another keyword or category.')+'</div>';
+  return;
+ }
+ $('pgrid').innerHTML=list.map(function(p){
+  var cover=coverMedia(p),rate=ratingOf(p.id),real=hasRealBt(p),b=p.btReal||{};
+  var rent=offerOn(p,'rent'),buy=offerOn(p,'buy');
+  var btLine=real
+   ?'<p class="bt-line">'+L('Backtest réel','Real backtest')+' '+esc(platformOf(p))+' · '+esc(pairOf(p))+(tfOf(p)?' '+esc(tfOf(p)):'')
+     +(b.profit?' · '+esc(b.profit):'')+(b.pf?' · PF '+esc(b.pf):'')+(b.dd?' · DD '+esc(b.dd):'')+(b.win?' · '+esc(b.win):'')+'</p>'
+   :'<p class="bt-line"><span class="demo">'+L('Backtest démonstration','Demo backtest')+'</span></p>';
+  var prices='<div class="pprice">'
+   +(rent?'<div><span>'+L('Location · 1 mois','Rent · 1 month')+'</span><b>'+money(p.rent)+'</b> <span style="display:inline;text-transform:none;letter-spacing:0">'+L('/mois','/month')+'</span></div>':'')
+   +(buy?'<div><span>'+L('Achat · à vie','Buy · lifetime')+'</span><b>'+money(p.buy)+'</b></div>':'')
+   +'</div>';
+  var singleTag=(rent&&buy)?''
+   :'<div class="offer-single-tag"><span class="tag">'+esc(offersLabel(p))+'</span></div>';
+  var actions='<div class="row"><button class="btn ghost sm" onclick="openProduct(\''+p.id+'\')">'+L('Détails','Details')+'</button>'
+   +(rent?'<button class="btn '+(buy?'ghost':'solid')+' sm" onclick="addCart(\''+p.id+'\',\'rent\')">'+L('Louer 1 mois','Rent 1 month')+'</button>':'')
+   +(buy?'<button class="btn solid sm" onclick="addCart(\''+p.id+'\',\'buy\')">'+L('Acheter à vie','Buy lifetime')+'</button>':'')
+   +'</div>';
+  return '<article class="pcard glass">'
+   +'<div class="pviz"><span class="tag">'+esc(LANG==='en'?(p.catEn||p.cat):p.cat)+'</span><span class="mt5">'+esc(platformOf(p))+'</span>'
+   +(cover?'<img class="pcover" src="'+esc(cover.src)+'" alt="">'
+     :'<svg viewBox="0 0 240 76" preserveAspectRatio="none" aria-hidden="true"><polyline points="'+p.line+'" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>')
+   +'</div>'
+   +'<h3>'+esc(p.name)+'</h3><p class="d">'+esc(LANG==='en'?p.descEn:p.desc)+'</p>'
+   +(rate.count?'<div class="rate-line">'+starsHtml(rate.avg)+'<b>'+avgTxt(rate.avg)+'</b><span>('+rate.count+' '+L(rate.count>1?'avis':'avis',rate.count>1?'reviews':'review')+')</span>'+demoReviewsTag(p.id)+'</div>':'')
+   +'<div class="pairline"><span class="tag">'+esc(pairOf(p))+'</span>'+(tfOf(p)?'<span class="tag">'+esc(tfOf(p))+'</span>':'')+'</div>'
+   +btLine+singleTag+prices+actions+'</article>';
+ }).join('');
+};
+
+/* --- fiche robot plein ecran : seules les offres actives --- */
+renderRobotDetail=function(){
+ var p=prodById(curRobotId);
+ if(!p||!$('robotDetail'))return;
+ ensureOffers(p);
+ var rate=ratingOf(p.id);
+ var rent=offerOn(p,'rent'),buy=offerOn(p,'buy');
+ var buyOpts='';
+ if(!p.active){
+  buyOpts='<div class="buyopt"><h3>'+L('Bientôt disponible','Coming soon')+'</h3>'
+   +'<p>'+L('Ce robot n’est pas encore en vente. Reviens bientôt ou demande-nous sur Telegram.','This robot is not on sale yet. Check back soon or ask us on Telegram.')+'</p>'
+   +'<button class="btn ghost" onclick="go(\'market\')">'+L('Voir les autres robots','View other robots')+'</button></div>';
+ }else{
+  if(rent){
+   buyOpts+='<div class="buyopt'+(buy?'':' solid')+'"><h3>'+L('Louer — 1 mois','Rent — 1 month')+'<span class="price">'+money(p.rent)+'<small>'+L('/mois','/month')+'</small></span></h3>'
+    +'<p><span class="lic-badge">'+L('Licence 1 mois','1-month licence')+'</span></p>'
+    +'<p>'+L('Licence '+platformOf(p)+' valide exactement 1 mois à partir de la confirmation du paiement, expiration automatique à la date indiquée dans ton espace client. Renouvelable chaque mois.',''+platformOf(p)+' licence valid for exactly 1 month from payment confirmation, automatic expiry on the date shown in your client area. Renewable every month.')+'</p>'
+    +'<button class="btn '+(buy?'ghost':'')+'" onclick="addCart(\''+p.id+'\',\'rent\')">'+L('Louer 1 mois','Rent 1 month')+' · '+money(p.rent)+L('/mois','/month')+'</button></div>';
+  }
+  if(buy){
+   buyOpts+='<div class="buyopt solid"><h3>'+L('Acheter — à vie','Buy — lifetime')+'<span class="price">'+money(p.buy)+'</span></h3>'
+    +'<p><span class="lic-badge">'+L('Licence à vie','Lifetime licence')+'</span></p>'
+    +'<p>'+L('Paiement unique : licence '+platformOf(p)+' à vie, aucune expiration, aucun renouvellement. La clé est générée automatiquement après confirmation.','One-time payment: lifetime '+platformOf(p)+' licence, no expiry, no renewal. The key is generated automatically after confirmation.')+'</p>'
+    +'<button class="btn" onclick="addCart(\''+p.id+'\',\'buy\')">'+L('Acheter à vie','Buy lifetime')+' · '+money(p.buy)+'</button></div>';
+  }
+  buyOpts+='<p class="small muted" style="text-align:center">'
+   +((rent&&buy)?L('Deux choix : location 1 mois ou achat à vie. ','Two choices: 1-month rental or lifetime purchase. ')
+                :L('Offre unique pour ce robot : '+offersLabel(p).toLowerCase()+'. ','Single offer for this robot: '+offersLabel(p).toLowerCase()+'. '))
+   +(rent?L('Tarif de location de démonstration dans ce prototype. ','Demo rental price in this prototype. '):'')
+   +L('Paiement Whop Payments ou crypto NOWPayments.','Pay with Whop Payments or NOWPayments crypto.')+'</p>';
+ }
+ $('robotDetail').innerHTML=
+  '<div class="rd-back"><button class="btn ghost sm" type="button" onclick="go(\'market\')">← '+L('Retour à la marketplace','Back to the marketplace')+'</button></div>'
+  +'<div class="rd-head"><span class="tag">'+esc(LANG==='en'?(p.catEn||p.cat):p.cat)+' · '+esc(platformOf(p))+'</span>'
+  +((rent&&buy)?'':' <span class="tag">'+esc(offersLabel(p))+'</span>')
+  +'<h1>'+esc(p.name)+'</h1>'
+  +(rate.count?'<div class="rate-line" style="margin:0 0 10px">'+starsHtml(rate.avg)+'<b>'+avgTxt(rate.avg)+' / 5</b><span>· '+rate.count+' '+L(rate.count>1?'avis clients':'avis client',rate.count>1?'client reviews':'client review')+'</span>'+demoReviewsTag(p.id)+'</div>':'')
+  +'<p class="lead">'+esc(LANG==='en'?(p.longEn||p.descEn):(p.long||p.desc))+'</p></div>'
+  +'<div class="rd-grid">'
+  +'<div class="rd-media">'+galStageHtml(p)+'</div>'
+  +'<aside class="rd-buy">'+buyOpts
+  +'<div class="spec-grid" style="grid-template-columns:1fr 1fr;margin:0">'
+  +'<div><span>'+L('Paire tradée','Traded pair')+'</span><b>'+esc(pairOf(p))+'</b></div>'
+  +'<div><span>Timeframe</span><b>'+esc(tfOf(p)||'—')+'</b></div>'
+  +'<div><span>'+L('Plateforme','Platform')+'</span><b>'+esc(platformOf(p))+'</b></div>'
+  +'<div><span>'+L('Sessions','Sessions')+'</span><b>'+esc(LANG==='en'?(p.sessionEn||p.session):p.session)+'</b></div>'
+  +'<div><span>'+L('Risque','Risk')+'</span><b>'+esc(p.risk||'—')+'</b></div>'
+  +'<div><span>'+L('Offres','Offers')+'</span><b>'+esc(offersLabel(p))+'</b></div></div>'
+  +'</aside>'
+  +'<div class="rd-main">'
+  +'<section class="rd-card glass"><h2>'+L('Ce que fait le robot','What the robot does')+'</h2>'
+  +'<ul class="checks">'+(LANG==='en'?(p.pointsEn||p.points):p.points).map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul>'
+  +'<h2 style="margin-top:24px">'+L('Paramètres','Settings')+'</h2>'
+  +'<ul class="checks">'+(LANG==='en'?(p.paramsEn||p.params):p.params).map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul></section>'
+  +backtestHtml(p)
+  +'<section class="rd-card glass"><h2>'+L('Installation plug and play','Plug-and-play installation')+'</h2>'
+  +'<ul class="checks">'
+  +'<li>'+L('Tu reçois le fichier Expert Advisor et son guide dans ton espace client, avec ta clé de licence.','You receive the Expert Advisor file and its guide in your client area, with your licence key.')+'</li>'
+  +'<li>'+L('Tu glisses le robot sur le graphique '+pairOf(p)+(tfOf(p)?' ('+tfOf(p)+')':'')+' dans MetaTrader.','Drag the robot onto the '+pairOf(p)+' chart'+(tfOf(p)?' ('+tfOf(p)+')':'')+' in MetaTrader.')+'</li>'
+  +'<li>'+L('Tu colles ta clé dans le paramètre LicenceKey, tu règles ton risque, tu actives « Algo Trading ».','Paste your key into the LicenceKey input, set your risk, enable “Algo Trading”.')+'</li>'
+  +'<li>'+L('Teste toujours en compte démo avant le réel.','Always test on a demo account before going live.')+'</li>'
+  +'</ul></section>'
+  +reviewsHtml(p)
+  +'</div></div>';
+ if($('robotBuyBar')){
+  $('robotBuyBar').innerHTML=!p.active
+   ?'<button class="btn ghost" onclick="go(\'market\')">← '+L('Marketplace','Marketplace')+'</button>'
+   :(rent?'<button class="btn '+(buy?'ghost':'solid')+'" onclick="addCart(\''+p.id+'\',\'rent\')">'+L('Louer 1 mois','Rent 1 month')+'<br>'+money(p.rent)+L('/mois','/month')+'</button>':'')
+    +(buy?'<button class="btn solid" onclick="addCart(\''+p.id+'\',\'buy\')">'+L('Acheter à vie','Buy lifetime')+'<br>'+money(p.buy)+'</button>':'');
+ }
+ document.title=p.name+' — EDGEFX';
+};
+
+/* --- panier : une offre desactivee ne peut jamais y entrer/rester --- */
+addCart=function(id,mode){
+ var p=prodById(id);if(!p)return;
+ ensureOffers(p);
+ if(!p.active){
+  toast(p.name+L(' n’est pas encore en vente.',' is not on sale yet.'));return;
+ }
+ if(!offerOn(p,mode)){
+  toast((mode==='rent'?L('L’offre mensuelle n’est pas proposée pour ','The monthly offer is not available for ')
+                      :L('L’offre à vie n’est pas proposée pour ','The lifetime offer is not available for '))
+   +p.name+L(' : seul le choix « '+offersLabel(p)+' » est actif.',' : only “'+offersLabel(p)+'” is active.'));
+  renderProducts();
+  if(curView==='robot'&&curRobotId===p.id)renderRobotDetail();
+  return;
+ }
+ var same=cart.filter(function(i){return i.id===id&&i.mode===mode;})[0];
+ var other=cart.filter(function(i){return i.id===id&&i.mode!==mode;})[0];
+ if(same){toast(p.name+L(' est déjà dans ton panier en ',' is already in your cart as ')+(mode==='buy'?L('achat à vie.','lifetime purchase.'):L('location 1 mois.','1-month rental.')));}
+ else if(other){other.mode=mode;toast(p.name+L(' : choix modifié — ',' : choice updated — ')+modeLabel(mode)+'.');}
+ else{cart.push({id:id,mode:mode});toast(p.name+L(' ajouté au panier — ',' added to cart — ')+modeLabel(mode)+'.');}
+ renderCart();closeModalOnly();toggleCart(true);
+};
+renderCart=function(){
+ var removed=pruneCartOffers();
+ $('cartCount').textContent=cart.length?' '+cart.length:'';
+ if(!$('cartItems'))return;
+ if(!cart.length){
+  $('cartItems').innerHTML='<div class="empty glass"><b style="color:var(--ink)">'+L('Ton panier est vide.','Your cart is empty.')
+   +'</b><br><span class="small">'+(removed.length
+     ?L('Une offre désactivée a été retirée de ton panier. Ajoute un robot depuis la marketplace.','A disabled offer was removed from your cart. Add a robot from the marketplace.')
+     :L('Ajoute un robot depuis la marketplace.','Add a robot from the marketplace.'))
+   +'</span><br><br><button class="btn solid sm" onclick="go(\'market\')">'+L('Voir les robots','View robots')+'</button></div>';
+  $('cartTotal').textContent=money(0);$('cartNote').textContent='';return;
+ }
+ var total=0,rentNote=false;
+ $('cartItems').innerHTML=cart.map(function(i,idx){
+  var p=prodById(i.id);if(!p)return '';
+  var price=i.mode==='rent'?p.rent:p.buy;total+=price;
+  if(i.mode==='rent')rentNote=true;
+  return '<div class="rowline"><div class="grow"><b>'+esc(p.name)+'</b><div class="small muted">'
+   +(i.mode==='rent'
+     ?L('Location 1 mois · licence '+platformOf(p)+', expiration automatique','1-month rental · '+platformOf(p)+' licence, automatic expiry')
+     :L('Achat · licence '+platformOf(p)+' à vie','Purchase · lifetime '+platformOf(p)+' licence'))
+   +' · '+esc(pairOf(p))+'</div></div>'
+   +'<b class="mono">'+money(price)+(i.mode==='rent'?L('/mois','/month'):'')+'</b>'
+   +'<button class="x" onclick="removeCart('+idx+')" aria-label="'+L('Retirer','Remove')+'">✕</button></div>';
+ }).join('');
+ $('cartTotal').textContent=money(total);
+ $('cartNote').textContent=(removed.length?L('Une offre désactivée a été retirée du panier, total recalculé. ','A disabled offer was removed from the cart, total recalculated. '):'')
+  +(rentNote
+   ?L('Locations : licence de 1 mois, renouvelable. Expiration automatique à la date indiquée dans ton espace client.','Rentals: 1-month licence, renewable. Automatic expiry on the date shown in your client area.')
+   :L('Licences à vie activées immédiatement après confirmation du paiement.','Lifetime licences activated immediately after payment confirmation.'));
+};
+var _checkout15=checkout;
+checkout=function(){
+ var removed=pruneCartOffers();
+ if(removed.length){
+  renderCart();
+  toast(L('Une offre vient d’être désactivée et a été retirée de ton panier : vérifie le nouveau total avant de payer.',
+          'An offer was just disabled and removed from your cart: check the new total before paying.'));
+  if(curView!=='cart')go('cart');
+  return;
+ }
+ _checkout15();
+};
+var _renewLicenceClient15=renewLicenceClient;
+renewLicenceClient=function(id){
+ var l=DB.licences.filter(function(x){return x.id===id;})[0];
+ var p=l?prodById(l.robotId):null;
+ if(p&&!offerOn(p,'rent')){
+  toast(L('L’offre mensuelle de '+p.name+' n’est plus proposée : le renouvellement en ligne est fermé. Contacte le support Telegram pour la suite.',
+          'The monthly offer for '+p.name+' is no longer available: online renewal is closed. Contact Telegram support for next steps.'));
+  return;
+ }
+ _renewLicenceClient15(id);
+};
+</script>
+
+<script>
+/* ===== v15 (suite) : import direct des rapports de backtest MT4 / MT5 ===== */
+
+/* BT-PARSER-START : fonctions pures, testables hors navigateur */
+function btDecodeEntities(s){
+ var named={nbsp:' ',amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",eacute:'é',egrave:'è',agrave:'à',ccedil:'ç',ocirc:'ô',icirc:'î',ecirc:'ê',uuml:'ü',ouml:'ö',auml:'ä',euro:'€',rsquo:"'",lsquo:"'",rdquo:'"',ldquo:'"',hellip:'…',deg:'°'};
+ return String(s||'')
+  .replace(/&#x([0-9a-fA-F]+);/g,function(m,h){return String.fromCharCode(parseInt(h,16));})
+  .replace(/&#(\d+);/g,function(m,d){return String.fromCharCode(parseInt(d,10));})
+  .replace(/&([a-zA-Z]+);/g,function(m,n){return named[n.toLowerCase()]!==undefined?named[n.toLowerCase()]:m;});
+}
+function btStripTags(html){
+ return btDecodeEntities(String(html||'')
+  .replace(/<script[\s\S]*?<\/script>/gi,' ')
+  .replace(/<style[\s\S]*?<\/style>/gi,' ')
+  .replace(/<br\s*\/?>/gi,'\n')
+  .replace(/<\/(tr|p|div|h1|h2|h3|li)>/gi,'\n')
+  .replace(/<[^>]+>/g,' '))
+  .replace(/[ \t\u00a0\u202f]+/g,' ')
+  .replace(/\n\s*\n+/g,'\n');
+}
+function btNormLabel(s){
+ var t=String(s||'').toLowerCase();
+ if(t.normalize)t=t.normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+ return t.replace(/[^a-z0-9]+/g,' ').replace(/\s+/g,' ').trim();
+}
+/* nombres MetaTrader : "1 234.56" (MT5), "1 234,56" (FR), "1.234,56", "-11.80%", "(123.45)" */
+function parseMtNumber(raw){
+ if(raw===null||raw===undefined)return null;
+ var s=String(raw).replace(/[\u00a0\u202f]/g,' ').trim();
+ if(!s)return null;
+ var negParen=/^\(.*\)$/.test(s);
+ var m=s.match(/-?\d(?:[\d\s']|\.(?=\d)|,(?=\d))*/);
+ if(!m)return null;
+ var t=m[0].replace(/[\s']/g,'').replace(/[.,]+$/,'');
+ var hasComma=t.indexOf(',')>-1,hasDot=t.indexOf('.')>-1;
+ if(hasComma&&hasDot){
+  if(t.lastIndexOf(',')>t.lastIndexOf('.'))t=t.replace(/\./g,'').replace(',','.');
+  else t=t.replace(/,/g,'');
+ }else if(hasComma){
+  t=t.replace(',','.');
+ }
+ var n=parseFloat(t);
+ if(isNaN(n))return null;
+ if(negParen)n=-Math.abs(n);
+ return n;
+}
+function btFmtNum(n,dec){
+ if(n===null||n===undefined||isNaN(n))return '';
+ var neg=n<0,abs=Math.abs(n);
+ var fixed=abs.toFixed(dec===undefined?2:dec);
+ var parts=fixed.split('.');
+ var intPart=parts[0].replace(/\B(?=(\d{3})+(?!\d))/g,LANG==='en'?',':' ');
+ var out=intPart+(parts[1]?(LANG==='en'?'.':',')+parts[1]:'');
+ return (neg?'-':'')+out;
+}
+function btFmtSigned(n,dec){
+ if(n===null||n===undefined||isNaN(n))return '';
+ return (n>0?'+':'')+btFmtNum(n,dec);
+}
+function btFmtMoney(n,currency,signed){
+ if(n===null||n===undefined||isNaN(n))return '';
+ var v=signed?btFmtSigned(n,2):btFmtNum(n,2);
+ return currency?v+' '+currency:v;
+}
+function btExtractPairs(html){
+ var pairs=[];
+ var rowRe=/<tr[^>]*>([\s\S]*?)<\/tr>/gi,row;
+ while((row=rowRe.exec(html))!==null){
+  var cells=[],cellRe=/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/gi,cell;
+  while((cell=cellRe.exec(row[1]))!==null){
+   var txt=btStripTags(cell[1]).replace(/\s+/g,' ').trim();
+   cells.push(txt);
+  }
+  for(var i=0;i<cells.length-1;i++){
+   var label=cells[i].replace(/[:：]\s*$/,'').trim();
+   var value=cells[i+1].trim();
+   if(label&&value&&label.length<=80)pairs.push([label,value]);
+  }
+ }
+ if(pairs.length<4){
+  btStripTags(html).split('\n').forEach(function(line){
+   var m=line.match(/^\s*([^:：]{2,70})[:：]\s*(.+)$/);
+   if(m)pairs.push([m[1].trim(),m[2].trim()]);
+  });
+ }
+ return pairs;
+}
+function btGet(pairs,candidates){
+ var norm=pairs.map(function(pr){return [btNormLabel(pr[0]),pr[1]];});
+ for(var c=0;c<candidates.length;c++){
+  for(var i=0;i<norm.length;i++){
+   if(norm[i][0]===candidates[c])return norm[i][1];
+  }
+ }
+ for(var c2=0;c2<candidates.length;c2++){
+  for(var j=0;j<norm.length;j++){
+   if(norm[j][0].indexOf(candidates[c2])===0)return norm[j][1];
+  }
+ }
+ return '';
+}
+function btDrawdownValue(pairs){
+ var best='',bestScore=-1;
+ pairs.forEach(function(pr){
+  var k=btNormLabel(pr[0]);
+  if(k.indexOf('drawdown')<0)return;
+  if(k.indexOf('relative')>-1||k.indexOf('relatif')>-1)return;
+  if(k.indexOf('absolute')>-1||k.indexOf('absolu')>-1)return;
+  var score=0;
+  if(k.indexOf('maximal')>-1||k.indexOf('maximum')>-1||/\bmax\b/.test(k))score+=4;
+  if(k.indexOf('equity')>-1||k.indexOf('fonds propres')>-1||k.indexOf('capital')>-1)score+=3;
+  else if(k.indexOf('balance')>-1||k.indexOf('solde')>-1)score+=2;
+  if(score>bestScore){bestScore=score;best=pr[1];}
+ });
+ return bestScore>=4?best:'';
+}
+function btTimeframe(periodRaw){
+ var s=String(periodRaw||'');
+ var m=s.match(/\b(M1|M2|M3|M4|M5|M6|M10|M12|M15|M20|M30|H1|H2|H3|H4|H6|H8|H12|D1|W1|MN1)\b/i);
+ if(m)return m[1].toUpperCase();
+ var low=btNormLabel(s);
+ var mins=low.match(/(\d+)\s*(minutes?|min)\b/);
+ if(mins)return 'M'+mins[1];
+ var hours=low.match(/(\d+)\s*(hours?|heures?|h)\b/);
+ if(hours)return 'H'+hours[1];
+ if(/\b(daily|journalier|jour)\b/.test(low))return 'D1';
+ if(/\b(weekly|hebdomadaire|semaine)\b/.test(low))return 'W1';
+ if(/\b(monthly|mensuel|mois)\b/.test(low))return 'MN1';
+ return '';
+}
+function btPeriodDates(periodRaw){
+ var s=String(periodRaw||'');
+ var dates=[],m;
+ var re=/(\d{4})[.\-/](\d{1,2})[.\-/](\d{1,2})/g;
+ while((m=re.exec(s))!==null){
+  dates.push(m[1]+'-'+('0'+m[2]).slice(-2)+'-'+('0'+m[3]).slice(-2));
+ }
+ if(dates.length<2){
+  var re2=/(\d{1,2})[.\-/](\d{1,2})[.\-/](\d{4})/g;
+  while((m=re2.exec(s))!==null){
+   dates.push(m[3]+'-'+('0'+m[2]).slice(-2)+'-'+('0'+m[1]).slice(-2));
+  }
+ }
+ if(dates.length>=2)return dates[0]+' – '+dates[dates.length-1];
+ if(dates.length===1)return dates[0];
+ return '';
+}
+function btCountAndPct(raw){
+ var s=String(raw||'');
+ var pctMatch=s.match(/\(([^)]*%[^)]*)\)/);
+ var pct=pctMatch?parseMtNumber(pctMatch[1]):null;
+ var before=pctMatch?s.slice(0,pctMatch.index):s;
+ var count=parseMtNumber(before);
+ return {count:count,pct:pct};
+}
+/* Parse un rapport Strategy Tester MT4/MT5 (.htm/.html), libelles EN + FR.
+   Retourne {ok:true,data:{...chaines pretes a afficher...}} ou {ok:false,reason,found}. */
+function parseMtBacktestReport(html){
+ var text=btStripTags(html);
+ var pairs=btExtractPairs(html);
+ var normText=btNormLabel(text);
+ function get(cands){return btGet(pairs,cands);}
+ var expertRaw=get(['expert','expert advisor','conseiller expert','nom de l expert','nom du robot']);
+ var symbolRaw=get(['symbol','symbole','instrument']);
+ var periodRaw=get(['period','periode','timeframe','unite de temps']);
+ var currencyRaw=get(['currency','devise du compte','devise','account currency']);
+ var depositN=parseMtNumber(get(['initial deposit','depot initial','solde initial','initial balance','depot','deposit']));
+ var profitN=parseMtNumber(get(['total net profit','net profit','profit net total','benefice net total','profit net','benefice net']));
+ if(profitN===null){
+  var gp=parseMtNumber(get(['gross profit','benefice brut','profit brut']));
+  var gl=parseMtNumber(get(['gross loss','perte brute']));
+  if(gp!==null&&gl!==null)profitN=gp+gl;
+ }
+ var pfN=parseMtNumber(get(['profit factor','facteur de profit']));
+ var expectancyN=parseMtNumber(get(['expected payoff','esperance mathematique','gain attendu','payoff attendu','esperance']));
+ var tradesN=parseMtNumber(get(['total trades','total des transactions','nombre total de transactions','transactions totales','total transactions','nombre de transactions']));
+ var winsRaw=get(['profit trades','transactions rentables','trades gagnants','transactions gagnantes','positions gagnantes']);
+ var lossesRaw=get(['loss trades','transactions perdantes','trades perdants','positions perdantes']);
+ var wins=btCountAndPct(winsRaw),losses=btCountAndPct(lossesRaw);
+ var ddRaw=btDrawdownValue(pairs);
+ var dd=btCountAndPct(ddRaw);
+ var ddAmountN=null,ddPctN=null;
+ if(ddRaw){
+  if(dd.pct!==null){ddAmountN=dd.count;ddPctN=Math.abs(dd.pct);}
+  else if(ddRaw.indexOf('%')>-1){ddPctN=Math.abs(parseMtNumber(ddRaw));}
+  else{ddAmountN=dd.count;}
+ }
+ var winPctN=wins.pct;
+ if(winPctN===null&&wins.count!==null&&tradesN)winPctN=wins.count/tradesN*100;
+ if(tradesN===null&&wins.count!==null&&losses.count!==null)tradesN=wins.count+losses.count;
+ var core=0,found=[];
+ [['profit',profitN],['pf',pfN],['trades',tradesN],['dd',ddAmountN!==null||ddPctN!==null?1:null],
+  ['win',winPctN],['deposit',depositN],['expectancy',expectancyN]].forEach(function(x){
+  if(x[1]!==null&&x[1]!==undefined&&!isNaN(x[1])){core++;found.push(x[0]);}
+ });
+ var looksReport=/strategy tester|testeur de strategie|rapport de backtest|backtest report/.test(normText)
+  ||core>=3||(expertRaw&&symbolRaw&&core>=2);
+ if(!looksReport||core<3){
+  return {ok:false,reason:'not-report',found:found,pairs:pairs.length};
+ }
+ var mt5=0,mt4=0;
+ if(/metatrader 5|\bmt5\b/.test(normText))mt5+=3;
+ if(/metatrader 4|\bmt4\b/.test(normText))mt4+=3;
+ if(normText.indexOf('equity drawdown')>-1||normText.indexOf('balance drawdown')>-1)mt5+=2;
+ if(normText.indexOf('modelling quality')>-1||normText.indexOf('qualite de modelisation')>-1
+    ||normText.indexOf('mismatched charts')>-1||normText.indexOf('bars in test')>-1
+    ||normText.indexOf('ticks modelled')>-1||normText.indexOf('barres testees')>-1)mt4+=2;
+ if(/\.ex5\b|\.mq5\b/.test(normText))mt5+=2;
+ if(/\.ex4\b|\.mq4\b/.test(normText))mt4+=2;
+ var platform=mt4>mt5?'MT4':'MT5';
+ var currency='';
+ var curMatch=String(currencyRaw||'').match(/\b(USD|EUR|GBP|CHF|JPY|AUD|CAD|NZD)\b/i);
+ if(curMatch)currency=curMatch[1].toUpperCase();
+ else if(String(currencyRaw||'').indexOf('€')>-1)currency='EUR';
+ else if(String(currencyRaw||'').indexOf('$')>-1)currency='USD';
+ var expert=String(expertRaw||'').split(/[\\/]/).pop().replace(/\.(ex4|ex5|mq4|mq5)$/i,'').trim();
+ var pair=String(symbolRaw||'').split(/[\s(,]/)[0].trim().toUpperCase();
+ var ddDisplay='';
+ if(ddAmountN!==null&&ddPctN!==null)ddDisplay=btFmtNum(Math.abs(ddAmountN),2)+(currency?' '+currency:'')+' ('+btFmtNum(ddPctN,2)+' %)';
+ else if(ddPctN!==null)ddDisplay='-'+btFmtNum(ddPctN,2)+' %';
+ else if(ddAmountN!==null)ddDisplay=btFmtNum(Math.abs(ddAmountN),2)+(currency?' '+currency:'');
+ var data={
+  platform:platform,
+  expert:expert,
+  pair:pair,
+  tf:btTimeframe(periodRaw),
+  period:btPeriodDates(periodRaw),
+  deposit:btFmtMoney(depositN,currency,false),
+  profit:btFmtMoney(profitN,currency,true),
+  dd:ddDisplay,
+  ddAmount:ddAmountN!==null?btFmtNum(Math.abs(ddAmountN),2):'',
+  ddPct:ddPctN!==null?btFmtNum(ddPctN,2)+' %':'',
+  win:winPctN!==null?btFmtNum(winPctN,2)+' %':'',
+  wins:wins.count!==null?btFmtNum(wins.count,0):'',
+  losses:losses.count!==null?btFmtNum(losses.count,0):'',
+  trades:tradesN!==null?btFmtNum(tradesN,0):'',
+  pf:pfN!==null?btFmtNum(pfN,2):'',
+  expectancy:expectancyN!==null?btFmtMoney(expectancyN,currency,true):'',
+  currency:currency,
+  source:'import'
+ };
+ return {ok:true,data:data,found:found};
+}
+/* BT-PARSER-END */
+
+/* --- affichage backtest : champs importes inclus --- */
+hasRealBt=function(p){
+ var b=p.btReal;if(!b)return false;
+ return !!(b.profit||b.dd||b.win||b.trades||b.pf||b.expectancy);
+};
+backtestHtml=function(p){
+ var real=hasRealBt(p),b=p.btReal||{},bt=p.bt||{},hasBt=bt.trades&&bt.trades!=='—';
+ var metrics='';
+ if(real){
+  var cells=[];
+  if(b.profit)cells.push([b.profit,L('Profit net','Net profit')]);
+  if(b.dd)cells.push([b.dd,L('Drawdown max','Max drawdown')]);
+  if(b.win)cells.push([b.win,L('Trades gagnants','Winning trades')]);
+  if(b.trades)cells.push([b.trades,L('Trades testés','Trades tested')]);
+  if(b.pf)cells.push([b.pf,L('Facteur de profit','Profit factor')]);
+  if(b.expectancy)cells.push([b.expectancy,L('Espérance / trade','Expectancy / trade')]);
+  if(b.wins||b.losses)cells.push([((b.wins||'—')+' / '+(b.losses||'—')),L('Gagnants / perdants','Wins / losses')]);
+  if(b.deposit)cells.push([b.deposit,L('Dépôt initial','Initial deposit')]);
+  metrics='<div class="bt-metrics">'+cells.map(function(c){
+   return '<div><b>'+esc(c[0])+'</b><span>'+c[1]+'</span></div>';}).join('')+'</div>';
+ }else if(hasBt){
+  metrics='<div class="bt-chart"><svg viewBox="0 0 240 76" preserveAspectRatio="none" aria-hidden="true"><polyline points="'+p.line+'" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>'
+   +'<div class="bt-metrics"><div><b>'+bt.trades+'</b><span>'+L('Trades testés','Trades tested')+'</span></div>'
+   +'<div><b>'+bt.win+'</b><span>'+L('Trades gagnants','Winning trades')+'</span></div>'
+   +'<div><b>'+bt.pf+'</b><span>'+L('Facteur de profit','Profit factor')+'</span></div>'
+   +'<div><b>'+bt.dd+'</b><span>'+L('Drawdown max','Max drawdown')+'</span></div></div>';
+ }
+ var meta=real
+  ?L('Backtest réel','Real backtest')+' '+esc(platformOf(p))+' · '+esc(pairOf(p))+(tfOf(p)?' · '+esc(tfOf(p)):'')
+    +(b.period?' · '+esc(b.period):'')+(b.expert?' · '+esc(b.expert):'')
+  :(hasBt?L('Exemple de backtest sur '+bt.period+' (données de démonstration de ce prototype).','Example backtest over '+bt.period+' (demo data in this prototype).')
+        :L('Utilitaire de protection : pas de backtest de performance, il encadre le risque de tes autres robots.','Protection utility: no performance backtest, it frames the risk of your other robots.'));
+ return '<div class="bt" style="margin:0"><h4>Backtest '+esc(platformOf(p))+' '
+  +(real?'<span class="verified">'+L('Résultats réels','Real results')+'</span>'
+        :'<span class="demo">'+L('Démonstration','Demo')+'</span>')+'</h4>'
+  +'<p class="small muted">'+meta+'</p>'
+  +(b.img?'<img class="bt-img" src="'+esc(b.img)+'" alt="'+L('Rapport de backtest','Backtest report')+' '+esc(p.name)+'">':'')
+  +metrics
+  +'<p class="small muted" style="margin-top:12px">'+L('Les performances passées et les backtests ne garantissent aucun résultat futur. Le trading comporte un risque de perte en capital : teste toujours en compte démo avant le réel.','Past performance and backtests do not guarantee future results. Trading involves a risk of losing capital: always test on a demo account before going live.')+'</p></div>';
+};
+saveBacktest=function(id){
+ var p=prodById(id);if(!p)return;
+ function v(suffix){var el=$('bt'+suffix+'-'+id);return el?el.value.trim():'';}
+ var prev=p.btReal||{};
+ var b={platform:v('Platform')||'MT5',pair:v('Pair'),tf:v('Tf'),period:v('Period'),
+  deposit:v('Deposit'),profit:v('Profit'),dd:v('Dd'),win:v('Win'),trades:v('Trades'),pf:v('Pf'),
+  expert:v('Expert'),expectancy:v('Expectancy'),wins:v('Wins'),losses:v('Losses'),
+  ddAmount:(v('Dd')===(prev.dd||''))?(prev.ddAmount||''):'',
+  ddPct:(v('Dd')===(prev.dd||''))?(prev.ddPct||''):'',
+  currency:prev.currency||'',source:prev.source||'manual',
+  sourceFile:prev.sourceFile||'',importedAt:prev.importedAt||'',
+  img:prev.img||''};
+ if(!(b.profit||b.dd||b.win||b.trades||b.pf||b.expectancy)){
+  toast(L('Saisis au moins un chiffre du backtest (profit, drawdown, winrate, trades, profit factor ou espérance), ou importe le rapport MT4/MT5 ci-dessus.',
+          'Enter at least one backtest figure (profit, drawdown, win rate, trades, profit factor or expectancy), or import the MT4/MT5 report above.'));return;
+ }
+ p.btReal=b;p.platform=b.platform;
+ refreshRobotViews(p);
+ toast(L('Backtest réel ','Real backtest for ')+p.name+L(' enregistré : ses chiffres remplacent les stats de démonstration sur la carte et la fiche.',' saved: its figures replace the demo stats on the card and product page.'));
+};
+
+/* --- import : lecture fichier, application directe, recap avant/apres --- */
+var btImportState={};
+function btDisplayRows(p,before,after){
+ function val(src,key){
+  if(src&&src[key])return src[key];
+  return '—';
+ }
+ var demo=p.bt||{};
+ var beforeSrc=before||{platform:platformOf(p),pair:p.pair||'',tf:(p.tf==='MT5'?'':p.tf||''),
+  period:demo.period||'',trades:(demo.trades&&demo.trades!=='—')?demo.trades:'',
+  win:(demo.win&&demo.win!=='—')?demo.win+' ('+L('démo','demo')+')':'',
+  pf:(demo.pf&&demo.pf!=='—')?demo.pf+' ('+L('démo','demo')+')':'',
+  dd:(demo.dd&&demo.dd!=='—')?demo.dd+' ('+L('démo','demo')+')':''};
+ var fields=[
+  ['platform',L('Plateforme détectée','Detected platform')],
+  ['expert',L('Robot / expert','Robot / expert')],
+  ['pair',L('Symbole / paire','Symbol / pair')],
+  ['tf','Timeframe'],
+  ['period',L('Dates de test','Test dates')],
+  ['deposit',L('Dépôt initial','Initial deposit')],
+  ['profit',L('Profit net total','Total net profit')],
+  ['dd',L('Drawdown maximal','Maximum drawdown')],
+  ['pf',L('Profit factor','Profit factor')],
+  ['expectancy',L('Espérance / trade','Expectancy / trade')],
+  ['trades',L('Trades total','Total trades')],
+  ['wins',L('Trades gagnants','Winning trades')],
+  ['losses',L('Trades perdants','Losing trades')],
+  ['win','Winrate']
+ ];
+ return fields.filter(function(f){return after[f[0]]||beforeSrc[f[0]];})
+  .map(function(f){return [f[1],val(beforeSrc,f[0]),val(after,f[0])];});
+}
+function btImportHtml(p){
+ var st=btImportState[p.id];
+ var html='<div class="bt-import" ondragover="btDragOver(event,this)" ondragleave="btDragLeave(event,this)" ondrop="btDrop(event,\''+p.id+'\',this)">'
+  +'<h6>'+L('Importer un rapport de backtest MT4 / MT5','Import an MT4 / MT5 backtest report')+'</h6>'
+  +'<p>'+L('Glisse-dépose ici le rapport du Strategy Tester au format <b style="color:var(--ink)">.htm / .html</b> (MT5 ou MT4, français ou anglais), ou choisis le fichier : plateforme, paire, timeframe, dates, dépôt, profit, drawdown, profit factor, trades, winrate et espérance sont lus et appliqués automatiquement. Tu pourras corriger chaque valeur dans les champs ci-dessous.',
+          'Drag and drop the Strategy Tester report in <b style="color:var(--ink)">.htm / .html</b> format here (MT5 or MT4, French or English), or choose the file: platform, pair, timeframe, dates, deposit, profit, drawdown, profit factor, trades, win rate and expectancy are read and applied automatically. You can correct every value in the fields below.')
+  +'</p>'
+  +'<div class="bt-import-row"><label class="btn solid sm" for="btReportFile-'+p.id+'" style="cursor:pointer">'
+  +L('Importer un rapport de backtest','Import a backtest report')
+  +'<input id="btReportFile-'+p.id+'" type="file" accept=".htm,.html,text/html" hidden onchange="btFileChosen(\''+p.id+'\',this)"></label>'
+  +'<span class="bt-import-file">'+(st&&st.fileName?esc(st.fileName):L('ou glisser-déposer le fichier .htm / .html ici','or drag and drop the .htm / .html file here'))+'</span></div>';
+ if(st&&st.error){
+  html+='<div class="bt-error" role="alert"><b>'+L('Import impossible.','Import failed.')+'</b> '+esc(st.error)
+   +' <button type="button" class="mini-btn" style="margin-left:8px" onclick="btDismissImport(\''+p.id+'\')">'+L('Fermer','Close')+'</button></div>';
+ }else if(st&&st.applied&&!st.dismissed){
+  var rows=btDisplayRows(p,st.prevBtReal,st.data);
+  html+='<div class="bt-recap"><div class="bt-recap-head"><b>✓ '
+   +L('Backtest importé et appliqué à ','Backtest imported and applied to ')+esc(p.name)
+   +'</b><span class="small muted">'+esc(st.fileName||'')+'</span></div>'
+   +'<div class="bt-recap-rows"><div class="bt-recap-row head"><span>'+L('Valeur','Value')+'</span><span>'+L('Avant','Before')+'</span><span>'+L('Importé','Imported')+'</span></div>'
+   +rows.map(function(r){
+     return '<div class="bt-recap-row"><span class="lbl">'+esc(r[0])+'</span><span class="before">'+esc(r[1])+'</span><span class="after">'+esc(r[2])+'</span></div>';
+    }).join('')
+   +'</div></div>'
+   +'<p class="small muted" style="margin-top:11px">'
+   +L('Ces chiffres remplacent maintenant la démo sur la carte et la fiche du robot. Corrige-les si besoin dans les champs ci-dessous, puis « Enregistrer le backtest réel ».',
+       'These figures now replace the demo on the robot card and product page. Correct them in the fields below if needed, then “Save real backtest”.')
+   +'</p><div class="bt-import-row">'
+   +'<button type="button" class="btn ghost sm" onclick="btUndoImport(\''+p.id+'\')">'+L('Annuler cet import','Undo this import')+'</button>'
+   +'<button type="button" class="btn ghost sm" onclick="btDismissImport(\''+p.id+'\')">'+L('Masquer le récapitulatif','Hide summary')+'</button>'
+   +'<button type="button" class="btn ghost sm" onclick="openProduct(\''+p.id+'\')">'+L('Voir la fiche du robot','View robot page')+'</button>'
+   +'</div>';
+ }
+ return html+'</div>';
+}
+function btDragOver(e,el){e.preventDefault();if(e.dataTransfer)e.dataTransfer.dropEffect='copy';el.classList.add('drag');}
+function btDragLeave(e,el){el.classList.remove('drag');}
+function btDrop(e,id,el){
+ e.preventDefault();el.classList.remove('drag');
+ var f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];
+ if(f)importBacktestFile(id,f);
+}
+function btFileChosen(id,input){
+ var f=input.files&&input.files[0];
+ input.value='';
+ if(f)importBacktestFile(id,f);
+}
+function btDismissImport(id){
+ if(btImportState[id])btImportState[id].dismissed=true;
+ if(btImportState[id]&&btImportState[id].error)delete btImportState[id];
+ renderAdminStudio();
+}
+function btUndoImport(id){
+ var p=prodById(id),st=btImportState[id];
+ if(!p||!st||!st.applied)return;
+ p.btReal=st.prevBtReal;
+ p.platform=st.prevPlatform||'MT5';
+ delete btImportState[id];
+ refreshRobotViews(p);
+ toast(L('Import annulé pour ','Import undone for ')+p.name+L(' : retour aux valeurs précédentes.',' : back to the previous values.'));
+}
+function btImportError(p,fileName,msg){
+ btImportState[p.id]={error:msg,fileName:fileName||''};
+ refreshRobotViews(p);
+ toast(msg);
+}
+function importBacktestFile(id,file){
+ var p=prodById(id);if(!p||!file)return;
+ ensureOffers(p);
+ var name=file.name||'rapport.htm';
+ if(!/\.(htm|html)$/i.test(name)&&file.type!=='text/html'){
+  btImportError(p,name,L('Fichier non reconnu : importe le rapport du Strategy Tester au format .htm ou .html (dans MetaTrader, enregistre le rapport du backtest en HTML), pas une capture, un PDF ou un fichier Excel.',
+    'Unrecognised file: import the Strategy Tester report in .htm or .html format (in MetaTrader, save the backtest report as HTML), not a screenshot, PDF or Excel file.'));
+  return;
+ }
+ if(file.size>20*1024*1024){
+  btImportError(p,name,L('Fichier trop lourd (plus de 20 Mo) : réexporte le rapport HTML du Strategy Tester sans les graphiques.',
+    'File too large (over 20 MB): re-export the Strategy Tester HTML report without charts.'));
+  return;
+ }
+ function handle(text){
+  if(text===null||text===undefined){
+   btImportError(p,name,L('Impossible de lire ce fichier dans le navigateur. Réessaie avec le rapport .htm/.html exporté depuis MetaTrader.',
+     'Could not read this file in the browser. Try again with the .htm/.html report exported from MetaTrader.'));
+   return;
+  }
+  var result=parseMtBacktestReport(text);
+  if(!result.ok){
+   btImportError(p,name,L('Fichier non reconnu comme rapport de backtest MT4/MT5 : les chiffres du Strategy Tester (profit net, trades, drawdown, profit factor…) sont introuvables dedans. Vérifie que c’est bien le rapport HTML complet du backtest, puis réimporte-le.',
+     'File not recognised as an MT4/MT5 backtest report: the Strategy Tester figures (net profit, trades, drawdown, profit factor…) were not found in it. Check it is the full HTML backtest report, then import it again.'));
+   return;
+  }
+  var prevBtReal=p.btReal?JSON.parse(JSON.stringify(p.btReal)):null;
+  var prevPlatform=p.platform||'MT5';
+  var data=result.data;
+  data.img=(prevBtReal&&prevBtReal.img)||'';
+  data.sourceFile=name;
+  data.importedAt=isoDay(0);
+  if(!data.pair)data.pair=p.pair||'';
+  if(!data.tf)data.tf=(p.tf==='MT5'?'':p.tf||'');
+  p.btReal=data;
+  p.platform=data.platform;
+  btImportState[p.id]={applied:true,fileName:name,data:data,prevBtReal:prevBtReal,prevPlatform:prevPlatform};
+  refreshRobotViews(p);
+  toast(L('Backtest ','Backtest for ')+p.name+L(' importé ('+data.platform+(data.pair?' · '+data.pair:'')+(data.tf?' '+data.tf:'')+') : chiffres appliqués à la carte et à la fiche.',
+    ' imported ('+data.platform+(data.pair?' · '+data.pair:'')+(data.tf?' '+data.tf:'')+'): figures applied to the card and product page.'));
+ }
+ if(file.arrayBuffer){
+  file.arrayBuffer().then(function(buf){
+   var txt='';
+   try{txt=new TextDecoder('utf-8').decode(buf);}catch(e){txt='';}
+   var bad=(txt.match(/\uFFFD/g)||[]).length;
+   if(bad>2){try{txt=new TextDecoder('windows-1252').decode(buf);}catch(e){}}
+   handle(txt);
+  },function(){handle(null);});
+ }else{
+  var reader=new FileReader();
+  reader.onload=function(){handle(String(reader.result||''));};
+  reader.onerror=function(){handle(null);};
+  reader.readAsText(file);
+ }
+}
+
+/* --- studio admin enrichi : offres (resume), import, champs supplementaires --- */
+function enhanceAdminStudio(){
+ document.querySelectorAll('#adminRobotStudio .studio').forEach(function(card,i){
+  var p=PRODUCTS[i];if(!p)return;
+  ensureOffers(p);
+  var h4=card.querySelector('h4');
+  if(h4&&!h4.querySelector('.offers-summary')){
+   h4.insertAdjacentHTML('beforeend','<span class="tag offers-summary">'+esc(offersLabel(p))+'</span>');
+  }
+  var form=card.querySelector('.bt-form');
+  if(form&&!card.querySelector('.bt-import')){
+   form.insertAdjacentHTML('beforebegin',btImportHtml(p));
+   var b=p.btReal||{};
+   form.insertAdjacentHTML('beforeend',
+    btField(p.id,'Expert',L('Robot / expert (rapport)','Robot / expert (report)'),b.expert,'BurstGoldEA')
+    +btField(p.id,'Expectancy',L('Espérance / trade','Expectancy / trade'),b.expectancy,'+3,41')
+    +btField(p.id,'Wins',L('Trades gagnants','Winning trades'),b.wins,'712')
+    +btField(p.id,'Losses',L('Trades perdants','Losing trades'),b.losses,'536'));
+  }
+ });
+}
+var _renderAdminStudio15=renderAdminStudio;
+renderAdminStudio=function(){
+ _renderAdminStudio15();
+ enhanceAdminStudio();
+};
+function enhanceAdminRobots(){
+ var box=$('adminRobots');if(!box)return;
+ PRODUCTS.forEach(ensureOffers);
+ if(!box.querySelector('.offer-note')){
+  box.insertAdjacentHTML('afterbegin','<div class="offer-note"><b>'
+   +L('Offres par robot : ','Offers per robot: ')+'</b>'
+   +L('active ou désactive l’offre mensuelle (location 1 mois) et l’offre à vie (achat) pour chaque robot. Effet immédiat sur la carte marketplace, la fiche détail, la barre d’achat mobile et le panier. Au moins une offre doit rester active ; pour retirer complètement un robot, utilise « Masquer ».',
+       'enable or disable the monthly offer (1-month rental) and the lifetime offer (purchase) for each robot. Immediate effect on the marketplace card, product page, mobile buy bar and cart. At least one offer must stay active; to remove a robot entirely, use “Hide”.')
+   +'</div>');
+ }
+ box.querySelectorAll('.rowline').forEach(function(row,i){
+  var p=PRODUCTS[i];if(!p)return;
+  var inputs=row.querySelectorAll('.price-edit input');
+  if(inputs[0]){inputs[0].disabled=!offerOn(p,'rent');
+   inputs[0].title=offerOn(p,'rent')?'':L('Offre mensuelle désactivée','Monthly offer disabled');}
+  if(inputs[1]){inputs[1].disabled=!offerOn(p,'buy');
+   inputs[1].title=offerOn(p,'buy')?'':L('Offre à vie désactivée','Lifetime offer disabled');}
+  if(!row.querySelector('.offer-admin'))row.insertAdjacentHTML('beforeend',offersAdminHtml(p));
+ });
+}
+</script>
+
+<script>
+/* ===== v15 (suite) : emails Brevo recommande + renderAdmin + init ===== */
+
+/* Brevo par defaut : plus simple qu'Amen en direct pour envoyer.
+   Amen garde le domaine + la zone DNS (+ boite de reception si besoin). */
+emailConfig.provider='brevo';
+emailConfig.senderName='EDGEFX';
+emailConfig.senderEmail='no-reply@edgefx.fr';
+emailConfig.replyTo='contact@edgefx.fr';
+emailConfig.apiRef='BREVO_API_KEY';
+var emailAdminLang='';
+
+renderEmailAdmin=function(){
+ var box=$('adminEmails');if(!box)return;
+ emailAdminLang=LANG;
+ var tabs=[['code',L('1 · Code de connexion','1 · Sign-in code')],
+           ['purchase',L('2 · Achat / location','2 · Purchase / rental')],
+           ['renewal',L('3 · Renouvellement','3 · Renewal')],
+           ['quote',L('4 · Réponse devis','4 · Quote reply')]];
+ var sampleLic=DB.licences.filter(function(l){return l.type==='rent'&&l.expiry;})[0];
+ box.innerHTML=
+  '<div class="card glass"><span class="brevo-badge">'+L('Recommandé : Brevo · gratuit','Recommended: Brevo · free')+'</span>'
+  +' <span class="tag">'+L('Domaine edgefx.fr chez Amen · site sur Render','Domain edgefx.fr at Amen · site on Render')+'</span>'
+  +'<h3 class="adm-h" style="margin-top:12px">'+L('Emails & domaine — oui, Brevo est plus simple','Emails & domain — yes, Brevo is simpler')+'</h3>'
+  +'<p class="small muted">'+L('Oui : pour envoyer les e-mails automatiques (code de connexion, licence après achat, renouvellement, réponse devis), <b style="color:var(--ink)">Brevo en offre gratuite (300 e-mails/jour)</b> est beaucoup plus simple et plus fiable que le SMTP d’Amen en direct. Tu n’as <b style="color:var(--ink)">pas besoin d’une boîte mail Amen pour envoyer</b> : Brevo envoie depuis <b style="color:var(--ink)">no-reply@edgefx.fr</b> une fois le domaine authentifié. Amen sert seulement à garder le domaine, héberger la zone DNS où tu colles les enregistrements Brevo, et éventuellement recevoir les réponses sur <b style="color:var(--ink)">contact@edgefx.fr</b> si tu crées cette boîte (ou une redirection) chez Amen. État vérifié : domaine chez Amen, site relié à Render, aucun MX/SPF/DMARC encore détecté. Cette page statique n’envoie aucun e-mail réel : les modèles ci-dessous sont prêts, l’envoi réel se branchera côté backend Render avec la clé API Brevo en secret.',
+      'Yes: to send automated emails (sign-in code, licence after purchase, renewal, quote reply), <b style="color:var(--ink)">Brevo on the free plan (300 emails/day)</b> is much simpler and more reliable than Amen SMTP directly. You do <b style="color:var(--ink)">not need an Amen mailbox to send</b>: Brevo sends from <b style="color:var(--ink)">no-reply@edgefx.fr</b> once the domain is authenticated. Amen only keeps the domain, hosts the DNS zone where you paste the Brevo records, and optionally receives replies at <b style="color:var(--ink)">contact@edgefx.fr</b> if you create that mailbox (or a forward) at Amen. Verified state: domain at Amen, site connected to Render, no MX/SPF/DMARC detected yet. This static page sends no real email: the templates below are ready, real sending will be connected on the Render backend with the Brevo API key as a secret.')
+  +'</p></div>'
+
+  +'<div class="card glass" style="margin-top:18px"><h3 class="adm-h">'
+  +L('Mise en place Brevo + Amen, étape par étape','Brevo + Amen setup, step by step')+'</h3>'
+  +'<p class="small muted">'+L('Ordre simple : Brevo d’abord, puis 3–4 enregistrements à coller chez Amen. <b style="color:var(--ink)">Ne touche jamais aux enregistrements qui pointent le site vers Render</b> (A / CNAME du site) : on ajoute uniquement les enregistrements e-mail donnés par Brevo. Propagation DNS : de quelques minutes à quelques heures.',
+      'Simple order: Brevo first, then 3–4 records to paste at Amen. <b style="color:var(--ink)">Never touch the records pointing the site to Render</b> (site A / CNAME): only add the email records Brevo gives you. DNS propagation: a few minutes to a few hours.')+'</p>'
+  +'<div class="dns-list">'
+  +dnsItem(1,L('Créer le compte Brevo gratuit (300 e-mails/jour)','Create the free Brevo account (300 emails/day)'),
+    L('Inscris-toi sur Brevo avec ton e-mail perso, sans carte bancaire. L’offre gratuite envoie 300 e-mails par jour (codes de connexion et licences compris) : largement assez pour démarrer. Valide ton compte si Brevo le demande (téléphone).',
+      'Sign up on Brevo with your personal email, no bank card needed. The free plan sends 300 emails per day (sign-in codes and licences included): more than enough to start. Validate your account if Brevo asks (phone).'),'')
+  +dnsItem(2,L('Ajouter le domaine edgefx.fr dans Brevo','Add the edgefx.fr domain in Brevo'),
+    L('Dans Brevo : Paramètres → Expéditeurs, domaines et IP → Domaines → Ajouter un domaine → saisis edgefx.fr. Choisis l’authentification manuelle pour garder la main : Brevo affiche les enregistrements DNS exacts à copier. Laisse cette page Brevo ouverte.',
+      'In Brevo: Settings → Senders, domains and IPs → Domains → Add a domain → enter edgefx.fr. Choose manual authentication to stay in control: Brevo shows the exact DNS records to copy. Keep that Brevo page open.'),'')
+  +dnsItem(3,L('Coller les enregistrements Brevo dans la zone DNS Amen','Paste the Brevo records into the Amen DNS zone'),
+    L('Chez Amen → edgefx.fr → zone DNS, ajoute exactement ce que Brevo affiche : le code de vérification TXT à la racine, les DKIM (2 CNAME brevo1/brevo2._domainkey, ou 1 TXT selon ton compte), et le DMARC TXT sur _dmarc. Si Brevo affiche aussi un SPF, fusionne-le dans un seul enregistrement SPF (un domaine ne peut avoir qu’un seul SPF et qu’un seul DMARC). Ne modifie pas les enregistrements Render du site. Les MX Amen ne servent que si tu veux recevoir des e-mails @edgefx.fr.',
+      'At Amen → edgefx.fr → DNS zone, add exactly what Brevo shows: the verification TXT code at the root, the DKIM records (2 CNAMEs brevo1/brevo2._domainkey, or 1 TXT depending on your account), and the DMARC TXT on _dmarc. If Brevo also shows an SPF, merge it into a single SPF record (a domain can have only one SPF and one DMARC). Do not change the Render site records. Amen MX records are only needed if you want to receive @edgefx.fr email.'),
+    'edgefx.fr.  TXT  "brevo-code:<code-from-brevo>"\n'
+    +'brevo1._domainkey.edgefx.fr.  CNAME  b1.<value-from-brevo>.dkim.brevo.com.\n'
+    +'brevo2._domainkey.edgefx.fr.  CNAME  b2.<value-from-brevo>.dkim.brevo.com.\n'
+    +'_dmarc.edgefx.fr.  TXT  "v=DMARC1; p=none; rua=mailto:rua@dmarc.brevo.com"')
+  +dnsItem(4,L('Créer l’expéditeur no-reply@edgefx.fr dans Brevo','Create the no-reply@edgefx.fr sender in Brevo'),
+    L('Retourne dans Brevo, clique « Authentifier le domaine » jusqu’à ce que DKIM et DMARC soient verts, puis ajoute l’expéditeur EDGEFX <no-reply@edgefx.fr> dans Expéditeurs. Aucune boîte mail Amen n’est nécessaire pour envoyer depuis cette adresse. Pour recevoir les réponses, mets contact@edgefx.fr en Reply-To et crée cette boîte (ou une redirection) chez Amen avec ses MX.',
+      'Back in Brevo, click “Authenticate domain” until DKIM and DMARC turn green, then add the sender EDGEFX <no-reply@edgefx.fr> under Senders. No Amen mailbox is needed to send from this address. To receive replies, set contact@edgefx.fr as Reply-To and create that mailbox (or a forward) at Amen with its MX records.'),'')
+  +dnsItem(5,L('Clé API Brevo en secret côté serveur Render','Brevo API key as a secret on the Render server'),
+    L('Dans Brevo : SMTP & API → Clés API → créer une clé. Elle ira uniquement dans les variables d’environnement secrètes du backend Render (BREVO_API_KEY), jamais dans ce code, jamais dans GitHub. Le backend enverra alors les codes et licences via l’API transactionnelle Brevo. Tant que le backend n’est pas branché, tout reste en simulation étiquetée ici.',
+      'In Brevo: SMTP & API → API Keys → create a key. It goes only into the Render backend secret environment variables (BREVO_API_KEY), never in this code, never in GitHub. The backend will then send codes and licences through the Brevo transactional API. Until the backend is connected, everything here stays a labelled simulation.'),
+    'BREVO_API_KEY=<Brevo key — Render secret only>')
+  +dnsItem(6,L('Tester avant l’ouverture aux clients','Test before opening to clients'),
+    L('Envoie un code de connexion et un e-mail d’achat test vers Gmail et Outlook : ils doivent arriver en boîte de réception, depuis no-reply@edgefx.fr, avec SPF, DKIM et DMARC en « pass » dans les en-têtes. Commence DMARC en p=none, puis durcis en p=quarantine puis p=reject quand tout est vert.',
+      'Send a sign-in code and a test purchase email to Gmail and Outlook: they must land in the inbox, from no-reply@edgefx.fr, with SPF, DKIM and DMARC “pass” in the headers. Start DMARC at p=none, then harden to p=quarantine and p=reject once everything is green.'),'')
+  +'</div></div>'
+
+  +'<form class="card glass form" style="margin-top:18px" onsubmit="saveEmailConfig(event)">'
+  +'<h3 class="adm-h">'+L('Expéditeur et fournisseur d’envoi','Sender and sending provider')+'</h3>'
+  +'<div class="f2"><div class="field"><label for="emailSenderName">'+L('Nom d’expéditeur','Sender name')+'</label>'
+  +'<input id="emailSenderName" value="'+esc(emailConfig.senderName)+'"></div>'
+  +'<div class="field"><label for="emailSenderEmail">'+L('Adresse d’expédition (expéditeur Brevo)','Sending address (Brevo sender)')+'</label>'
+  +'<input id="emailSenderEmail" type="email" value="'+esc(emailConfig.senderEmail)+'"></div></div>'
+  +'<div class="f2"><div class="field"><label for="emailReplyTo">'+L('Adresse de réponse (Reply-To, boîte Amen)','Reply-To address (Amen mailbox)')+'</label>'
+  +'<input id="emailReplyTo" type="email" value="'+esc(emailConfig.replyTo)+'"></div>'
+  +'<div class="field"><label for="emailProvider">'+L('Fournisseur d’envoi','Sending provider')+'</label>'
+  +'<select id="emailProvider">'
+  +'<option value="brevo"'+(emailConfig.provider==='brevo'?' selected':'')+'>'+L('Brevo — recommandé, gratuit 300 e-mails/jour','Brevo — recommended, free 300 emails/day')+'</option>'
+  +'<option value="smtp"'+(emailConfig.provider==='smtp'?' selected':'')+'>'+L('SMTP Amen — alternative, plus complexe','Amen SMTP — alternative, more complex')+'</option>'
+  +'<option value="resend"'+(emailConfig.provider==='resend'?' selected':'')+'>'+L('Resend — alternative API','Resend — API alternative')+'</option>'
+  +'</select></div></div>'
+  +'<p class="small muted">'+L('Choix par défaut : Brevo. Amen reste le registrar et la zone DNS ; sa boîte mail ne sert qu’à recevoir (contact@edgefx.fr). Le SMTP Amen et Resend restent possibles en alternatives secondaires, avec le même expéditeur no-reply@edgefx.fr et la même authentification DNS.',
+      'Default choice: Brevo. Amen stays the registrar and DNS zone; its mailbox is only for receiving (contact@edgefx.fr). Amen SMTP and Resend remain possible as secondary alternatives, with the same no-reply@edgefx.fr sender and the same DNS authentication.')+'</p>'
+  +'<div class="field"><label for="emailApiRef">'+L('Référence serveur de la clé API Brevo','Server reference for the Brevo API key')+'</label>'
+  +'<input id="emailApiRef" value="'+esc(emailConfig.apiRef)+'"></div>'
+  +'<p class="small muted">'+L('Indique seulement le nom de la variable serveur (BREVO_API_KEY). La vraie clé vivra dans les secrets Render du backend, jamais ici ni dans GitHub.',
+      'Enter only the server variable name (BREVO_API_KEY). The real key will live in the Render backend secrets, never here or in GitHub.')+'</p>'
+  +'<details class="alt-config"><summary>'+L('Alternative secondaire : SMTP de la boîte mail Amen (optionnel)','Secondary alternative: Amen mailbox SMTP (optional)')+'</summary>'
+  +'<p class="small muted" style="margin-top:10px">'+L('À ne remplir que si tu choisis l’envoi direct par Amen à la place de Brevo : il faut alors créer la boîte no-reply@edgefx.fr chez Amen, ses MX, et gérer son mot de passe en secret serveur. C’est l’option la plus complexe et la moins fiable pour les codes automatiques.',
+      'Only fill this if you choose direct sending through Amen instead of Brevo: you must then create the no-reply@edgefx.fr mailbox at Amen, its MX records, and manage its password as a server secret. It is the most complex and least reliable option for automatic codes.')+'</p>'
+  +'<div class="f2"><div class="field"><label for="emailSmtpHost">'+L('Serveur SMTP Amen','Amen SMTP server')+'</label>'
+  +'<input id="emailSmtpHost" placeholder="smtp.amen.fr" value="'+esc(emailConfig.smtpHost)+'"></div>'
+  +'<div class="field"><label for="emailSmtpPort">Port SMTP</label>'
+  +'<input id="emailSmtpPort" inputmode="numeric" value="'+esc(emailConfig.smtpPort)+'"></div></div>'
+  +'<div class="f2"><div class="field"><label for="emailSmtpUser">'+L('Utilisateur SMTP','SMTP user')+'</label>'
+  +'<input id="emailSmtpUser" value="'+esc(emailConfig.smtpUser)+'"></div>'
+  +'<div class="field"><label for="emailSecretRef">'+L('Référence serveur du mot de passe SMTP','Server reference for the SMTP password')+'</label>'
+  +'<input id="emailSecretRef" value="'+esc(emailConfig.secretRef)+'"></div></div>'
+  +'</details>'
+  +'<button class="btn solid sm" type="submit" style="justify-self:start">'+L('Enregistrer la configuration e-mail','Save email configuration')+'</button>'
+  +'</form>'
+
+  +'<div class="card glass" style="margin-top:18px"><h3 class="adm-h">'+L('Modèles d’e-mails stylés EDGEFX','Styled EDGEFX email templates')+'</h3>'
+  +'<p class="small muted">'+L('Même identité noir/blanc glass que le site, responsive mobile. Aperçus avec données d’exemple — en production, chaque e-mail partira automatiquement via Brevo au bon moment : code à la connexion, confirmation après achat/location, rappel avant expiration d’une licence mensuelle, réponse quand tu réponds à un devis. Tant que le backend Render + la clé Brevo ne sont pas branchés, aucun e-mail réel ne part : simulation honnête.',
+      'Same black/white glass identity as the site, mobile responsive. Previews use sample data — in production each email will send automatically via Brevo at the right moment: code at sign-in, confirmation after purchase/rental, reminder before a monthly licence expires, reply when you answer a quote. Until the Render backend + Brevo key are connected, no real email is sent: honest simulation.')+'</p>'
+  +'<div class="tpl-tabs" role="tablist" aria-label="'+L('Modèles d’e-mails','Email templates')+'">'
+  +tabs.map(function(t){return '<button type="button" class="'+(emailTemplate===t[0]?'on':'')+'" onclick="setEmailTemplate(\''+t[0]+'\')">'+t[1]+'</button>';}).join('')
+  +'</div>'
+  +emailPreviewHtml(emailTemplate,{email:'alex@exemple.fr',name:'Alex Martin',code:'482 913',
+      licence:emailTemplate==='renewal'?sampleLic:undefined})
+  +'</div>';
+};
+var _saveEmailConfig15=saveEmailConfig;
+saveEmailConfig=function(e){
+ _saveEmailConfig15(e);
+ if(emailConfig.provider==='brevo'){
+  toast(L('Brevo enregistré comme fournisseur (gratuit, 300 e-mails/jour). Envoi réel dès que le backend Render aura la clé BREVO_API_KEY en secret.',
+          'Brevo saved as provider (free, 300 emails/day). Real sending starts once the Render backend has the BREVO_API_KEY secret.'));
+ }
+};
+
+/* --- branchement superadmin : interrupteurs offres + langue emails --- */
+var _renderAdmin15=renderAdmin;
+renderAdmin=function(){
+ _renderAdmin15();
+ enhanceAdminRobots();
+ if($('adminEmails')&&emailAdminLang!==LANG)renderEmailAdmin();
+};
+
+/* --- textes statiques mis a jour (offres selon robot, import) --- */
+Object.assign(I18N,{
+"achat et/ou location selon le robot":"purchase and/or rental depending on the robot",
+"Chaque robot s'installe en quelques minutes sur MetaTrader. Selon le robot : location mensuelle, achat à vie, ou les deux — seules les offres activées sont affichées sur chaque fiche.":"Each robot installs in minutes on MetaTrader. Depending on the robot: monthly rental, lifetime purchase, or both — only enabled offers are shown on each product page.",
+"Location mensuelle et/ou achat à vie selon le robot, licence activée immédiatement.":"Monthly rental and/or lifetime purchase depending on the robot, licence activated immediately.",
+"Chaque robot propose la location, l'achat, ou les deux : l'offre disponible est indiquée sur sa fiche. La location te donne accès au robot tant que l'abonnement est actif, au tarif mensuel propre à chaque robot. L'achat est un paiement unique : la licence est à toi à vie, sans renouvellement.":"Each robot offers rental, purchase, or both: the available offer is shown on its page. Rental gives you access while the subscription is active, at each robot's monthly price. Purchase is a one-time payment: the licence is yours for life, with no renewal.",
+"Pour chaque robot, active ou désactive l'offre mensuelle (location 1 mois) et l'offre à vie (achat) avec les interrupteurs ci-dessous. Au moins une offre doit rester active ; pour retirer complètement un robot de la marketplace, utilise « Masquer ».":"For each robot, enable or disable the monthly offer (1-month rental) and the lifetime offer (purchase) with the switches below. At least one offer must stay active; to remove a robot from the marketplace entirely, use “Hide”.",
+"Médias, bannière, offres et backtest réel par robot":"Media, cover, offers and real backtest per robot",
+"Pour chaque robot : ajoute plusieurs images et vidéos (fichier ou URL), choisis l'image de bannière, puis importe directement le rapport de backtest MT4/MT5 (.htm/.html du Strategy Tester) — les chiffres sont lus et appliqués automatiquement, corrigeables ensuite dans les champs. Dans cette version statique, les fichiers ajoutés vivent le temps de la session : la persistance viendra avec le backend et son stockage.":"For each robot: add several images and videos (file or URL), choose the cover image, then import the MT4/MT5 backtest report directly (.htm/.html from the Strategy Tester) — figures are read and applied automatically, and can be corrected afterwards in the fields. In this static version, added files live for the session only: persistence will come with the backend and its storage."
+});
+
+/* init v15 */
+PRODUCTS.forEach(ensureOffers);
+pruneCartOffers();
+applyLang();
+renderEmailAdmin();
+renderAll();
+if(curView==='robot')renderRobotDetail();
+</script>
+
 </body>
 </html>
