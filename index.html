@@ -11189,5 +11189,282 @@ if(LANG==='en')applyLang();
  else if(h==='#/reviews')go('reviews');
 })();
 </script>
+<script>
+/* ===== v34 : avis branchés sur le serveur =====
+   - Au chargement, si le backend répond (backendState.present après
+     /api/health), GET /api/reviews récupère les avis publics et les
+     fusionne dans DB.reviews : la page Avis, les fiches robots
+     (note + liste) et la modération superadmin les affichent comme
+     les avis locaux, sans doublon avec un avis déjà présent (même
+     auteur, même produit, même note, même texte).
+   - Quand un client connecté publie un avis (robot ou service),
+     POST /api/reviews {name, product, kind, rating, text} l'envoie
+     aussi au serveur : il devient visible par tous les visiteurs.
+     kind vaut 'robot' ou 'service', product le nom du robot ou le
+     titre du service.
+   - Sans backend (aperçu / fichier téléchargé) : aucun appel, le
+     comportement local actuel est inchangé. Si le backend répond
+     mais refuse l'envoi, l'avis reste publié localement et le
+     client est prévenu qu'il n'est pas encore visible par les
+     autres visiteurs. */
+var serverReviews34=[];
+var reviewsFetch34={busy:false,done:false};
+
+function reviewLabel34(r){
+ if(!r)return '';
+ if(r.serviceTitle)return r.serviceTitle;
+ if(r.productTitle)return r.productTitle;
+ if(r.robotId){var p=prodById(r.robotId);return p?p.name:r.robotId;}
+ return r.serviceId||'';
+}
+function reviewKey34(r){
+ return [reviewKind(r),reviewLabel34(r).toLowerCase(),
+  String(r.name||'').trim().toLowerCase(),r.rating,
+  String(r.text||'').trim().toLowerCase().replace(/\s+/g,' ')].join('|');
+}
+function reviewDate34(raw){
+ var v=raw.date||raw.createdAt||raw.created_at||raw.created
+  ||raw.timestamp||'';
+ if(typeof v==='number'&&v>0)
+  return new Date(v<10000000000?v*1000:v).toISOString().slice(0,10);
+ v=strOr(v).trim();
+ if(/^\d{4}-\d{2}-\d{2}/.test(v))return v.slice(0,10);
+ var t=Date.parse(v);
+ return isNaN(t)?'':new Date(t).toISOString().slice(0,10);
+}
+function normalizeServerReview34(raw,idx){
+ if(!raw||typeof raw!=='object')return null;
+ var text=strOr(raw.text||raw.comment||raw.review).trim().slice(0,600);
+ if(!text)return null;
+ var name=strOr(raw.name||raw.author||raw.client).trim().slice(0,80)
+  ||'Client';
+ var kindRaw=strOr(raw.kind||raw.type).toLowerCase();
+ var product=strOr(raw.product||raw.productName||raw.title
+  ||raw.serviceTitle||raw.robotName).trim();
+ var robotId=strOr(raw.robotId),serviceId=strOr(raw.serviceId);
+ var kind=(kindRaw==='service'||serviceId||raw.serviceTitle)
+  ?'service':'robot';
+ var productTitle='',serviceTitle='';
+ if(kind==='robot'){
+  var p=robotId?prodById(robotId):null;
+  if(!p&&product)p=PRODUCTS.filter(function(x){
+   return x.id===product
+    ||x.name.toLowerCase()===product.toLowerCase();
+  })[0]||null;
+  if(p){robotId=p.id;productTitle=p.name;}
+  else productTitle=product;
+ }else{
+  var link=serviceId?payLinkById(serviceId):null;
+  if(!link&&product)link=PAY_LINKS.filter(function(x){
+   return x.id===product
+    ||x.title.toLowerCase()===product.toLowerCase();
+  })[0]||null;
+  if(link){serviceId=link.id;serviceTitle=link.title;}
+  else serviceTitle=product||strOr(raw.serviceTitle);
+  productTitle=serviceTitle;
+ }
+ var serverId=raw.id!=null?String(raw.id):'';
+ return{id:serverId?'SRV-'+serverId:'SRV-'+idx,serverId:serverId,
+  robotId:robotId,serviceId:serviceId,serviceTitle:serviceTitle,
+  productTitle:productTitle,kind:kind,name:name,
+  rating:Math.min(5,Math.max(1,
+   Math.round(numOr(raw.rating!=null?raw.rating:raw.note,5)))),
+  text:text,textEn:strOr(raw.textEn),date:reviewDate34(raw),
+  verified:raw.verified!==false,demo:false,mine:false,mail:'',
+  server:true};
+}
+
+/* --- kind / titre / fiche robot : les avis serveur portent le nom
+       du produit, on les rattache au robot ou au service --- */
+reviewKind=function(r){
+ return r&&(r.kind==='service'||r.serviceId)?'service':'robot';
+};
+reviewTitle=function(r){
+ if(reviewKind(r)==='service')
+  return r.serviceTitle||r.productTitle
+   ||L('Service sur mesure','Custom service');
+ var p=r.robotId?prodById(r.robotId):null;
+ return p?p.name:(r.productTitle||r.robotId||L('Robot','Robot'));
+};
+reviewsFor=function(id){
+ var p=prodById(id);
+ return DB.reviews.filter(function(r){
+  return !r.demo&&reviewKind(r)==='robot'&&(r.robotId===id
+   ||(p&&r.productTitle
+      &&r.productTitle.toLowerCase()===p.name.toLowerCase()));
+ });
+};
+/* un avis sans date serveur ne doit pas afficher « À vie » */
+var _reviewsHtml34=reviewsHtml;
+reviewsHtml=function(p){
+ return _reviewsHtml34(p)
+  .replace(/<span class="small muted">(À vie|Lifetime)<\/span>/g,'');
+};
+/* les avis serveur vivent sur le serveur : ils ne sont pas recopiés
+   dans l'état sauvegardé du site (pas de doublon au rechargement) */
+publicReviews=function(list){
+ return (Array.isArray(list)?list:[]).filter(function(r){
+  return r&&typeof r==='object'&&r.id&&!r.demo&&!r.server
+   &&(r.robotId||r.serviceId||r.productTitle||r.serviceTitle);
+ }).map(function(r){
+  return{id:String(r.id),robotId:strOr(r.robotId),
+   serviceId:strOr(r.serviceId),serviceTitle:strOr(r.serviceTitle),
+   productTitle:strOr(r.productTitle),
+   kind:(r.kind==='service'||r.serviceId)?'service':'robot',
+   name:strOr(r.name),
+   rating:Math.min(5,Math.max(1,numOr(r.rating,5))),
+   text:strOr(r.text),textEn:strOr(r.textEn),date:strOr(r.date),
+   verified:!!r.verified};
+ });
+};
+
+/* --- fusion des avis serveur dans DB.reviews, sans doublon --- */
+function mergeServerReviews34(){
+ if(!serverReviews34.length)return false;
+ var changed=false;
+ serverReviews34.forEach(function(s){
+  var key=reviewKey34(s),existing=null;
+  for(var i=0;i<DB.reviews.length;i++){
+   var r=DB.reviews[i];
+   if((s.serverId&&(r.serverId===s.serverId||r.id===s.id))
+      ||reviewKey34(r)===key){existing=r;break;}
+  }
+  if(existing){
+   if(!existing.server){existing.server=true;changed=true;}
+   if(s.serverId&&existing.serverId!==s.serverId){
+    existing.serverId=s.serverId;changed=true;
+   }
+   if(!existing.date&&s.date){existing.date=s.date;changed=true;}
+   if(s.verified&&!existing.verified){
+    existing.verified=true;changed=true;
+   }
+   if(!existing.productTitle&&s.productTitle)
+    existing.productTitle=s.productTitle;
+   if(!existing.robotId&&s.robotId)existing.robotId=s.robotId;
+   if(!existing.serviceId&&s.serviceId)
+    existing.serviceId=s.serviceId;
+   if(!existing.serviceTitle&&s.serviceTitle)
+    existing.serviceTitle=s.serviceTitle;
+   if(!existing.kind)existing.kind=s.kind;
+  }else{
+   DB.reviews.push(Object.assign({},s));
+   changed=true;
+  }
+ });
+ if(changed)DB.reviews.sort(function(a,b){
+  return String(b.date||'').localeCompare(String(a.date||''));
+ });
+ return changed;
+}
+function refreshReviewViews34(){
+ var ae=document.activeElement;
+ var typing=ae&&(ae.id==='reviewText'
+  ||/^svcReviewText-/.test(ae.id||''));
+ if(typing){renderProducts();renderReviewsPage();return;}
+ renderAll();
+ if(curView==='robot')renderRobotDetail();
+}
+/* l'état du site peut arriver après les avis serveur (ou l'inverse) :
+   on refusionne après son application pour ne rien perdre */
+var _applySiteState34=applySiteState;
+applySiteState=function(state,source){
+ var r=_applySiteState34(state,source);
+ if(mergeServerReviews34())refreshReviewViews34();
+ return r;
+};
+var _finishSiteStateLoad34=finishSiteStateLoad;
+finishSiteStateLoad=function(){
+ _finishSiteStateLoad34();
+ if(mergeServerReviews34())refreshReviewViews34();
+};
+
+/* --- au chargement : GET /api/reviews si le backend répond --- */
+function fetchServerReviews34(force){
+ if(reviewsFetch34.busy||(reviewsFetch34.done&&!force))
+  return Promise.resolve(false);
+ if(typeof backendState==='undefined'||!backendState.present)
+  return Promise.resolve(false);
+ reviewsFetch34.busy=true;
+ return apiCall('/api/reviews','GET',undefined,8000)
+  .then(function(result){
+   reviewsFetch34.busy=false;
+   if(!result.ok||!result.data)return false;
+   var list=Array.isArray(result.data)?result.data
+    :(result.data.reviews||result.data.items
+      ||result.data.data||null);
+   if(!Array.isArray(list))return false;
+   reviewsFetch34.done=true;
+   serverReviews34=list.map(normalizeServerReview34).filter(Boolean);
+   if(mergeServerReviews34())refreshReviewViews34();
+   else renderReviewsPage();
+   return true;
+  }).catch(function(){
+   reviewsFetch34.busy=false;return false;
+  });
+}
+
+/* --- à la publication : POST /api/reviews (client connecté) --- */
+function postReview34(payload,local){
+ if(!clientSession.email)return;
+ Promise.resolve(backendReady).then(function(){
+  if(typeof backendState==='undefined'||!backendState.present)
+   return null; /* sans backend : comportement local inchangé */
+  return apiCall('/api/reviews','POST',payload,12000)
+   .then(function(result){
+    var d=result.data||{};
+    if(result.ok&&d.ok!==false){
+     if(local){
+      local.server=true;
+      local.kind=payload.kind;
+      local.productTitle=payload.product;
+      var srv=d.review?normalizeServerReview34(d.review,0):null;
+      if(srv&&srv.serverId)local.serverId=srv.serverId;
+      else if(d.id!=null)local.serverId=String(d.id);
+     }
+     /* resynchronise avec la liste publique du serveur */
+     fetchServerReviews34(true);
+    }else{
+     toast(L('Ton avis est publié ici, mais le serveur n’a pas répondu : il n’est pas encore visible par les autres visiteurs. Réessaie de le publier dans un instant.',
+             'Your review is published here, but the server did not answer: it is not visible to other visitors yet. Try publishing it again in a moment.'));
+    }
+   });
+ }).catch(function(){});
+}
+var _submitReview34=submitReview;
+submitReview=function(e,id){
+ var p=prodById(id);
+ var allowed=!!(p&&canReview(p));
+ var ta=$('reviewText'),text=ta?ta.value.trim():'';
+ _submitReview34(e,id);
+ if(!allowed||!text||!clientSession.email)return;
+ var r=DB.reviews.filter(function(x){
+  return x.robotId===id&&x.mine;
+ })[0];
+ if(!r||r.text!==text)return;
+ postReview34({name:r.name||clientSession.name
+   ||firstNameOf('',clientSession.email),
+  product:p?p.name:(r.productTitle||id),kind:'robot',
+  rating:r.rating,text:r.text},r);
+};
+var _submitServiceReview34=submitServiceReview;
+submitServiceReview=function(e,serviceId){
+ var allowed=myServiceOrders(serviceId).length>0;
+ var ta=$('svcReviewText-'+serviceId),text=ta?ta.value.trim():'';
+ _submitServiceReview34(e,serviceId);
+ if(!allowed||!text||!clientSession.email)return;
+ var r=ownServiceReview(serviceId);
+ if(!r||r.text!==text)return;
+ postReview34({name:r.name||clientSession.name
+   ||firstNameOf('',clientSession.email),
+  product:r.serviceTitle||r.productTitle
+   ||L('Service sur mesure','Custom service'),kind:'service',
+  rating:r.rating,text:r.text},r);
+};
+
+/* init v34 : avis publics dès que la détection du backend est finie */
+Promise.resolve(backendReady).then(function(){
+ fetchServerReviews34(false);
+});
+</script>
 </body>
 </html>
