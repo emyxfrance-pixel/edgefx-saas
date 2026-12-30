@@ -22185,5 +22185,233 @@ if(document.body.classList.contains('pwa-app')
 }
 if(LANG==='en')applyLang();
 </script>
+<style>
+/* ===== v57 : app bar PWA superadmin ancree en bas + retour achat
+   connecte dans l'espace client =====
+   Photo Killian : la barre flottante etait trop haute, grand vide
+   en dessous (bottom = 10px + safe-area entier, soit ~44px de vide
+   sur iPhone) et elle chevauchait la carte. Desormais barre
+   ancree au bord bas de l'ecran : bottom:0, fond jusqu'en bas,
+   boutons remontes de calc(8px + safe-area-inset-bottom) a
+   l'interieur de la barre (home indicator sur le fond de la
+   barre, aucun vide). Contenu avec padding-bottom suffisant sur
+   tous les ecrans app pour que la derniere carte passe au-dessus. */
+html body.pwa-app{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))}
+html body.pwa-app #pwaAdminBar,
+html body.pwa-standalone.pwa-admin-view.pwa-authed #pwaAdminBar{
+ display:grid;grid-template-columns:repeat(5,1fr);gap:4px;
+ position:fixed;z-index:300;left:0;right:0;bottom:0;
+ width:auto;max-width:none;margin:0;box-sizing:border-box;
+ padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));
+ border:0;border-top:1px solid var(--line2);
+ border-radius:24px 24px 0 0;
+ background:var(--bar-bg,var(--bg));
+ box-shadow:0 -14px 36px var(--glow),inset 0 1px 0 var(--line2);
+ transform:none;will-change:auto}
+html body.pwa-app #pwaAdminBar button{min-height:58px}
+body.pwa-app #pwaApp{padding-bottom:22px}
+body.pwa-app #view-admin .shell{padding-bottom:22px}
+body.pwa-app #view-admin .wrap{padding-bottom:6px}
+body.pwa-app .toast{bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+/* retour achat : pas de flash ecran de connexion pendant la
+   restauration de session via /api/auth/me */
+body.claim-restoring57 #view-client #clientGate{visibility:hidden}
+.post-purchase57{border:1.5px solid var(--line2);border-radius:22px;
+ padding:18px 20px;margin:0 0 18px;
+ background:linear-gradient(160deg,var(--glass3),var(--glass) 60%);
+ box-shadow:inset 0 1px 0 var(--line2),var(--shadow-sm)}
+.post-purchase57 b{display:block;font-size:17px;font-weight:900;
+ letter-spacing:-.01em;line-height:1.3}
+.post-purchase57 span{display:block;font-size:14px;font-weight:600;
+ color:var(--muted);line-height:1.55;margin-top:4px}
+.post-purchase57 .ok{color:#12805c}
+</style>
+<script>
+/* ===== v57 : apres achat, arrivee connectee dans l'espace client
+   Le serveur (Whop / NOWPayments) redirige apres paiement vers
+   /api/auth/claim signe, qui pose le cookie de session puis
+   renvoie sur #/espace-client. Cette route n'existait pas cote
+   page (retour accueil, client oblige de se reconnecter).
+   Ici : #/espace-client (et variantes) ouvre l'espace client,
+   la session est restauree via GET /api/auth/me, les achats
+   serveur sont appliques (payes ou en attente crypto, logique
+   v55), Achats & paiements est ouvert en premier avec une
+   banniere de confirmation, et on relit /me quelques fois si
+   le webhook n'a pas encore confirme (crypto en attente). */
+var postPurchase57=false,claimPollCount57=0,claimTimer57=null;
+function claimHash57(){
+ var h=String(location.hash||'');
+ if(/^#\/?(espace-client|espace_client|client-area|mon-espace)(\?.*)?$/.test(h))
+  return true;
+ var q=String(location.search||'')+' '+h;
+ if(/^#\/?client(\?.*)?$/.test(h)
+    &&/(claim|achat|paiement|payment|success|merci)/i.test(q))
+  return true;
+ return false;
+}
+function latestMineOrder57(){
+ var mine=(DB.orders||[]).filter(function(o){return o.mine;});
+ if(!mine.length)return null;
+ /* les achats serveur recents d'abord, sinon le premier de la liste */
+ var srv=mine.filter(function(o){return o.fromServer||o.serverId;});
+ return (srv.length?srv:mine)[0];
+}
+function renderPostPurchase57(){
+ if(!postPurchase57)return;
+ var content=$('clientContent');
+ if(!content||content.hidden)return;
+ var box=$('postPurchase57');
+ if(!box){
+  box=document.createElement('div');
+  box.id='postPurchase57';box.className='post-purchase57';
+  box.setAttribute('role','status');
+  var head=content.querySelector('.pagehead');
+  if(head&&head.nextSibling)content.insertBefore(box,head.nextSibling);
+  else content.insertBefore(box,content.firstChild);
+ }
+ var o=latestMineOrder57();
+ var title,sub;
+ if(o&&(o.status==='paid'||o.status==='active')){
+  title='<span class="ok">✓</span> '
+   +L('Paiement confirmé, merci !','Payment confirmed, thank you!');
+  sub=L('Ton achat est juste ci-dessous, dans Achats & paiements. Tu es connecté à ton espace client : aucun code à retaper.',
+        'Your purchase is right below, in Purchases & payments. You are signed in to your client area: no code to re-enter.');
+ }else if(o&&o.status==='pending'){
+  title=L('Achat bien reçu — paiement en attente de confirmation',
+          'Purchase received — payment awaiting confirmation');
+  sub=L('Ton achat est déjà visible ci-dessous. Dès que le paiement crypto est confirmé, il passera automatiquement en « Payé » ici, sans que tu aies à te reconnecter.',
+        'Your purchase is already visible below. As soon as the crypto payment is confirmed, it will automatically switch to “Paid” here, with no need to sign in again.');
+ }else{
+  title=L('Merci ! Ton paiement est en cours de confirmation',
+          'Thank you! Your payment is being confirmed');
+  sub=L('Tu es connecté à ton espace client. Ton achat apparaîtra ici, dans Achats & paiements, dès la confirmation du paiement — cette page se met à jour toute seule.',
+        'You are signed in to your client area. Your purchase will appear here, in Purchases & payments, as soon as the payment is confirmed — this page updates itself.');
+ }
+ box.innerHTML='<b>'+title+'</b><span>'+sub+'</span>';
+}
+function openClientOrders57(){
+ pendingClientTab='c-orders';
+ if(typeof activateClientOrders55==='function')
+  activateClientOrders55();
+ else{
+  var btn=document.querySelector(
+   '#view-client [data-tab="c-orders"]');
+  if(btn&&!btn.classList.contains('on'))tab(btn);
+ }
+ renderPostPurchase57();
+}
+function claimPollStop57(){
+ if(claimTimer57){clearTimeout(claimTimer57);claimTimer57=null;}
+}
+function claimPoll57(){
+ /* webhook pas encore arrive ou crypto en attente : relecture
+    /me toutes les 5 s, 2 minutes max, seulement sur l'espace
+    client. Un achat paye arrete la boucle. */
+ claimPollStop57();
+ var o=latestMineOrder57();
+ if(o&&(o.status==='paid'||o.status==='active'))return;
+ if(claimPollCount57>=24)return;
+ claimTimer57=setTimeout(function(){
+  claimTimer57=null;
+  if(curView!=='client'||!clientSession.email)return;
+  claimPollCount57++;
+  var done=function(){
+   renderClient();openClientOrders57();claimPoll57();
+  };
+  if(typeof fetchMyOrders53==='function')
+   fetchMyOrders53(true).then(done,done);
+  else done();
+ },5000);
+}
+function restoreClaimSession57(){
+ if(typeof apiCall!=='function'
+    ||!/^https?:$/.test(location.protocol)){
+  document.body.classList.remove('claim-restoring57');
+  return Promise.resolve(false);
+ }
+ return apiCall('/api/auth/me','GET',undefined,9000)
+  .then(function(me){
+   var user=(me&&me.ok&&typeof parseServerUser==='function')
+    ?parseServerUser(me.data):null;
+   document.body.classList.remove('claim-restoring57');
+   if(user&&user.email){
+    if(clientSession.email!==user.email){
+     var account=ensureAccount(user.email,user.name,
+      user.source||'purchase');
+     clientSession.email=user.email;
+     clientSession.name=user.name||(account?account.name:'');
+     if(user.contact){clientSession.contact=user.contact;
+      if(account)account.contact=user.contact;}
+    }
+    /* achats serveur (paye / en attente) : le wrapper apiCall
+       les a deja appliques, re-application idempotente au cas
+       ou la session vient d'etre posee */
+    if(typeof applyMyOrders53==='function')
+     applyMyOrders53(me.data);
+    syncMine();renderAll();
+    if(curView==='client')openClientOrders57();
+    claimPoll57();
+    return true;
+   }
+   /* session non restauree (lien expire...) : ecran de connexion
+      avec explication, l'achat reste rattache a l'e-mail */
+   if(postPurchase57&&curView==='client'&&!clientSession.email){
+    authNotice='<b>'+L('Ton achat est bien rattaché à ton e-mail.',
+      'Your purchase is linked to your email.')+'</b> '
+     +L('Entre cet e-mail ci-dessous : tu recevras un code et tu retrouveras ton achat dans Achats & paiements.',
+        'Enter that email below: you will receive a code and find your purchase in Purchases & payments.');
+    renderClientGate();
+   }
+   return false;
+  },function(){
+   document.body.classList.remove('claim-restoring57');
+   return false;
+  });
+}
+function landPostPurchase57(){
+ postPurchase57=true;
+ pendingClientTab='c-orders';
+ if(!clientSession.email)
+  document.body.classList.add('claim-restoring57');
+ /* hash normalise sans declencher hashchange */
+ try{history.replaceState(null,'',
+  location.pathname+location.search+'#/client');}catch(e){}
+ go('client');
+ openClientOrders57();
+ window.scrollTo(0,0);
+ /* session deja la (achat sur le meme appareil) : relecture
+    /me quand meme pour l'achat frais, paye ou en attente */
+ restoreClaimSession57();
+}
+/* route alias, y compris navigation hash apres chargement */
+var _go57=go;
+go=function(v){
+ if(v==='espace-client'||v==='espace_client'
+    ||v==='client-area'||v==='mon-espace'){
+  landPostPurchase57();return;
+ }
+ _go57(v);
+ if(v==='client'&&postPurchase57&&clientSession.email)
+  openClientOrders57();
+};
+window.addEventListener('hashchange',function(){
+ if(claimHash57())landPostPurchase57();
+});
+/* banniere a jour quand les achats serveur arrivent apres coup */
+var _renderClient57=renderClient;
+renderClient=function(){
+ _renderClient57();
+ if(postPurchase57&&curView==='client')
+  renderPostPurchase57();
+};
+/* arrivee directe depuis la redirection post-achat */
+if(claimHash57()){
+ landPostPurchase57();
+}else if(curView==='client'&&clientSession.email){
+ /* retour normal espace client : Achats & paiements en premier */
+ openClientOrders57();
+}
+if(LANG==='en')applyLang();
+</script>
 </body>
 </html>
