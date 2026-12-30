@@ -4,7 +4,14 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
 <meta name="color-scheme" id="metaColorScheme" content="light"/>
-<meta name="theme-color" id="metaThemeColor" content="#c7cace"/>
+<meta name="theme-color" id="metaThemeLight" media="(prefers-color-scheme: light)" content="#c7cace"/>
+<meta name="theme-color" id="metaThemeDark" media="(prefers-color-scheme: dark)" content="#111215"/>
+<script>/* immersion : le theme par defaut est clair, les deux metas sont
+   alignees des le depart sur le fond reel du site (clair #c7cace) */
+(function(){var bg='#c7cace';
+ document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.setAttribute('content',bg);});
+ document.documentElement.style.background=bg;
+ document.documentElement.style.colorScheme='light';})();</script>
 <meta name="mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-status-bar-style" id="metaStatusBar" content="black-translucent"/>
@@ -942,6 +949,102 @@ header{top:calc(14px + env(safe-area-inset-top,0px));margin-top:calc(14px + env(
  .tabbar{left:8px;right:8px;padding:6px}
  .tabbar a{font-size:9.5px}
 }
+/* ===== v26 : immersion navigateur reelle + focus mobile client/panier =====
+   Safari/Chrome echantillonnent les elements fixes/sticky en haut et en bas :
+   sur mobile, header et app bar sont donc PLEINS, exactement --bg
+   (clair #c7cace / sombre #111215), sans translucidite ni backdrop-filter,
+   colles aux bords de l'ecran. Aucun autre element fixe colore ne touche
+   le haut ou le bas (halos/grille de fond ecartes des bords). */
+.focus-topbar{display:none}
+.cart-paybar{display:none}
+@media(max-width:860px){
+ html,body{background:var(--bg)}
+ /* fond decoratif : jamais dans les zones haut/bas echantillonnees */
+ .bgfx{inset:96px 0 108px;
+  mask-image:linear-gradient(transparent,#000 130px,#000 calc(100% - 130px),transparent);
+  -webkit-mask-image:linear-gradient(transparent,#000 130px,#000 calc(100% - 130px),transparent)}
+ /* header plein bord, fond plein = fond du site */
+ header{position:sticky;top:0;width:100%;margin:0;z-index:100;
+  background:var(--bg);padding:calc(10px + env(safe-area-inset-top,0px)) 10px 8px}
+ header .nav,.mobilemenu{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
+ .mobilemenu{margin-top:8px}
+ /* app bar pleine largeur collee au bas, fond plein = fond du site */
+ body{padding-bottom:calc(98px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+ .tabbar{left:0;right:0;bottom:0;border-radius:0;border:0;border-top:1px solid var(--line);
+  background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none;
+  padding:7px 10px calc(7px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  box-shadow:0 -12px 32px var(--glow)}
+ .tabbar a{min-height:60px}
+ .support-fab{bottom:calc(112px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+ /* fiche robot : barre d'achat pleine largeur, fond plein */
+ .rd-buybar{left:0;right:0;bottom:0;border-radius:0;border:0;border-top:1px solid var(--line);
+  background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none;
+  padding:10px 14px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+ body.robot-mode{padding-bottom:calc(92px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+ /* champs : 16px = aucun zoom auto iOS a la saisie */
+ input,select,textarea{font-size:16px}
+
+ /* --- espace client : aucun bouton Telegram / WhatsApp --- */
+ body.view-client .support-fab,
+ body.view-client footer .contact-links,
+ #view-client .contact-links{display:none!important}
+ /* connexion / inscription : ecran plein, carte lisible d'un coup d'oeil */
+ .client-gate{min-height:calc(100dvh - 190px - env(safe-area-inset-top,0px) - max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  padding:16px 0 20px;place-items:center}
+ .client-login{width:100%;padding:24px 20px;border-radius:26px}
+ .client-login h1{font-size:31px;margin:14px 0 9px}
+ .client-login .muted{font-size:15px;line-height:1.55}
+ .auth-switch{margin-bottom:20px;padding:5px}
+ .auth-switch button{min-height:54px;font-size:15px;border-radius:12px}
+ .client-login .field input{min-height:58px;padding:15px 16px;border-radius:15px}
+ .client-login .btn.solid{min-height:58px;font-size:16px;border-radius:16px}
+ .code-row{gap:8px}
+ .code-digit{height:64px;font-size:28px;border-radius:15px}
+ body.view-client .pagehead{padding:28px 0 18px}
+ body.view-client .pagehead h1{font-size:34px}
+
+ /* --- panier / paiement : plein ecran focus, app bar et header caches --- */
+ body.focus-mode{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+ body.focus-mode header,body.focus-mode .tabbar,body.focus-mode footer,
+ body.focus-mode .support-fab{display:none!important}
+ body.focus-mode .pagehead{display:none}
+ .focus-topbar{display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:90;
+  margin:0 -16px;padding:calc(10px + env(safe-area-inset-top,0px)) 16px 10px;
+  background:var(--bg);border-bottom:1px solid var(--line)}
+ .focus-topbar b{flex:1;text-align:center;font-size:17px;letter-spacing:-.02em}
+ .focus-topbar-spacer{width:96px;flex:none}
+ .backbtn{display:inline-flex;align-items:center;gap:7px;min-height:48px;padding:10px 16px;
+  border-radius:14px;border:1px solid var(--line2);background:var(--bg);
+  font-weight:800;font-size:15px;color:var(--ink);width:96px;justify-content:center;flex:none}
+ .backbtn:active{transform:scale(.96)}
+ #view-cart .checkout-grid{gap:14px;padding:16px 0 118px}
+ #view-cart .checkout-grid>.card,#view-cart .checkout-summary{padding:19px;border-radius:22px}
+ #view-cart .field input{min-height:56px;border-radius:14px}
+ #view-cart .payopt{min-height:66px;border-radius:17px;padding:15px}
+ #view-cart #checkoutBtn{display:none} /* remplace par la barre de paiement fixe */
+ #view-cart .btn.ghost{min-height:52px}
+ .fee-note{padding:14px 15px;font-size:13.5px;border-radius:16px}
+ /* barre de paiement fixe : total + payer, toujours sous le pouce,
+    fond plein = fond du site (echantillonnage bas du navigateur) */
+ body.view-cart .cart-paybar{display:flex;align-items:center;gap:14px;position:fixed;z-index:220;
+  left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);
+  padding:11px 16px calc(11px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  box-shadow:0 -14px 36px var(--glow)}
+ .cart-paybar[hidden]{display:none!important}
+ .cart-paybar-total{flex:none;line-height:1.15}
+ .cart-paybar-total span{display:block;font-size:11.5px;font-weight:700;color:var(--muted);
+  letter-spacing:.04em;text-transform:uppercase}
+ .cart-paybar-total b{font-size:20px;letter-spacing:-.02em}
+ .cart-paybar .btn{flex:1;min-height:58px;font-size:16px;border-radius:17px;padding:12px 10px;
+  white-space:normal;text-align:center;line-height:1.25}
+ #view-checkout .checkout-box{margin-top:16px;padding:21px 18px;border-radius:24px}
+ #view-checkout .wrap{padding-bottom:26px}
+}
+@media(max-width:380px){
+ .tabbar{left:0;right:0;padding-left:6px;padding-right:6px}
+ .client-login{padding:21px 16px}
+ .code-digit{height:58px;font-size:25px}
+}
 </style>
 </head>
 <body>
@@ -1722,6 +1825,10 @@ header{top:calc(14px + env(safe-area-inset-top,0px));margin-top:calc(14px + env(
 <!-- ============ PANIER PLEIN ECRAN ============ -->
 <div class="view" id="view-cart">
  <div class="wrap">
+  <div class="focus-topbar">
+   <button class="backbtn" type="button" onclick="go('market')" aria-label="Retour aux robots"><span aria-hidden="true">←</span> Retour</button>
+   <b>Ton panier</b><span class="focus-topbar-spacer" aria-hidden="true"></span>
+  </div>
   <div class="pagehead" style="padding-bottom:26px">
    <button class="btn ghost sm" type="button" onclick="go('market')">← Retour aux robots</button>
    <h1 style="margin-top:20px">Ton panier</h1>
@@ -1762,6 +1869,10 @@ header{top:calc(14px + env(safe-area-inset-top,0px));margin-top:calc(14px + env(
 <!-- ============ PAIEMENT PLEIN ECRAN ============ -->
 <div class="view" id="view-checkout">
  <div class="wrap">
+  <div class="focus-topbar">
+   <button class="backbtn" type="button" onclick="go('cart')" aria-label="Retour au panier"><span aria-hidden="true">←</span> Retour</button>
+   <b>Paiement</b><span class="focus-topbar-spacer" aria-hidden="true"></span>
+  </div>
   <div class="pagehead" style="padding-bottom:24px">
    <button class="btn ghost sm" type="button" onclick="go('cart')">← Retour au panier</button>
    <h1 style="margin-top:20px">Paiement</h1>
@@ -8593,6 +8704,79 @@ renderAdmin=function(){_renderAdmin25();updateSiteStateStatus();};
 updateSiteStateStatus();
 renderProducts();
 loadSiteState();
+</script>
+<script>
+/* ===== v26 : immersion navigateur + focus mobile client / panier =====
+   - theme-color (clair ET sombre) toujours aligne sur le fond reel du site,
+     color-scheme synchronise, a chaque bascule clair/sombre
+   - espace client mobile : boutons Telegram/WhatsApp masques (CSS)
+   - panier/paiement mobile : plein ecran, app bar + header caches,
+     bouton retour, barre de paiement fixe total + payer */
+Object.assign(I18N,{"Retour":"Back","Total":"Total"});
+Object.assign(I18N_ATTR,{"Retour aux robots":"Back to robots","Retour au panier":"Back to cart"});
+
+syncBrowserChrome=function(){
+ var dark=document.documentElement.getAttribute('data-theme')==='dark';
+ var bg=dark?'#111215':'#c7cace';
+ /* les deux metas (media clair / media sombre) portent la couleur reelle :
+    quel que soit le reglage systeme, la barre du navigateur = fond du site */
+ document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){
+  if(m.getAttribute('content')!==bg)m.setAttribute('content',bg);
+ });
+ var mc=$('metaColorScheme');if(mc)mc.setAttribute('content',dark?'dark':'light');
+ var ms=$('metaStatusBar');if(ms)ms.setAttribute('content','black-translucent');
+ document.documentElement.style.background=bg;
+ document.documentElement.style.colorScheme=dark?'dark':'light';
+ if(document.body)document.body.style.background=bg;
+};
+
+/* --- modes d'ecran mobile --- */
+function syncViewMode26(){
+ var b=document.body;if(!b)return;
+ b.classList.toggle('view-client',curView==='client');
+ b.classList.toggle('view-cart',curView==='cart');
+ b.classList.toggle('view-checkout',curView==='checkout');
+ b.classList.toggle('focus-mode',curView==='cart'||curView==='checkout');
+ b.classList.toggle('client-auth',curView==='client'&&!(window.clientSession&&clientSession.email));
+ syncCartPayBar26();
+}
+var _go26=go;
+go=function(v){_go26(v);syncViewMode26();};
+var _renderClientGate26=renderClientGate;
+renderClientGate=function(){_renderClientGate26();syncViewMode26();};
+
+/* --- barre de paiement fixe du panier (mobile) --- */
+var cartPayBar26=document.createElement('div');
+cartPayBar26.className='cart-paybar';cartPayBar26.hidden=true;
+cartPayBar26.innerHTML='<div class="cart-paybar-total"><span>'+L('Total','Total')+'</span>'
+ +'<b id="cartPayTotal" class="mono">0,00 €</b></div>'
+ +'<button type="button" class="btn solid" id="cartPayBtn" onclick="checkout()"></button>';
+document.body.appendChild(cartPayBar26);
+function syncCartPayBar26(){
+ var has=typeof cart!=='undefined'&&cart.length>0;
+ cartPayBar26.hidden=!(curView==='cart'&&has);
+ var t=$('cartTotal'),pt=$('cartPayTotal');
+ if(t&&pt)pt.textContent=t.textContent;
+ var btn=$('checkoutBtn'),pb=$('cartPayBtn');
+ if(btn&&pb){pb.textContent=btn.textContent;pb.disabled=!!btn.disabled;
+  pb.style.opacity=btn.disabled?'.55':'';}
+}
+var _renderCart26=renderCart;
+renderCart=function(){_renderCart26();syncCartPayBar26();};
+var _setPay26=setPay;
+setPay=function(m){_setPay26(m);syncCartPayBar26();};
+/* le libelle/etat du bouton payer change pendant la creation du paiement */
+if(window.MutationObserver){
+ var mo26=new MutationObserver(syncCartPayBar26);
+ ['checkoutBtn','cartTotal'].forEach(function(id){
+  var el=$(id);if(el)mo26.observe(el,{childList:true,characterData:true,subtree:true,attributes:true});
+ });
+}
+
+/* init v26 */
+if(LANG==='en')applyLang();
+syncBrowserChrome();
+syncViewMode26();
 </script>
 
 </body>
