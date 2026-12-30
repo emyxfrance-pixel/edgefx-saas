@@ -19708,6 +19708,371 @@ if(document.body.classList.contains('pwa-app')
    &&typeof syncPwaApp45==='function'){
  pwaSig45='';syncPwaApp45();
 }
+/* ================= v53 : achats serveur dans l'espace client =================
+   Le webhook Whop signait en Standard Webhooks et etait rejete :
+   la vente du lien de paiement etait acceptee chez Whop mais la
+   commande n'etait jamais marquee payee (ni CA, ni push, ni
+   espace client, ni e-mail recap). Corrige cote serveur, vente
+   reconciliee, e-mail recap envoye, push de rattrapage partie.
+   GET /api/auth/me renvoie maintenant orders = les achats payes
+   du client connecte (provider whop/nowpayments, robot, price,
+   paidAt, license, delivery), quelle que soit la voie d'achat :
+   lien de paiement service, robot marketplace, carte ou crypto.
+   Cote page, ce bloc fusionne ces achats dans l'espace client
+   (Achats & paiements + Mes robots et licences) pour que le
+   client voie son achat meme s'il a paye depuis un autre
+   appareil, sans doublon avec ce qui existe deja sur celui-ci :
+   - dedupe par id serveur, sinon par e-mail + montant + produit
+     + date ; une commande locale encore « en attente » qui
+     correspond a l'achat serveur passe payee/active, son
+     paiement passe confirme ;
+   - sinon la commande, son paiement confirme et sa licence
+     (cle, expiration, livraison estimee) sont crees ici, en
+     session uniquement : rien n'entre dans l'etat public du
+     site, et la deconnexion les retire de l'appareil ;
+   - relecture a la connexion, a l'ouverture de l'espace client
+     et de ses onglets Achats/Licences, au retour au premier
+     plan et toutes les 60 s session ouverte : un achat confirme
+     apres coup (webhook Whop/NOWPayments) apparait tout seul. */
+var myOrdersSig53='',myOrdersEmail53='';
+var myOrdersFetchAt53=0,myOrdersBusy53=false;
+
+function extractMyOrders53(data){
+ if(!data||typeof data!=='object')return null;
+ var roots=[data,data.user,data.account,data.client,data.me,
+  data.data];
+ for(var i=0;i<roots.length;i++){
+  var r=roots[i];
+  if(r&&Array.isArray(r.orders))return r.orders;
+ }
+ return null;
+}
+function licenseOf53(raw){
+ var lic=raw.license||raw.licence||null;
+ if(!lic)return null;
+ if(typeof lic==='string')return{key:lic};
+ if(typeof lic!=='object')return null;
+ var key=lic.key||lic.licenseKey||lic.licenceKey||lic.code||'';
+ if(!key)return null;
+ return{key:String(key),
+  expiry:lic.expiry||lic.expiresAt||lic.expires_at||lic.expires
+   ||lic.expiration||null,
+  start:lic.start||lic.startsAt||lic.createdAt||lic.created_at
+   ||null,
+  months:parseInt(lic.months||lic.durationMonths
+   ||lic.licenseMonths||lic.duration,10)||0,
+  type:String(lic.type||'').toLowerCase(),
+  platform:lic.platform||'',
+  status:String(lic.status||'').toLowerCase(),
+  account:lic.account||lic.mtAccount||''};
+}
+function deliveryIso53(raw){
+ var d=raw.delivery;
+ if(d&&typeof d==='object')
+  d=d.date||d.deliveryDate||d.estimated||d.estimate||'';
+ if(!d)d=raw.deliveryDate||raw.delivery_date||'';
+ return dateParts52(d).iso;
+}
+function normalizeMyOrder53(raw,email){
+ if(!raw||typeof raw!=='object')return null;
+ var status=String(raw.status||'paid').toLowerCase();
+ if(['paid','confirmed','active','completed','succeeded']
+     .indexOf(status)<0)return null;
+ var price=Number(raw.price!=null?raw.price
+  :(raw.amount!=null?raw.amount:raw.total))||0;
+ if(!(price>0))return null;
+ var robotId=String(raw.robotId||raw.productId||'');
+ var serviceId=String(raw.serviceId||'');
+ if(!serviceId&&robotId.indexOf('service:')===0)
+  serviceId=robotId.slice(8);
+ var isService=!!serviceId||raw.kind==='service';
+ var plan=String(raw.plan||raw.mode||raw.type||'').toLowerCase();
+ var mode=isService?'service'
+  :(/rent|month|location|mensuel/.test(plan)?'rent':'buy');
+ var title=String(raw.robot||raw.title||raw.product
+  ||raw.name||L('Achat EDGEFX','EDGEFX purchase'));
+ var paidAt=raw.paidAt||raw.paid_at||raw.createdAt
+  ||raw.created_at||raw.date||null;
+ return{sid:String(raw.id||raw.orderId||''),email:email,
+  price:Math.round(price*100)/100,title:title,mode:mode,
+  isService:isService,serviceId:serviceId,
+  robotId:robotId||(serviceId?'service:'+serviceId:''),
+  methodKey:methodKey52(raw.provider||raw.method||raw.pay),
+  provider:raw.provider||raw.method||'',
+  contact:String(raw.contact||''),
+  client:String(raw.client||raw.name||''),
+  paidAt:paidAt,dp:dateParts52(paidAt),
+  delivery:deliveryIso53(raw),license:licenseOf53(raw),
+  platform:raw.platform||''};
+}
+function softMatchMyOrder53(o,n){
+ if(normEmail(o.mail||o.email||'')!==n.email)return false;
+ if(cents52(o.total)!==cents52(n.price))return false;
+ if(o.serverId&&n.sid&&o.serverId!==n.sid)return false;
+ var itemMatch=(o.items||[]).some(function(i){
+  return (n.serviceId&&i.serviceId===n.serviceId)
+   ||i.name===n.title
+   ||(n.robotId&&i.id===n.robotId);});
+ if(!itemMatch)return false;
+ if(o.status==='pending')return true;
+ var oIso=dateParts52(o.paidAt||o.date).iso;
+ return !oIso||!n.dp.iso||oIso===n.dp.iso;
+}
+function applyMyOrders53(data){
+ var orders=extractMyOrders53(data);
+ if(!orders)return false;
+ var user=(typeof parseServerUser==='function')
+  ?parseServerUser(data):null;
+ var email=(typeof clientSession!=='undefined'
+   &&clientSession.email)
+  ||(user&&user.email)
+  ||(typeof loginState!=='undefined'?loginState.email:'');
+ email=normEmail(email||'');
+ if(!email)return false;
+ var sig=email+'|'+JSON.stringify(orders.map(function(o){
+  return o&&[o.id,o.orderId,o.status,o.provider,o.price,
+   o.amount,o.total,o.robot,o.title,o.paidAt,
+   o.license&&o.license.key,o.delivery];}));
+ if(sig===myOrdersSig53)return true;
+ myOrdersSig53=sig;myOrdersEmail53=email;
+ var name=(typeof clientSession!=='undefined'
+   &&clientSession.name)||(user&&user.name)||'';
+ var consumed={},changed=false;
+ orders.forEach(function(raw){
+  var n=normalizeMyOrder53(raw,email);
+  if(!n)return;
+  /* 1) commande deja la : id serveur, sinon correspondance douce */
+  var order=null,i;
+  for(i=0;i<DB.orders.length;i++){
+   var o=DB.orders[i];
+   if(consumed[i])continue;
+   if((n.sid&&(o.serverId===n.sid||o.id===n.sid))
+      ||softMatchMyOrder53(o,n)){order=o;consumed[i]=1;break;}
+  }
+  var item={id:n.robotId||('srv-'+n.title),name:n.title,
+   mode:n.mode,price:n.price};
+  if(n.serviceId)item.serviceId=n.serviceId;
+  if(n.delivery)item.delivery=n.delivery;
+  if(n.license)item.withLicense=true;
+  if(!order){
+   order={id:n.sid||('SRV-'+Date.now().toString(36)
+     +Math.random().toString(36).slice(2,7)),
+    serverId:n.sid,client:name||n.client||email,mail:email,
+    contact:n.contact,items:[item],total:n.price,
+    pay:methodLabel52(n.methodKey,n.provider),
+    provider:n.provider,
+    status:n.mode==='rent'?'active':'paid',
+    date:n.dp.iso?fmtDelivery(n.dp.iso)
+     :L('Aujourd’hui','Today'),
+    paidAt:n.paidAt,mine:true,real:true,fromServer:true};
+   DB.orders.unshift(order);
+   for(i=0;i<DB.orders.length;i++)
+    if(DB.orders[i]===order)consumed[i]=1;
+   changed=true;
+  }else{
+   /* achat deja sur cet appareil : le serveur fait foi */
+   if(n.sid&&!order.serverId)order.serverId=n.sid;
+   if(order.status==='pending'||!order.status){
+    order.status=n.mode==='rent'?'active':'paid';
+    changed=true;
+   }
+   if(n.paidAt&&!order.paidAt){order.paidAt=n.paidAt;changed=true;}
+   if(n.provider&&!order.provider)order.provider=n.provider;
+   if(n.dp.iso&&/aujourd|today/i.test(String(order.date||''))){
+    order.date=fmtDelivery(n.dp.iso);changed=true;}
+   (order.items||[]).forEach(function(it){
+    if(n.serviceId&&!it.serviceId)it.serviceId=n.serviceId;
+    if(n.delivery&&!it.delivery){it.delivery=n.delivery;
+     changed=true;}
+    if(n.license&&!it.withLicense)it.withLicense=true;
+   });
+   if(normEmail(order.mail||'')===email&&!order.mine
+      &&typeof clientSession!=='undefined'
+      &&clientSession.email===email)order.mine=true;
+  }
+  /* 2) paiement confirme rattache (Achats & paiements) */
+  var pay=(DB.payments||[]).filter(function(p){
+   return p.orderId===order.id;})[0];
+  if(pay){
+   if(pay.status==='pending'){
+    pay.status='confirmed';
+    if(n.dp.iso)pay.date=n.dp.iso;
+    if(n.paidAt)pay.paidAt=n.paidAt;
+    changed=true;
+   }
+  }else{
+   DB.payments.unshift({id:'PAY-SRV-'+order.id,
+    orderId:order.id,client:order.client,mail:email,
+    contact:n.contact,serviceId:n.serviceId||undefined,
+    provider:n.methodKey==='nowpayments'?'now':'whop',
+    amount:n.price,status:'confirmed',
+    asset:n.methodKey==='nowpayments'?'Crypto':'Carte',
+    date:n.dp.iso||order.date,paidAt:n.paidAt,real:true,
+    fromServer:true,mine:true});
+   changed=true;
+  }
+  /* 3) licence : cle serveur, expiration, visible dans
+        Mes robots et licences, sans doublon */
+  if(n.license&&n.license.key){
+   var lic=null;
+   var expiryIso=dateParts52(n.license.expiry).iso||null;
+   for(i=0;i<DB.licences.length;i++){
+    var l=DB.licences[i];
+    if(l.key===n.license.key
+       ||(l.orderId===order.id&&l.robot===n.title)
+       ||(normEmail(l.mail||'')===email&&l.robot===n.title
+          &&(l.expiry||null)===expiryIso)){lic=l;break;}
+   }
+   var startIso=dateParts52(n.license.start).iso
+    ||n.dp.iso||isoDay(0);
+   var months=n.license.months;
+   if(!months&&expiryIso){
+    var diff=(Date.parse(expiryIso)-Date.parse(startIso))
+     /(30.44*24*3600*1000);
+    if(diff>=0.5)months=Math.max(1,Math.round(diff));
+   }
+   if(!lic){
+    lic={id:'LIC-SRV-'+order.id,key:n.license.key,
+     robotId:n.robotId,robot:n.title,
+     platform:n.license.platform||n.platform||'MT5',
+     client:order.client,mail:email,
+     type:n.isService?'service':n.mode,
+     duration:expiryIso?(months||1):'lifetime',
+     start:startIso,expiry:expiryIso,
+     status:n.license.status==='revoked'?'revoked':'active',
+     account:n.license.account||'',orderId:order.id,
+     mine:true,fromServer:true};
+    DB.licences.unshift(lic);
+    changed=true;
+   }else{
+    if(lic.key!==n.license.key){lic.key=n.license.key;
+     changed=true;}
+    if(expiryIso&&lic.expiry!==expiryIso){
+     lic.expiry=expiryIso;
+     lic.duration=months||lic.duration||1;changed=true;}
+    if(!lic.orderId)lic.orderId=order.id;
+    if(n.license.account&&!lic.account)
+     lic.account=n.license.account;
+    if(n.license.status==='revoked'
+       &&lic.status!=='revoked'){lic.status='revoked';
+     changed=true;}
+    if(normEmail(lic.mail||'')===email
+       &&typeof clientSession!=='undefined'
+       &&clientSession.email===email)lic.mine=true;
+   }
+  }
+ });
+ if(changed&&typeof clientSession!=='undefined'
+    &&clientSession.email===email){
+  syncMine();renderAll();
+ }
+ return true;
+}
+/* toute reponse /api/auth/me ou verify-code alimente l'espace
+   client, quel que soit l'appelant (restauration de session,
+   connexion par code, relecture ci-dessous) */
+var _apiCall53=(typeof apiCall==='function')?apiCall:null;
+if(_apiCall53){
+ apiCall=function(path,method,body,timeoutMs){
+  return _apiCall53(path,method,body,timeoutMs)
+   .then(function(result){
+    if(result.ok&&(path==='/api/auth/me'
+        ||path==='/api/auth/verify-code'))
+     applyMyOrders53(result.data);
+    return result;
+   });
+ };
+}
+function fetchMyOrders53(force){
+ if(typeof clientSession==='undefined'||!clientSession.email)
+  return Promise.resolve(false);
+ if(!/^https?:$/.test(location.protocol))
+  return Promise.resolve(false);
+ var now=Date.now();
+ if(myOrdersBusy53)return Promise.resolve(false);
+ if(!force&&myOrdersEmail53===clientSession.email
+    &&now-myOrdersFetchAt53<20000)
+  return Promise.resolve(false);
+ myOrdersBusy53=true;myOrdersFetchAt53=now;
+ return apiCall('/api/auth/me','GET',undefined,9000)
+  .then(function(result){
+   myOrdersBusy53=false;
+   if(result.ok)return applyMyOrders53(result.data);
+   return false;
+  },function(){myOrdersBusy53=false;return false;});
+}
+/* livraison estimee visible sur la ligne d'achat, meme si le
+   lien de paiement n'existe pas sur cet appareil */
+var _appendOrderModes53=(typeof appendOrderModes==='function')
+ ?appendOrderModes:null;
+if(_appendOrderModes53){
+ appendOrderModes=function(containerId,orders){
+  _appendOrderModes53(containerId,orders);
+  var box=$(containerId);if(!box)return;
+  box.querySelectorAll('.rowline').forEach(function(row,i){
+   var o=orders[i];
+   if(!o||row.querySelector('.order-delivery'))return;
+   var deliveries=(o.items||[]).filter(function(it){
+    return it.delivery;});
+   if(!deliveries.length)return;
+   var grow=row.querySelector('.grow');if(!grow)return;
+   grow.insertAdjacentHTML('beforeend',
+    '<div class="small muted order-delivery">'
+    +deliveries.map(function(it){
+      return L('Livraison estimée','Estimated delivery')
+       +' : '+esc(fmtDelivery(it.delivery));}).join(' · ')
+    +'</div>');
+  });
+ };
+}
+/* compteurs Achats : un service paye compte comme un achat */
+var _renderClient53=renderClient;
+renderClient=function(){
+ _renderClient53();
+ if(typeof clientSession!=='undefined'&&clientSession.email){
+  var buys=DB.orders.filter(function(o){
+   return o.mine&&(o.status==='paid'||o.status==='active')
+    &&(o.items||[]).some(function(i){
+      return i.mode==='buy'||i.mode==='service';});
+  }).length;
+  if($('kpiBuys'))$('kpiBuys').textContent=buys;
+  fetchMyOrders53(false);
+ }
+};
+if(typeof tab==='function'){
+ var _tab53=tab;
+ tab=function(btn){
+  _tab53(btn);
+  var pane=btn&&btn.dataset?btn.dataset.tab:'';
+  if(pane==='c-orders'||pane==='c-robots')
+   fetchMyOrders53(false);
+ };
+}
+/* deconnexion : les achats serveur quittent l'appareil */
+var _clientLogout53=clientLogout;
+clientLogout=function(){
+ DB.orders=DB.orders.filter(function(o){return !o.fromServer;});
+ DB.payments=(DB.payments||[]).filter(function(p){
+  return !p.fromServer;});
+ DB.licences=DB.licences.filter(function(l){
+  return !l.fromServer;});
+ myOrdersSig53='';myOrdersEmail53='';myOrdersFetchAt53=0;
+ return _clientLogout53();
+};
+document.addEventListener('visibilitychange',function(){
+ if(document.visibilityState==='visible')
+  fetchMyOrders53(false);
+});
+window.addEventListener('pageshow',function(){
+ fetchMyOrders53(false);});
+window.addEventListener('online',function(){
+ fetchMyOrders53(true);});
+setInterval(function(){
+ if(document.visibilityState==='visible')
+  fetchMyOrders53(false);
+},60000);
+/* session deja restauree avant ce bloc : relecture immediate */
+fetchMyOrders53(true);
 if(LANG==='en')applyLang();
 </script>
 </body>
