@@ -173,23 +173,33 @@ async function planningReminders(){
 setInterval(planningReminders, 3600000);
 setTimeout(planningReminders, 30000);
 
-// ---- Rappel quotidien 19h (heure de Paris) : lister les virements ----
-let lastDailyReminder='';
-async function dailyReminder19h(){
+// ---- Fin de journée : récap 17h (samedi 14h), push répétés jusqu'à validation ----
+function parisNow(){ return new Date(new Date().toLocaleString('en-US',{timeZone:'Europe/Paris'})); }
+let lastRecapDay='';
+async function endOfDay(){
   try{
-    const now=new Date();
-    const paris=new Date(now.toLocaleString('en-US',{timeZone:'Europe/Paris'}));
-    const key=paris.toISOString().slice(0,10);
-    if(paris.getHours()===19 && lastDailyReminder!==key){
-      lastDailyReminder=key;
-      sendPushAll('Rappel 19h','As-tu encaissé un virement aujourd\'hui ? Liste-le dans Paiements manuels.');
-      await sendBrevo('emyxsav@gmail.com','Rappel EDGEFX 19h : as-tu encaissé un virement aujourd\'hui ?',
-        emailHtml('Rappel quotidien',`Petit rappel de 19h : si tu as encaissé un paiement par <b>virement bancaire</b> aujourd'hui, pense à le lister dans ton superadmin (section Paiements manuels) pour qu'il soit comptabilisé dans ton chiffre d'affaires.<br><br>Si rien aujourd'hui, ignore ce message. Bonne soirée !`,null));
+    const p=parisNow(); const day=p.getDay(); // 0 dim, 6 sam
+    if(day===0) return;
+    const endHour = day===6 ? 14 : 17;
+    const key=p.toISOString().slice(0,10);
+    const mins=p.getHours()*60+p.getMinutes();
+    if(mins < endHour*60) return;
+    const acked = siteState && siteState.dayEndAck === key;
+    if(lastRecapDay!==key){
+      lastRecapDay=key;
+      const items=((siteState&&siteState.planning)||[]).filter(it=>it&&!it.done);
+      const rel=items.filter(it=>it.type==='relance').length;
+      sendPushAll('🛑 Fin de journée EDGEFX',`Récap : CA à lister (virements), ${rel} relance(s) en attente, admin à jour. Clique pour noter ce qui reste pour demain.`,'/#/superadmin');
+      await sendBrevo('emyxsav@gmail.com',`Récap de journée EDGEFX — ${p.toLocaleDateString('fr-FR')}`,
+        emailHtml('Récap de la journée',`C'est l'heure de couper (${endHour}h).<br><br>• Liste tes encaissements du jour (virements) dans Paiements manuels pour le CA<br>• Relances en attente : <b>${rel}</b><br>• Tâches planning non terminées : <b>${items.length}</b><br>• Mets l'admin à jour, puis note ce qui reste à faire demain dans la PWA.<br><br>Bonne soirée, déconnecte pour de vrai.`,null));
+    }
+    if(!acked && mins <= endHour*60+30 && p.getMinutes()%5===0){
+      sendPushAll('🛑 STOP — déconnecte-toi',`Il est ${p.getHours()}h${String(p.getMinutes()).padStart(2,'0')}. Note ce qui reste pour demain et arrête.`,'/#/superadmin');
     }
   }catch(e){}
 }
-setInterval(dailyReminder19h, 600000);
-setTimeout(dailyReminder19h, 45000);
+setInterval(endOfDay, 60000);
+setTimeout(endOfDay, 45000);
 
 // ---- Relances paiement : rappel email chaque jour tant que pas fait ----
 let lastRelanceDay='';
@@ -248,6 +258,28 @@ function iconPng(size){
   const ihdr=Buffer.alloc(13);ihdr.writeUInt32BE(size,0);ihdr.writeUInt32BE(size,4);ihdr[8]=8;ihdr[9]=6;
   return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk('IHDR',ihdr),chunk('IDAT',zlib.deflateSync(raw)),chunk('IEND',Buffer.alloc(0))]);
 }
+
+// ---- Relances : notification à l'heure choisie (push et/ou email) ----
+async function relanceScheduled(){
+  try{
+    const p=parisNow(); const key=p.toISOString().slice(0,10);
+    const nowHM=String(p.getHours()).padStart(2,'0')+':'+String(p.getMinutes()).padStart(2,'0');
+    const items=((siteState&&siteState.planning)||[]).filter(it=>it&&it.type==='relance'&&!it.done&&it.notifyTime&&nowHM>=it.notifyTime);
+    let changed=false;
+    for(const it of items){
+      it.notifiedAt=it.notifiedAt||{};
+      if(it.notifiedAt[key]) continue;
+      it.notifiedAt[key]=new Date().toISOString(); changed=true;
+      const chans=it.notifyChannels||['push','email'];
+      if(chans.includes('push')) sendPushAll('⚠️ Relance de paiement',`${it.title}${it.client?' — '+it.client:''}${it.amount?' · '+it.amount+' €':''}`,'/#/superadmin');
+      if(chans.includes('email')) await sendBrevo('emyxsav@gmail.com',`Relance à faire : ${it.title}`,
+        emailHtml('Relance de paiement',`<b>${it.title}</b>${it.client?'<br>Client : '+it.client:''}${it.description?'<br>'+it.description:''}<br><br>Marque « C\'est fait » dans la PWA quand c\'est relancé.`,null));
+    }
+    if(changed){ fs.writeFile(STATE_FILE,JSON.stringify(siteState),()=>{}); ghPut('state.json',siteState); }
+  }catch(e){}
+}
+setInterval(relanceScheduled, 60000);
+setTimeout(relanceScheduled, 50000);
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
@@ -367,7 +399,7 @@ const server = http.createServer(async (req, res) => {
 
   if (p === '/api/state' && req.method === 'GET') {
     if (isAdminToken(cookies(req).edgefx_admin)) return json(res, 200, {state: siteState});
-    const pub = siteState ? {...siteState} : null; if (pub) { delete pub.planning; delete pub.manualPayments; }
+    const pub = siteState ? {...siteState} : null; if (pub) { delete pub.planning; delete pub.manualPayments; delete pub.dayEndAck; }
     return json(res, 200, {state: pub});
   }
   if (p === '/api/state' && req.method === 'PUT') {
@@ -429,6 +461,19 @@ const server = http.createServer(async (req, res) => {
     const key = p.startsWith('/api/planning/') ? 'planning' : 'manualPayments';
     const id=decodeURIComponent(p.split('/').pop());
     if(siteState&&Array.isArray(siteState[key])) siteState[key]=siteState[key].filter(x=>x.id!==id);
+    fs.writeFile(STATE_FILE,JSON.stringify(siteState),()=>{}); ghPut('state.json',siteState);
+    return json(res,200,{ok:true});
+  }
+  if (p === '/api/day-end' && req.method === 'POST') {
+    if (!isAdminToken(cookies(req).edgefx_admin)) return json(res,401,{error:'admin requis'});
+    const b=await readBody(req);
+    siteState=siteState||{};
+    siteState.dayEndAck=parisNow().toISOString().slice(0,10);
+    if(b&&b.tomorrow){
+      siteState.planning=Array.isArray(siteState.planning)?siteState.planning:[];
+      const d=new Date(parisNow()); d.setDate(d.getDate()+(d.getDay()===6?2:1));
+      siteState.planning.push({id:'plan_'+crypto.randomBytes(6).toString('hex'),type:'livraison',title:'À reprendre demain',description:String(b.tomorrow).slice(0,2000),deadline:d.toISOString().slice(0,10),done:false});
+    }
     fs.writeFile(STATE_FILE,JSON.stringify(siteState),()=>{}); ghPut('state.json',siteState);
     return json(res,200,{ok:true});
   }

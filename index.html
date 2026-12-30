@@ -12387,7 +12387,13 @@ function normalizePlanTask(raw){
   deadline:planValidDate(raw.deadline)?raw.deadline:'',
   client:strOr(raw.client),done:status==='done',status:status,
   type:raw.type==='relance'?'relance':'livraison',
-  amount:strOr(raw.amount),contact:strOr(raw.contact)};
+  amount:strOr(raw.amount),contact:strOr(raw.contact),
+  notifyTime:/^([01]\d|2[0-3]):[0-5]\d$/.test(String(raw.notifyTime||''))
+   ?String(raw.notifyTime):'11:00',
+  notifyChannels:(function(){
+   var c=Array.isArray(raw.notifyChannels)?raw.notifyChannels:[];
+   c=c.filter(function(x){return x==='push'||x==='email';});
+   return c.length?c:['push','email'];})()};
 }
 function planById(id){
  return PLANNING.filter(function(t){return t.id===id;})[0]||null;
@@ -12642,8 +12648,8 @@ function renderPlanning(){
   +'<h3 class="adm-h">'+L('Planning — demandes & livraisons',
                           'Planning — requests & deliveries')+'</h3>'
   +'<div class="plan-note small muted">'
-  +L('Place chaque demande dans le calendrier avec sa <b>date maximum de livraison</b>. Tu reçois un <b>rappel par e-mail sur emyxsav@gmail.com</b> la veille, le jour J et si la tâche passe en retard (tant qu’elle n’est pas cochée « terminé »). Le planning est sauvegardé automatiquement, comme les robots et les liens de paiement. <b>Relance de paiement urgente ?</b> Choisis le type « Urgent — relance de paiement » ci-dessous (ou l’ajout rapide dans le bandeau en haut du superadmin) : tu reçois un <b>e-mail chaque jour sur emyxsav@gmail.com</b> tant qu’elle n’est pas marquée « C’est fait ».',
-     'Place each request in the calendar with its <b>latest delivery date</b>. You get an <b>email reminder at emyxsav@gmail.com</b> the day before, on the day, and if the task becomes late (until it is ticked “done”). The planning is saved automatically, just like robots and payment links. <b>Urgent payment follow-up?</b> Pick the “Urgent — payment follow-up” type below (or the quick add in the banner at the top of the super admin): you get an <b>email every day at emyxsav@gmail.com</b> until it is marked “Done — followed up”.')
+  +L('Place chaque demande dans le calendrier avec sa <b>date maximum de livraison</b>. Tu reçois un <b>rappel par e-mail sur emyxsav@gmail.com</b> la veille, le jour J et si la tâche passe en retard (tant qu’elle n’est pas cochée « terminé »). Le planning est sauvegardé automatiquement, comme les robots et les liens de paiement. <b>Relance de paiement urgente ?</b> Choisis le type « Urgent — relance de paiement » ci-dessous (ou l’ajout rapide dans le bandeau en haut du superadmin) : tu choisis pour chacune <b>l’heure de notification et les canaux (push PWA et/ou e-mail sur emyxsav@gmail.com)</b> : rappel chaque jour à cette heure tant qu’elle n’est pas marquée « C’est fait ».',
+     'Place each request in the calendar with its <b>latest delivery date</b>. You get an <b>email reminder at emyxsav@gmail.com</b> the day before, on the day, and if the task becomes late (until it is ticked “done”). The planning is saved automatically, just like robots and payment links. <b>Urgent payment follow-up?</b> Pick the “Urgent — payment follow-up” type below (or the quick add in the banner at the top of the super admin): for each one you pick the <b>notification time and channels (PWA push and/or email to emyxsav@gmail.com)</b>: a reminder every day at that time until it is marked “Done — followed up”.')
   +'</div>'
   +'<div class="plan-sum">'
   +'<span><b>'+open.length+'</b> '+L('à livrer','to deliver')+'</span>'
@@ -12676,8 +12682,8 @@ function renderPlanning(){
   +(d.type==='relance'
     ?'<div class="small" style="margin-top:8px;color:#d92d20;'
      +'font-weight:700">'
-     +L('E-mail de rappel chaque jour sur emyxsav@gmail.com tant que la relance n’est pas marquée « C’est fait ». Elle apparaît aussi dans le bandeau en haut du superadmin.',
-        'Daily reminder email to emyxsav@gmail.com until the follow-up is marked “Done”. It also shows in the banner at the top of the super admin.')
+     +L('Choisis ci-dessous l’heure et les canaux de rappel (push PWA et/ou e-mail sur emyxsav@gmail.com) : notification chaque jour à cette heure tant que la relance n’est pas marquée « C’est fait ». Elle apparaît aussi dans le bandeau en haut du superadmin.',
+        'Pick the reminder time and channels below (PWA push and/or email to emyxsav@gmail.com): a notification every day at that time until the follow-up is marked “Done”. It also shows in the banner at the top of the super admin.')
      +'</div>':'')
   +'</div>'
   +'<div class="field"><label for="planTitle">'
@@ -13223,8 +13229,8 @@ function renderManualPayments(){
                           'Manual payments — transfers & off-site')
   +'</h3>'
   +'<div class="plan-note small muted">'
-  +L('Liste ici chaque paiement reçu <b>hors site</b> (virement bancaire tiers ou autre moyen) : il est <b>comptabilisé dans ton chiffre d’affaires</b>, en détail séparé « Virements manuels », et sauvegardé automatiquement comme le planning. <b>Rappel automatique : chaque jour à 19h, le serveur t’envoie un e-mail sur emyxsav@gmail.com pour penser à lister les virements reçus.</b>',
-     'List here every payment received <b>off-site</b> (third-party bank transfer or other method): it is <b>counted in your revenue</b>, as a separate “Manual transfers” line, and saved automatically like the planning. <b>Automatic reminder: every day at 7pm, the server emails you at emyxsav@gmail.com so you remember to list the transfers received.</b>')
+  +L('Liste ici chaque paiement reçu <b>hors site</b> (virement bancaire tiers ou autre moyen) : il est <b>comptabilisé dans ton chiffre d’affaires</b>, en détail séparé « Virements manuels », et sauvegardé automatiquement comme le planning. <b>Récap de fin de journée : chaque soir à 17h (samedi 14h, dimanche rien), push PWA + e-mail sur emyxsav@gmail.com — CA et virements listés, relances, admin à jour — puis push STOP toutes les 5 minutes pendant 30 minutes jusqu’à validation dans la PWA (écran « Fin de journée »). Horaires : lun–ven 11h–17h, samedi jusqu’à 14h, coupure nette.</b>',
+     'List here every payment received <b>off-site</b> (third-party bank transfer or other method): it is <b>counted in your revenue</b>, as a separate “Manual transfers” line, and saved automatically like the planning. <b>End-of-day recap: every evening at 5pm (Saturday 2pm, nothing on Sunday), PWA push + email to emyxsav@gmail.com — revenue and transfers listed, follow-ups, admin up to date — then STOP pushes every 5 minutes for 30 minutes until you validate in the PWA (“End of day” screen). Hours: Mon–Fri 11am–5pm, Saturday until 2pm, hard stop.</b>')
   +'</div>'
   +'<div class="plan-sum">'
   +'<span>'+L('Total du mois en cours','Current month total')
@@ -13897,8 +13903,8 @@ function enablePush(){
             'Push notifications enabled on this device. Every sale, quote and follow-up will land here.'));
     if(pwaState.reg&&pwaState.reg.showNotification){
      pwaState.reg.showNotification('EDGEFX Admin',{
-      body:L('Notifications activées : ventes, devis, relances et rappel virements de 19h.',
-             'Notifications on: sales, quotes, follow-ups and the 7pm transfer reminder.'),
+      body:L('Notifications activées : ventes, devis, relances à l’heure choisie et récap de fin de journée à 17h (samedi 14h).',
+             'Notifications on: sales, quotes, follow-ups at your chosen time and the 5pm end-of-day recap (Saturday 2pm).'),
       icon:'/icon-192.png',badge:'/icon-192.png',
       tag:'edgefx-push-on'}).catch(function(){});
     }
@@ -14018,7 +14024,7 @@ function renderPwaCard(){
   +[L('Chaque vente','Every sale'),
      L('Nouveau devis','New quote'),
      L('Relances chaque jour','Daily follow-ups'),
-     L('Rappel virements 19h','7pm transfer reminder')]
+     L('Récap fin de journée 17h (sam. 14h)','End-of-day recap 5pm (Sat 2pm)')]
     .map(function(t){return '<span>'+pwaBellSvg()+esc(t)+'</span>';})
     .join('')
   +'</div>';
@@ -14029,8 +14035,8 @@ function renderPwaCard(){
   +'</h3><span class="pwa-pill'+pillCls+'"><span class="dot"></span>'
   +esc(pill)+'</span></div>'
   +'<p class="pwa-sub">'
-  +L('Installe <b>EDGEFX Admin</b> sur ton iPhone : plein écran, planning et relances en premier, et une <b>notification push à chaque vente</b>, nouveau devis, relance quotidienne et rappel virements de 19h. Impossible d’oublier, hyper organisé pour 2027.',
-     'Install <b>EDGEFX Admin</b> on your iPhone: full screen, planning and follow-ups first, and a <b>push notification for every sale</b>, new quote, daily follow-up and 7pm transfer reminder. Impossible to forget, fully organized for 2027.')
+  +L('Installe <b>EDGEFX Admin</b> sur ton iPhone : plein écran, planning et relances en premier, et une <b>notification push à chaque vente</b>, nouveau devis, relance à l’heure que tu choisis pour chacune, récap de fin de journée à 17h (samedi 14h) puis push STOP toutes les 5 minutes jusqu’à validation. Impossible d’oublier, hyper organisé pour 2027.',
+     'Install <b>EDGEFX Admin</b> on your iPhone: full screen, planning and follow-ups first, and a <b>push notification for every sale</b>, new quote, follow-ups at the time you pick for each one, 5pm end-of-day recap (Saturday 2pm) then STOP pushes every 5 minutes until you validate. Impossible to forget, fully organized for 2027.')
   +'</p>'
   +steps+actions+note+triggers
   +'</div>'
@@ -14883,8 +14889,8 @@ function pwaHomeHtml45(d){
     ?'<div class="pwa-list"><div class="pwa-row"><span class="ic inv">'
      +pwaIcon45('bell')+'</span><span class="grow"><b>'
      +L('Notifications push activées','Push notifications on')+'</b>'
-     +'<span>'+L('Ventes, devis, relances et rappel 19h sur cet iPhone.',
-                 'Sales, quotes, follow-ups and 7pm reminder on this iPhone.')
+     +'<span>'+L('Ventes, devis, relances à l’heure choisie et récap 17h (sam. 14h) sur cet iPhone.',
+                 'Sales, quotes, follow-ups at your chosen time and 5pm recap (Sat 2pm) on this iPhone.')
      +'</span></span></div></div>'
     :'<button type="button" class="pwa-bigbtn" onclick="pwaOpenPush45()">'
      +pwaIcon45('bell')+L('Activer les notifications push',
@@ -16462,6 +16468,1056 @@ injectAdminCheck48();
 if(/^#\/?(superadmin|admin)$/.test(location.hash||'')
    &&!adminAuthed)
  checkAdminSession48();
+if(LANG==='en')applyLang();
+</script>
+<style>
+/* ===== v49 : paiement plein ecran focus, planning organise,
+   relances a l'heure choisie, fin de journee 17h / samedi 14h ===== */
+/* --- lien de paiement #/payer/<id> : plein ecran, aucune app bar --- */
+body.pay-focus{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))!important}
+body.pay-focus header,body.pay-focus footer,body.pay-focus .tabbar,
+body.pay-focus .support-fab,body.pay-focus #pwaAdminBar{display:none!important}
+#view-payer .wrap{width:min(1140px,100% - 40px)}
+.pay-topbar{display:flex;align-items:center;gap:14px;
+ padding:calc(18px + env(safe-area-inset-top,0px)) 0 6px}
+.pay-back{display:inline-flex;align-items:center;gap:7px;min-height:44px;
+ padding:9px 16px;border-radius:13px;border:1px solid var(--line2);
+ background:var(--glass);font-weight:800;font-size:14px;color:var(--muted);
+ -webkit-tap-highlight-color:transparent;transition:transform .15s,color .15s}
+.pay-back:hover{color:var(--ink)}
+.pay-back:active{transform:scale(.95)}
+.pay-brand{display:flex;align-items:center;gap:10px;margin-left:auto;
+ font-weight:900;letter-spacing:.05em;font-size:14px}
+.pay-brand .mark{width:32px;height:32px;border-radius:10px;background:#0b0b0c;
+ color:#fff;display:grid;place-items:center;font-size:15px;font-weight:800}
+html[data-theme="dark"] .pay-brand .mark{background:#f7f7f8;color:#101114}
+.pay-secure{font-size:12.5px;font-weight:700;color:var(--muted)}
+body.pay-focus #view-payer .pagehead{padding:26px 0 24px;max-width:820px}
+body.pay-focus #view-payer .pagehead h1{font-size:clamp(34px,5.4vw,58px)}
+body.pay-focus #view-payer .pl-grid{grid-template-columns:1.02fr .98fr;
+ gap:22px;padding-bottom:56px}
+body.pay-focus #view-payer .pl-grid>section,
+body.pay-focus #view-payer .pl-grid>aside{border-radius:28px;padding:30px}
+body.pay-focus #view-payer .pl-grid>aside{position:sticky;top:24px}
+body.pay-focus #view-payer .pl-price{font-size:clamp(42px,5.6vw,60px)}
+body.pay-focus #view-payer .field input{min-height:58px;border-radius:15px;
+ padding:15px 17px;font-size:16px}
+body.pay-focus #view-payer .payopt{min-height:72px;border-radius:18px;padding:16px}
+body.pay-focus #view-payer #svcPayBtn{min-height:64px;font-size:17px;
+ border-radius:18px}
+.pay-stickybar{display:none}
+@media(max-width:900px){
+ #view-payer .wrap{width:calc(100% - 28px)}
+ body.pay-focus #view-payer .pagehead{padding:14px 0 16px}
+ body.pay-focus #view-payer .pagehead h1{font-size:clamp(29px,8.4vw,38px)}
+ body.pay-focus #view-payer .pagehead p{font-size:15px}
+ body.pay-focus #view-payer .pl-grid{grid-template-columns:1fr;gap:14px;
+  padding-bottom:calc(118px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+ body.pay-focus #view-payer .pl-grid>section,
+ body.pay-focus #view-payer .pl-grid>aside{border-radius:24px;padding:22px 19px}
+ body.pay-focus #view-payer .pl-grid>aside{position:static}
+ body.pay-focus #view-payer .pl-price{font-size:42px}
+ body.pay-focus #view-payer .pl-meta{gap:9px;margin-top:16px}
+ body.pay-focus #view-payer .pl-meta>div{padding:12px 13px;border-radius:14px}
+ .pay-secure{display:none}
+ /* barre payer fixe sous le pouce : total + bouton, fond plein */
+ body.pay-focus .pay-stickybar{display:flex;align-items:center;gap:14px;
+  position:fixed;z-index:230;left:0;right:0;bottom:0;background:var(--bg);
+  border-top:1px solid var(--line);
+  padding:11px 16px calc(11px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  box-shadow:0 -14px 36px var(--glow);transform:translateZ(0)}
+ .pay-stickybar[hidden]{display:none!important}
+ .pay-sticky-total{flex:none;line-height:1.15}
+ .pay-sticky-total span{display:block;font-size:11.5px;font-weight:700;
+  color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+ .pay-sticky-total b{font-size:21px;letter-spacing:-.02em;
+  font-variant-numeric:tabular-nums}
+ .pay-stickybar .btn{flex:1;min-height:58px;font-size:16px;border-radius:17px;
+  padding:12px 10px;white-space:normal;text-align:center;line-height:1.25}
+}
+/* --- planning organise : groupes + cartes livraisons depliables --- */
+.plan-group{margin-top:22px}
+.plan-group:first-of-type{margin-top:14px}
+.plan-group-head{display:flex;align-items:center;gap:10px;margin:0 2px 11px}
+.plan-group-head h4{font-size:17px;font-weight:900;letter-spacing:-.01em}
+.plan-group-head .cnt{min-width:27px;height:27px;padding:0 8px;border-radius:999px;
+ background:var(--inv);color:var(--inv-ink);font-size:13px;font-weight:900;
+ display:grid;place-items:center}
+.plan-group.late .plan-group-head h4{color:#d92d20}
+.plan-group.late .plan-group-head .cnt{background:#d92d20;color:#fff}
+.plan-group.today .plan-group-head .cnt{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--inv)}
+.plan-cards{display:grid;gap:11px}
+.plan-card{border:1px solid var(--line);border-radius:19px;
+ background:linear-gradient(160deg,var(--glass3),var(--glass) 62%);
+ box-shadow:inset 0 1px 0 var(--line2);overflow:hidden}
+.plan-card.late{border-color:rgba(217,45,32,.6);
+ background:linear-gradient(160deg,rgba(217,45,32,.14),rgba(217,45,32,.04) 62%)}
+.plan-card.relance{border-color:rgba(217,45,32,.55)}
+.plan-card.done{opacity:.72}
+.plan-card-head{display:flex;align-items:flex-start;gap:12px;width:100%;
+ text-align:left;padding:16px 17px;color:var(--ink);min-height:64px;
+ -webkit-tap-highlight-color:transparent}
+.plan-card-head .grow{flex:1;min-width:0}
+.plan-card-head b{display:block;font-size:16px;font-weight:900;line-height:1.35;
+ overflow-wrap:break-word}
+.plan-card.done .plan-card-head b{text-decoration:line-through}
+.plan-card-sub{display:block;font-size:13px;font-weight:650;color:var(--muted);
+ line-height:1.5;margin-top:3px}
+.plan-card-sub .late{color:#d92d20;font-weight:900}
+.plan-card-sub .today{color:var(--ink);font-weight:900}
+.plan-when{flex:none;text-align:right;line-height:1.25}
+.plan-when b{display:block;font-size:14.5px;font-weight:900;white-space:nowrap}
+.plan-when span{display:block;font-size:12px;font-weight:800;color:var(--muted);
+ white-space:nowrap}
+.plan-when.late b,.plan-when.late span{color:#d92d20}
+.plan-chev{flex:none;width:34px;height:34px;border-radius:50%;display:grid;
+ place-items:center;border:1px solid var(--line2);background:var(--glass2);
+ transition:transform .25s}
+.plan-chev svg{width:17px;height:17px}
+.plan-card.open .plan-chev{transform:rotate(180deg)}
+.plan-card-body{padding:0 17px 17px;display:grid;gap:13px}
+.plan-detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.plan-detail{border:1px solid var(--line);background:var(--glass);
+ border-radius:14px;padding:11px 13px;min-width:0}
+.plan-detail span{display:block;font-size:11px;font-weight:800;
+ letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
+.plan-detail b{display:block;font-size:14.5px;font-weight:800;margin-top:2px;
+ overflow-wrap:anywhere;line-height:1.45}
+.plan-desc-full{white-space:pre-line;color:var(--ink2);font-size:14.5px;
+ line-height:1.65;overflow-wrap:anywhere;border:1px solid var(--line);
+ background:var(--glass);border-radius:14px;padding:13px 15px}
+.plan-card-actions{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+.plan-card-actions .btn{min-height:50px;flex:1 1 auto}
+.plan-card-actions .status-sel{min-height:50px;flex:1 1 140px}
+.notify-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;
+ border-radius:999px;border:1px solid rgba(217,45,32,.55);color:#d92d20;
+ background:rgba(217,45,32,.1);font-size:12px;font-weight:900;white-space:nowrap}
+.plan-cal-details{margin-top:18px}
+.plan-cal-details>summary{cursor:pointer;list-style:none;display:flex;
+ align-items:center;justify-content:space-between;gap:12px;min-height:56px;
+ font-size:17px;font-weight:900;letter-spacing:-.01em;
+ -webkit-tap-highlight-color:transparent}
+.plan-cal-details>summary::-webkit-details-marker{display:none}
+.plan-cal-details>summary .plan-chev{transition:transform .25s}
+.plan-cal-details[open]>summary .plan-chev{transform:rotate(180deg)}
+/* champs notification relance (heure + canaux) */
+.notify-fields{border:1.5px solid rgba(217,45,32,.5);border-radius:17px;
+ padding:15px 16px;display:grid;gap:12px;
+ background:linear-gradient(160deg,rgba(217,45,32,.1),transparent 65%)}
+.notify-fields legend,.notify-title{font-weight:900;font-size:14.5px;color:#d92d20}
+.notify-row{display:flex;gap:10px;flex-wrap:wrap;align-items:stretch}
+.notify-time{flex:1 1 150px}
+.notify-time input{width:100%;min-height:56px;border-radius:14px;
+ border:1px solid var(--line2);background:var(--glass3);padding:12px 15px;
+ font-size:17px;font-weight:800}
+.notify-chan{display:flex;gap:9px;flex:2 1 240px}
+.notify-chan label{flex:1;display:flex;align-items:center;justify-content:center;
+ gap:9px;min-height:56px;padding:10px 12px;border-radius:14px;cursor:pointer;
+ border:1.5px solid var(--line2);background:var(--glass2);font-weight:900;
+ font-size:14.5px;-webkit-tap-highlight-color:transparent}
+.notify-chan label.on{background:#d92d20;border-color:#d92d20;color:#fff}
+.notify-chan input{width:21px;height:21px;accent-color:#fff;flex:none;margin:0}
+@media(max-width:640px){
+ .plan-detail-grid{grid-template-columns:1fr}
+ .plan-card-head{padding:15px 14px;gap:10px}
+ .plan-card-body{padding:0 14px 15px}
+ .plan-when b{font-size:13.5px}
+}
+/* --- fin de journee (PWA) --- */
+.dayend-card{display:block;width:100%;text-align:left;border-radius:26px;
+ padding:20px;margin:4px 0 16px;border:1.5px solid var(--line2);color:var(--ink);
+ background:linear-gradient(160deg,var(--glass3),var(--glass) 62%);
+ box-shadow:inset 0 1px 0 var(--line2),var(--shadow-sm);
+ -webkit-tap-highlight-color:transparent;transition:transform .18s}
+.dayend-card:active{transform:scale(.985)}
+.dayend-card.stop{border-color:#d92d20;color:#fff;
+ background:linear-gradient(155deg,#d92d20,#8f150c 130%);
+ box-shadow:0 22px 46px rgba(217,45,32,.35)}
+.dayend-card.done{opacity:.85}
+.dayend-top{display:flex;align-items:center;gap:12px}
+.dayend-ic{flex:none;width:48px;height:48px;border-radius:16px;display:grid;
+ place-items:center;background:var(--inv);color:var(--inv-ink)}
+.dayend-card.stop .dayend-ic{background:#fff;color:#d92d20}
+.dayend-ic svg{width:24px;height:24px}
+.dayend-top b{display:block;font-size:18px;font-weight:900;line-height:1.25}
+.dayend-top span{display:block;font-size:13px;font-weight:700;opacity:.78;
+ line-height:1.45;margin-top:2px}
+.dayend-chev{flex:none;margin-left:auto;display:grid;place-items:center}
+.dayend-chev svg{width:20px;height:20px}
+.dayend-hours{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}
+.dayend-hours span{border:1px solid var(--line2);border-radius:999px;
+ padding:6px 12px;font-size:12.5px;font-weight:900;background:var(--glass2)}
+.dayend-card.stop .dayend-hours span{border-color:rgba(255,255,255,.45);
+ background:rgba(255,255,255,.14)}
+.dayend-check{display:flex;align-items:flex-start;gap:14px;width:100%;
+ text-align:left;padding:17px 18px;min-height:72px;color:var(--ink);
+ -webkit-tap-highlight-color:transparent}
+.dayend-check+.dayend-check{border-top:1px solid var(--line)}
+.dayend-box{flex:none;width:30px;height:30px;border-radius:10px;margin-top:1px;
+ border:2px solid var(--line2);display:grid;place-items:center;color:transparent;
+ transition:background .18s,color .18s,border-color .18s}
+.dayend-box svg{width:18px;height:18px}
+.dayend-check.on .dayend-box{background:var(--inv);border-color:var(--inv);
+ color:var(--inv-ink)}
+.dayend-check .grow{flex:1;min-width:0}
+.dayend-check b{display:block;font-size:15.5px;font-weight:900;line-height:1.35}
+.dayend-check span{display:block;font-size:13px;font-weight:600;
+ color:var(--muted);line-height:1.5;margin-top:2px}
+.dayend-check.on b{text-decoration:line-through;opacity:.65}
+.dayend-ta{width:100%;min-height:118px;border-radius:18px;
+ border:1px solid var(--line2);background:var(--glass3);padding:15px 16px;
+ font-size:16px;line-height:1.55;resize:vertical;color:var(--ink)}
+.dayend-stop-banner{border-radius:24px;padding:20px;color:#fff;margin-top:14px;
+ background:linear-gradient(155deg,#d92d20,#8f150c 130%);
+ box-shadow:0 22px 46px rgba(217,45,32,.32)}
+.dayend-stop-banner b{display:block;font-size:21px;font-weight:900;line-height:1.25}
+.dayend-stop-banner span{display:block;font-size:14px;font-weight:700;
+ opacity:.9;line-height:1.55;margin-top:5px}
+.pwa-bigbtn[disabled]{opacity:.45;pointer-events:none}
+@media(prefers-reduced-motion:reduce){
+ .plan-chev,.dayend-card,.pay-back{transition:none}
+}
+</style>
+<script>
+/* ===== v49 : paiement plein ecran, planning organise, relances
+   programmees, fin de journee 17h / samedi 14h =====
+   1) #/payer/<id> plein ecran focus PC + mobile : aucune app bar
+      haut/bas, aucun footer, aucun bouton flottant ; retour discret,
+      service / prix / livraison / licence / formulaire / paiement,
+      barre payer fixe sous le pouce sur mobile. Le parcours de
+      paiement qui suit le lien (checkout) reste aussi en plein ecran.
+   2) Planning reorganise : vue Livraisons groupee (En retard /
+      Aujourd'hui / Cette semaine / Plus tard / Terminees, relances
+      urgentes en tete), chaque livraison en carte detaillee
+      depliable (titre, client, description complete, date max,
+      compte a rebours, statut, actions) ; calendrier en secondaire,
+      replie. Meme organisation sur PC et dans la PWA.
+   3) Relance : heure de notification (notifyTime HH:MM, defaut
+      11:00) + canaux (notifyChannels push/email, defaut les deux)
+      choisis dans le formulaire complet et l'ajout rapide, affiches
+      sur la carte, le bandeau et la PWA ; sauvegardes avec la tache
+      (normalizePlanTask les conserve, envoi unitaire v48 inclus).
+      Le serveur notifie a l'heure choisie chaque jour tant que la
+      relance n'est pas marquee faite.
+   4) Fin de journee : ecran PWA « Fin de journee » depuis l'accueil
+      app, bandeau STOP apres 17h (samedi 14h, dimanche rien),
+      checklist recap (CA / virements listes, relances, admin a
+      jour), champ « Ce qui reste a faire demain », bouton
+      « J'ai fini, je deconnecte » -> POST /api/day-end {tomorrow}
+      (le serveur cree la tache du lendemain, lundi si samedi, et
+      arrete les push STOP). Horaires : lun-ven 11h-17h, samedi
+      jusqu'a 14h, coupure nette. Recap push + e-mail a 17h/14h
+      cote serveur, puis push STOP toutes les 5 min pendant 30 min
+      jusqu'a validation. */
+
+/* ---------- relances : heure + canaux ---------- */
+function notifyTimeOf49(t){
+ return t&&/^([01]\d|2[0-3]):[0-5]\d$/.test(String(t.notifyTime||''))
+  ?String(t.notifyTime):'11:00';
+}
+function notifyChannelsOf49(t){
+ var c=t&&Array.isArray(t.notifyChannels)?t.notifyChannels:[];
+ c=c.filter(function(x){return x==='push'||x==='email';});
+ return c.length?c:['push','email'];
+}
+function notifyLabel49(t){
+ var c=notifyChannelsOf49(t);
+ var chans=c.map(function(x){
+  return x==='push'?L('Push PWA','PWA push'):L('E-mail','Email');
+ }).join(' + ');
+ return L('Rappel chaque jour à ','Reminder every day at ')
+  +notifyTimeOf49(t).replace(':','h')+' · '+chans;
+}
+function notifyFieldsHtml49(prefix,time,channels){
+ var hasPush=channels.indexOf('push')>=0;
+ var hasEmail=channels.indexOf('email')>=0;
+ return '<div class="notify-fields" role="group" aria-label="'
+  +L('Heure et canaux de notification','Notification time and channels')+'">'
+  +'<div class="notify-title">⚠ '
+  +L('Quand veux-tu être notifié ?','When do you want to be notified?')
+  +'</div><div class="notify-row">'
+  +'<div class="notify-time"><label class="small" style="font-weight:800;'
+  +'display:block;margin-bottom:7px" for="'+prefix+'NotifyTime">'
+  +L('Heure de notification (chaque jour)','Notification time (every day)')
+  +'</label><input id="'+prefix+'NotifyTime" type="time" value="'
+  +esc(time)+'" required></div>'
+  +'<div class="notify-chan" style="align-self:flex-end">'
+  +'<label class="'+(hasPush?'on':'')+'"><input type="checkbox" id="'
+  +prefix+'NotifyPush" '+(hasPush?'checked ':'')+'>'
+  +L('Push PWA','PWA push')+'</label>'
+  +'<label class="'+(hasEmail?'on':'')+'"><input type="checkbox" id="'
+  +prefix+'NotifyEmail" '+(hasEmail?'checked ':'')+'>'
+  +L('E-mail','Email')+'</label>'
+  +'</div></div>'
+  +'<div class="small muted">'
+  +L('À cette heure, chaque jour, tant que la relance n’est pas marquée « C’est fait » : impossible d’oublier un client qui veut payer.',
+     'At this time, every day, until the follow-up is marked “Done”: impossible to forget a client who wants to pay.')
+  +'</div></div>';
+}
+function readNotifyFields49(prefix){
+ var timeEl=$(prefix+'NotifyTime');
+ var pushEl=$(prefix+'NotifyPush');
+ var emailEl=$(prefix+'NotifyEmail');
+ if(!timeEl&&!pushEl&&!emailEl)return null;
+ var time=timeEl&&/^([01]\d|2[0-3]):[0-5]\d$/.test(timeEl.value)
+  ?timeEl.value:'11:00';
+ var channels=[];
+ if(pushEl&&pushEl.checked)channels.push('push');
+ if(emailEl&&emailEl.checked)channels.push('email');
+ if(!channels.length)channels=['push','email'];
+ return{notifyTime:time,notifyChannels:channels};
+}
+function bindNotifyFields49(prefix,onChange){
+ [prefix+'NotifyPush',prefix+'NotifyEmail'].forEach(function(id){
+  var el=$(id);if(!el)return;
+  el.addEventListener('change',function(){
+   var pushEl=$(prefix+'NotifyPush'),emailEl=$(prefix+'NotifyEmail');
+   if(pushEl&&emailEl&&!pushEl.checked&&!emailEl.checked){
+    el.checked=true;
+    toast(L('Choisis au moins un canal : push PWA ou e-mail.',
+            'Pick at least one channel: PWA push or email.'));
+   }
+   [pushEl,emailEl].forEach(function(x){
+    if(x&&x.parentNode)x.parentNode.classList.toggle('on',x.checked);
+   });
+   if(onChange)onChange();
+  });
+ });
+ var timeEl=$(prefix+'NotifyTime');
+ if(timeEl&&onChange)timeEl.addEventListener('change',onChange);
+}
+
+/* ---------- 1) lien de paiement plein ecran focus ---------- */
+var fromPayer49=false;
+function syncPayFocus49(){
+ var on=(typeof curView!=='undefined')
+  &&(curView==='payer'||(curView==='checkout'&&fromPayer49));
+ document.body.classList.toggle('pay-focus',!!on);
+ if(curView!=='payer'&&curView!=='checkout')fromPayer49=false;
+ var bar=$('payStickyBar49');
+ if(bar&&curView!=='payer')bar.hidden=true;
+}
+var _go49=go;
+go=function(v){
+ if(v==='checkout'&&curView==='payer')fromPayer49=true;
+ _go49(v);
+ syncPayFocus49();
+};
+function payStickyBar49(){
+ var bar=$('payStickyBar49');
+ if(!bar){
+  bar=document.createElement('div');
+  bar.id='payStickyBar49';bar.className='pay-stickybar';bar.hidden=true;
+  bar.innerHTML='<div class="pay-sticky-total"><span>'
+   +L('Total','Total')+'</span><b id="payStickyTotal49"></b></div>'
+   +'<button type="button" class="btn solid" id="payStickyBtn49"></button>';
+  document.body.appendChild(bar);
+  bar.querySelector('#payStickyBtn49').addEventListener('click',function(){
+   var form=document.querySelector('#view-payer form');
+   if(form&&form.requestSubmit)form.requestSubmit();
+   else if(form)form.dispatchEvent(new Event('submit',
+    {bubbles:true,cancelable:true}));
+  });
+ }
+ return bar;
+}
+function syncPaySticky49(){
+ var bar=payStickyBar49();
+ var btn=$('svcPayBtn');
+ var link=(typeof payLinkById==='function')
+  ?payLinkById(curPayLinkId):null;
+ var show=curView==='payer'&&!!btn&&!!link&&!!link.active;
+ bar.hidden=!show;
+ if(!show)return;
+ var total=$('payStickyTotal49'),sbtn=$('payStickyBtn49');
+ if(total)total.textContent=money(link.price);
+ if(sbtn){
+  sbtn.textContent=btn.textContent;
+  sbtn.disabled=!!btn.disabled;
+  sbtn.style.opacity=btn.disabled?'.55':'';
+ }
+}
+var _renderPayerPage49=renderPayerPage;
+renderPayerPage=function(){
+ _renderPayerPage49();
+ var box=$('payerBox');
+ if(box&&!box.querySelector('.pay-topbar')){
+  var top=document.createElement('div');
+  top.className='pay-topbar';
+  top.innerHTML='<button type="button" class="pay-back" '
+   +'onclick="go(\'home\')" aria-label="'
+   +L('Retour à l’accueil','Back to home')+'"><span aria-hidden="true">←</span> '
+   +L('Retour','Back')+'</button>'
+   +'<span class="pay-brand"><span class="mark" aria-hidden="true">E</span>'
+   +'EDGEFX</span>'
+   +'<span class="pay-secure">'
+   +L('Paiement sécurisé · carte bancaire ou crypto',
+       'Secure checkout · card or crypto')+'</span>';
+  box.insertBefore(top,box.firstChild);
+ }
+ syncPayFocus49();
+ syncPaySticky49();
+};
+var _setSvcPay49=setSvcPay;
+setSvcPay=function(m){_setSvcPay49(m);syncPaySticky49();};
+if(window.MutationObserver){
+ var mo49=new MutationObserver(function(){syncPaySticky49();});
+ var payerBox49=$('payerBox');
+ if(payerBox49)mo49.observe(payerBox49,
+  {childList:true,subtree:true,characterData:true,
+   attributes:true,attributeFilter:['disabled']});
+}
+
+/* ---------- 2) planning organise en groupes ---------- */
+var planExpanded49={};
+function togglePlanCard49(id){
+ planExpanded49[id]=!planExpanded49[id];
+ renderPlanning();
+}
+function planGroupOf49(t){
+ if(t.done)return'done';
+ var d=planDiffDays(t.deadline);
+ if(d===null)return'later';
+ if(d<0)return'late';
+ if(d===0)return'today';
+ if(d<=7)return'week';
+ return'later';
+}
+function planCardHtml49(t){
+ var cd=planCountdown(t);
+ var grp=planGroupOf49(t);
+ var open=planExpanded49[t.id]!==undefined
+  ?!!planExpanded49[t.id]:(grp==='late'||grp==='today');
+ var rel=isRelance(t);
+ var sub=[];
+ if(t.client)sub.push(esc(t.client));
+ if(rel&&t.amount)sub.push('<b style="color:#d92d20">'
+  +esc(t.amount)+'</b>');
+ sub.push(planStatusLabel(t.status));
+ var details=[];
+ details.push([rel?L('Relancer au plus tard','Follow up by')
+   :L('Date maximum de livraison','Latest delivery date'),
+  planFmtDate(t.deadline)+' · '+cd.txt]);
+ details.push([L('Statut','Status'),planStatusLabel(t.status)]);
+ if(t.client)details.push([L('Client','Client'),t.client]);
+ if(t.contact&&t.contact!==t.client)
+  details.push([L('Contact','Contact'),t.contact]);
+ if(rel&&t.amount)
+  details.push([L('Montant / service attendu','Expected amount / service'),
+   t.amount]);
+ if(rel)details.push([L('Notification','Notification'),
+  notifyLabel49(t)]);
+ var confirming=planDeleteId===t.id;
+ return '<article class="plan-card'+(grp==='late'?' late':'')
+  +(rel?' relance':'')+(t.done?' done':'')+(open?' open':'')+'">'
+  +'<button type="button" class="plan-card-head" aria-expanded="'+open
+  +'" onclick="togglePlanCard49(\''+esc(t.id)+'\')">'
+  +'<span class="grow">'
+  +(rel?'<span class="plan-urgent">⚠ '
+    +L('URGENT — RELANCE','URGENT — FOLLOW-UP')+'</span>':'')
+  +'<b>'+esc(t.title)+'</b>'
+  +'<span class="plan-card-sub">'+sub.join(' · ')
+  +(rel&&!t.done?' · <span class="notify-chip">'
+    +esc(notifyLabel49(t))+'</span>':'')
+  +'</span></span>'
+  +'<span class="plan-when'+(grp==='late'?' late':'')+'"><b>'
+  +esc(cd.txt)+'</b><span>'+esc(planFmtDate(t.deadline))+'</span></span>'
+  +'<span class="plan-chev" aria-hidden="true">'
+  +'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+  +'stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">'
+  +'<path d="m6 9 6 6 6-6"/></svg></span>'
+  +'</button>'
+  +(open?'<div class="plan-card-body">'
+    +'<div class="plan-detail-grid">'
+    +details.map(function(d){
+       return '<div class="plan-detail"><span>'+esc(d[0])
+        +'</span><b>'+esc(d[1])+'</b></div>';}).join('')
+    +'</div>'
+    +(t.description?'<div class="plan-desc-full">'
+      +esc(t.description)+'</div>'
+      :'<div class="small muted">'
+       +L('Aucune description : clique sur Modifier pour ajouter tous les détails de cette livraison.',
+          'No description yet: tap Edit to add every detail of this delivery.')
+       +'</div>')
+    +'<div class="plan-card-actions">'
+    +'<select class="status-sel" aria-label="'+L('Statut','Status')
+    +' : '+esc(t.title)+'" onchange="setPlanStatus(\''+esc(t.id)
+    +'\',this.value)">'
+    +['todo','doing','done'].map(function(s){
+       return '<option value="'+s+'"'+(t.status===s?' selected':'')
+        +'>'+planStatusLabel(s)+'</option>';}).join('')
+    +'</select>'
+    +(rel&&!t.done
+      ?'<button class="btn solid sm relance-done" type="button" '
+       +'onclick="markRelanceDone(\''+esc(t.id)+'\')">✓ '
+       +L('C’est fait','Done — followed up')+'</button>'
+      :!t.done
+       ?'<button class="btn solid sm" type="button" '
+        +'onclick="togglePlanDone(\''+esc(t.id)+'\',true)">✓ '
+        +L('Marquer terminé','Mark done')+'</button>'
+       :'<button class="btn ghost sm" type="button" '
+        +'onclick="togglePlanDone(\''+esc(t.id)+'\',false)">'
+        +L('Rouvrir','Reopen')+'</button>')
+    +'<button class="btn ghost sm" type="button" '
+    +'onclick="editPlanTask(\''+esc(t.id)+'\')">'
+    +L('Modifier','Edit')+'</button>'
+    +'<button class="btn ghost sm'+(confirming?' plan-del-confirm':'')
+    +'" type="button" onclick="deletePlanTask(\''+esc(t.id)+'\')">'
+    +(confirming?L('Confirmer la suppression ?','Confirm deletion?')
+                :L('Supprimer','Delete'))+'</button>'
+    +'</div></div>':'')
+  +'</article>';
+}
+function planGroupHtml49(key,title,list,emptyTxt){
+ if(!list.length&&!emptyTxt)return'';
+ return '<div class="plan-group '+key+'">'
+  +'<div class="plan-group-head"><h4>'+esc(title)+'</h4>'
+  +'<span class="cnt">'+list.length+'</span></div>'
+  +(list.length?'<div class="plan-cards">'
+    +list.map(planCardHtml49).join('')+'</div>'
+   :'<div class="small muted" style="padding:2px 2px 4px">'
+    +esc(emptyTxt)+'</div>')
+  +'</div>';
+}
+function enhancePlanning49(){
+ var box=$('planningAdmin');
+ if(!box||typeof adminAuthed==='undefined'||!adminAuthed)return;
+ var cards=box.children;
+ if(cards.length<3)return;
+ var calCard=cards[0],formCard=$('planFormCard'),listCard=$('planListCard');
+ if(!formCard||!listCard)return;
+ /* ordre : livraisons groupees d'abord, formulaire, calendrier replie */
+ box.insertBefore(listCard,box.firstChild);
+ box.insertBefore(formCard,listCard.nextSibling);
+ box.appendChild(calCard);
+ /* resume deplace en tete de la vue livraisons */
+ var sum=calCard.querySelector('.plan-sum');
+ var filterEl=listCard.querySelector('.plan-filter');
+ if(sum&&filterEl)listCard.insertBefore(sum,filterEl);
+ var titleEl=listCard.querySelector('.adm-h');
+ if(titleEl&&planFilter!=='relance')
+  titleEl.textContent=planFilter==='livraison'
+   ?L('Livraisons — tout ce que tu dois livrer','Deliveries — everything you have to deliver')
+   :L('Planning — livraisons & relances','Planning — deliveries & follow-ups');
+ /* calendrier en secondaire, replie */
+ if(!calCard.querySelector('.plan-cal-details')){
+  var det=document.createElement('details');
+  det.className='plan-cal-details';
+  var calTitle=calCard.querySelector('.adm-h');
+  if(calTitle)calTitle.textContent=L('Calendrier','Calendar');
+  det.innerHTML='<summary><span>'
+   +L('Calendrier mensuel','Monthly calendar')
+   +' <span class="small muted" style="font-weight:700">— '
+   +L('vue secondaire, clique pour ouvrir','secondary view, tap to open')
+   +'</span></span><span class="plan-chev" aria-hidden="true">'
+   +'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+   +'stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">'
+   +'<path d="m6 9 6 6 6-6"/></svg></span></summary>';
+  while(calCard.firstChild)det.appendChild(calCard.firstChild);
+  calCard.appendChild(det);
+ }
+ /* liste groupee : remplace les anciennes lignes */
+ var old=listCard.querySelectorAll('.rowline');
+ old.forEach(function(n){n.remove();});
+ var doneHead=null;
+ listCard.querySelectorAll('.adm-h').forEach(function(h,i){
+  if(i>0)doneHead=h;
+ });
+ if(doneHead)doneHead.remove();
+ var empty=listCard.querySelector('.empty');
+ if(empty)empty.remove();
+ if(listCard.querySelector('.plan-group'))return;
+ var match=function(t){return planFilter==='all'
+  ||(planFilter==='relance')===isRelance(t);};
+ var all=planSorted(PLANNING.filter(match));
+ var relOpen=all.filter(function(t){return isRelance(t)&&!t.done;});
+ var rest=all.filter(function(t){return !(isRelance(t)&&!t.done);});
+ var byGroup={late:[],today:[],week:[],later:[],done:[]};
+ rest.forEach(function(t){byGroup[planGroupOf49(t)].push(t);});
+ var html='';
+ if(planFilter!=='livraison')
+  html+=planGroupHtml49('relance',
+   '⚠ '+L('Relances urgentes — clients qui veulent payer',
+           'Urgent follow-ups — clients who want to pay'),
+   relOpen,
+   planFilter==='relance'
+    ?L('Aucune relance en attente : tous les clients ont été relancés.',
+       'No follow-up pending: every client has been chased.'):'');
+ html+=planGroupHtml49('late',L('En retard','Late'),byGroup.late,
+  L('Rien en retard, parfait.','Nothing late, perfect.'));
+ html+=planGroupHtml49('today',L('Aujourd’hui','Today'),byGroup.today,
+  L('Rien à livrer aujourd’hui.','Nothing to deliver today.'));
+ html+=planGroupHtml49('week',
+  L('Cette semaine (7 prochains jours)','This week (next 7 days)'),
+  byGroup.week,'');
+ html+=planGroupHtml49('later',L('Plus tard','Later'),byGroup.later,'');
+ html+=planGroupHtml49('done',L('Terminées','Done'),byGroup.done,'');
+ var holder=document.createElement('div');
+ holder.innerHTML=html;
+ listCard.appendChild(holder);
+ /* formulaire relance : heure + canaux */
+ injectPlanNotify49();
+}
+function injectPlanNotify49(){
+ if(planDraft.type!=='relance')return;
+ var form=document.querySelector('#planFormCard form');
+ if(!form||$('planNotifyTime'))return;
+ if(!planDraft.notifyTime)planDraft.notifyTime='11:00';
+ if(!Array.isArray(planDraft.notifyChannels)
+    ||!planDraft.notifyChannels.length)
+  planDraft.notifyChannels=['push','email'];
+ var holder=document.createElement('div');
+ holder.innerHTML=notifyFieldsHtml49('plan',planDraft.notifyTime,
+  planDraft.notifyChannels);
+ var statusField=$('planStatus');
+ var anchor=statusField?statusField.closest('.field'):null;
+ if(anchor)form.insertBefore(holder.firstChild,anchor);
+ else form.appendChild(holder.firstChild);
+ bindNotifyFields49('plan',function(){
+  var v=readNotifyFields49('plan');
+  if(v){planDraft.notifyTime=v.notifyTime;
+   planDraft.notifyChannels=v.notifyChannels;}
+ });
+}
+var _renderPlanning49=renderPlanning;
+renderPlanning=function(){
+ _renderPlanning49();
+ enhancePlanning49();
+};
+/* brouillon : valeurs par defaut / reprise a l'edition */
+var _newPlanTask49=newPlanTask;
+newPlanTask=function(){
+ _newPlanTask49();
+ planDraft.notifyTime='11:00';
+ planDraft.notifyChannels=['push','email'];
+};
+var _newRelanceTask49=newRelanceTask;
+newRelanceTask=function(){
+ _newRelanceTask49();
+ planDraft.notifyTime='11:00';
+ planDraft.notifyChannels=['push','email'];
+ renderPlanning();
+};
+var _editPlanTask49=editPlanTask;
+editPlanTask=function(id){
+ var t=planById(id);
+ _editPlanTask49(id);
+ if(t){
+  planDraft.notifyTime=notifyTimeOf49(t);
+  planDraft.notifyChannels=notifyChannelsOf49(t).slice();
+  renderPlanning();
+  var el=$('planTitle');
+  if(el){el.focus({preventScroll:true});
+   el.scrollIntoView({behavior:'smooth',block:'center'});}
+ }
+};
+var _submitPlanTask49=submitPlanTask;
+submitPlanTask=function(e){
+ var notify=planDraft.type==='relance'
+  ?(readNotifyFields49('plan')
+    ||{notifyTime:planDraft.notifyTime||'11:00',
+       notifyChannels:planDraft.notifyChannels||['push','email']})
+  :null;
+ _submitPlanTask49(e);
+ if(notify&&editingPlanId){
+  var t=planById(editingPlanId);
+  if(t&&isRelance(t)){
+   t.notifyTime=notify.notifyTime;
+   t.notifyChannels=notify.notifyChannels;
+   scheduleSiteSave();
+   renderPlanning();
+  }
+ }
+};
+/* ajout rapide relance (bandeau) : meme choix heure + canaux */
+var _relanceQuickFormHtml49=relanceQuickFormHtml;
+relanceQuickFormHtml=function(){
+ var html=_relanceQuickFormHtml49();
+ if(!relanceQuick.notifyTime)relanceQuick.notifyTime='11:00';
+ if(!Array.isArray(relanceQuick.notifyChannels)
+    ||!relanceQuick.notifyChannels.length)
+  relanceQuick.notifyChannels=['push','email'];
+ return html.replace('<div style="display:flex;gap:10px;flex-wrap:wrap">',
+  notifyFieldsHtml49('rq',relanceQuick.notifyTime,
+   relanceQuick.notifyChannels)
+  +'<div style="display:flex;gap:10px;flex-wrap:wrap">');
+};
+var _renderRelanceBanner49=renderRelanceBanner;
+renderRelanceBanner=function(){
+ _renderRelanceBanner49();
+ if($('rqNotifyTime'))bindNotifyFields49('rq',function(){
+  var v=readNotifyFields49('rq');
+  if(v){relanceQuick.notifyTime=v.notifyTime;
+   relanceQuick.notifyChannels=v.notifyChannels;}
+ });
+ /* heure + canaux affiches sur chaque relance du bandeau */
+ var banner=$('relanceBanner');
+ if(banner){
+  var rows=banner.querySelectorAll('.relance-row');
+  var rel=(typeof openRelances==='function')?openRelances():[];
+  rows.forEach(function(row,i){
+   var t=rel[i];
+   if(!t||row.querySelector('.notify-chip'))return;
+   var meta=row.querySelector('.small.muted');
+   if(meta)meta.innerHTML+=' · <span class="notify-chip">'
+    +esc(notifyLabel49(t))+'</span>';
+  });
+ }
+};
+var _relanceQuickSubmit49=relanceQuickSubmit;
+relanceQuickSubmit=function(e){
+ var notify=readNotifyFields49('rq')
+  ||{notifyTime:relanceQuick.notifyTime||'11:00',
+     notifyChannels:relanceQuick.notifyChannels||['push','email']};
+ var before=PLANNING.length;
+ _relanceQuickSubmit49(e);
+ if(PLANNING.length>before){
+  var t=PLANNING[PLANNING.length-1];
+  if(t&&isRelance(t)){
+   t.notifyTime=notify.notifyTime;
+   t.notifyChannels=notify.notifyChannels;
+   scheduleSiteSave();
+   renderPlanning();
+  }
+ }
+};
+/* PWA : heure + canaux sur les relances */
+if(typeof pwaRelanceRow45==='function'){
+ var _pwaRelanceRow49=pwaRelanceRow45;
+ pwaRelanceRow45=function(t,withEdit){
+  var html=_pwaRelanceRow49(t,withEdit);
+  return html.replace('</span></span></div>',
+   '<span><span class="notify-chip">'+esc(notifyLabel49(t))
+   +'</span></span></span></div>');
+ };
+}
+
+/* ---------- 4) fin de journee 17h / samedi 14h ---------- */
+var dayEnd49={checks:{ca:false,relances:false,admin:false},
+ tomorrow:'',busy:false,doneDate:'',error:''};
+function dayEndCutoff49(now){
+ now=now||new Date();
+ var day=now.getDay(); /* 0 dimanche ... 6 samedi */
+ if(day===0)return null;
+ return day===6?14:17;
+}
+function dayEndState49(now){
+ now=now||new Date();
+ var cutoff=dayEndCutoff49(now);
+ var today=planTodayIso();
+ if(dayEnd49.doneDate===today)return'done';
+ if(cutoff===null)return'sunday';
+ var mins=now.getHours()*60+now.getMinutes();
+ if(mins>=cutoff*60)return'stop';
+ if(mins>=cutoff*60-60)return'soon';
+ return'work';
+}
+function nextWorkday49(now){
+ var d=new Date(now||new Date());
+ do{d.setDate(d.getDate()+1);}while(d.getDay()===0);
+ return d;
+}
+function nextWorkdayLabel49(now){
+ var d=nextWorkday49(now);
+ var label=d.toLocaleDateString(LANG==='en'?'en-GB':'fr-FR',
+  {weekday:'long',day:'numeric',month:'long'});
+ return label.charAt(0).toUpperCase()+label.slice(1);
+}
+function dayEndHoursHtml49(){
+ return '<div class="dayend-hours">'
+  +'<span>'+L('Lun – ven · 11h – 17h','Mon – Fri · 11am – 5pm')+'</span>'
+  +'<span>'+L('Samedi · jusqu’à 14h, coupure nette',
+               'Saturday · until 2pm, hard stop')+'</span>'
+  +'<span>'+L('Dimanche · repos','Sunday · off')+'</span></div>';
+}
+function dayEndCardHtml49(){
+ var st=dayEndState49();
+ var cutoff=dayEndCutoff49();
+ var title,sub,cls='dayend-card';
+ if(st==='stop'){
+  cls+=' stop';
+  title='STOP — '+L('il est ','it is ')+cutoff+'h'
+   +L(' passé, tu arrêtes.',' past, you stop now.');
+  sub=L('Push STOP toutes les 5 minutes pendant 30 minutes jusqu’à validation. Fais ton récap, note ce qui reste pour ',
+        'STOP pushes every 5 minutes for 30 minutes until you validate. Do your recap, note what is left for ')
+   +nextWorkdayLabel49().toLowerCase()
+   +L(', et déconnecte.',' , and disconnect.');
+ }else if(st==='done'){
+  cls+=' done';
+  title='✓ '+L('Journée clôturée','Day closed');
+  sub=L('Récap fait, plus aucun push STOP. Reprise ',
+        'Recap done, no more STOP pushes. Back ')
+   +nextWorkdayLabel49().toLowerCase()+L(' à 11h.',' at 11am.');
+ }else if(st==='sunday'){
+  title=L('Dimanche — repos','Sunday — day off');
+  sub=L('Aucune notification aujourd’hui. Reprise lundi à 11h.',
+        'No notifications today. Back Monday at 11am.');
+ }else if(st==='soon'){
+  title=L('Fin de journée à ','End of day at ')+cutoff+'h'
+   +L(' — moins d’une heure',' — under an hour left');
+  sub=L('Prépare ton récap : CA et virements listés, relances, admin à jour, puis ce qui reste pour ',
+        'Get your recap ready: revenue and transfers listed, follow-ups, admin up to date, then what is left for ')
+   +nextWorkdayLabel49().toLowerCase()+'.';
+ }else{
+  title=L('Fin de journée — récap à ','End of day — recap at ')
+   +cutoff+'h';
+  sub=L('Push + e-mail à '+cutoff+'h : CA, relances, admin à jour. Puis push STOP toutes les 5 minutes jusqu’à validation ici.',
+        'Push + email at '+(cutoff===14?'2pm':'5pm')+': revenue, follow-ups, admin up to date. Then STOP pushes every 5 minutes until you validate here.');
+ }
+ return '<button type="button" class="'+cls+'" '
+  +'onclick="pwaAppGo45(\'dayend\')" aria-label="'
+  +L('Ouvrir l’écran Fin de journée','Open the End of day screen')+'">'
+  +'<span class="dayend-top"><span class="dayend-ic">'
+  +pwaIcon45('moon')+'</span><span><b>'+esc(title)+'</b><span>'
+  +esc(sub)+'</span></span>'
+  +'<span class="dayend-chev">'+pwaIcon45('chev')+'</span></span>'
+  +dayEndHoursHtml49()+'</button>';
+}
+function dayEndHtml49(d){
+ var st=dayEndState49();
+ var cutoff=dayEndCutoff49();
+ var today=planTodayIso();
+ var todaySales=(d.sales||[]).filter(function(s){return s.iso===today;});
+ var todaySum=todaySales.reduce(function(a,s){return a+(+s.amount||0);},0);
+ var tomorrowTasks=PLANNING.filter(function(t){
+  return !t.done&&!isRelance(t)&&planDiffDays(t.deadline)===1;}).length;
+ var checks=dayEnd49.checks;
+ var allChecked=checks.ca&&checks.relances&&checks.admin;
+ function checkRow(key,title,sub){
+  return '<button type="button" class="dayend-check'
+   +(checks[key]?' on':'')+'" aria-pressed="'+!!checks[key]
+   +'" onclick="toggleDayEndCheck49(\''+key+'\')">'
+   +'<span class="dayend-box">'+pwaIcon45('check')+'</span>'
+   +'<span class="grow"><b>'+esc(title)+'</b><span>'
+   +esc(sub)+'</span></span></button>';
+ }
+ var html=pwaHead45(d)
+  +'<div class="pwa-screen-title"><h1>'
+  +L('Fin de journée','End of day')+'</h1><p>'
+  +L('Tu travailles de 11h à 17h (samedi jusqu’à 14h, coupure nette). À l’heure, récap push + e-mail, puis push STOP toutes les 5 minutes pendant 30 minutes jusqu’à ce que tu valides ici.',
+     'You work 11am to 5pm (Saturday until 2pm, hard stop). At closing time, push + email recap, then STOP pushes every 5 minutes for 30 minutes until you validate here.')
+  +'</p></div>'
+  +dayEndHoursHtml49();
+ if(st==='stop')
+  html+='<div class="dayend-stop-banner"><b>STOP — '
+   +L('il est '+cutoff+'h passé, tu arrêtes maintenant.',
+       'it is past '+(cutoff===14?'2pm':'5pm')+', you stop now.')
+   +'</b><span>'
+   +L('Les push STOP continuent toutes les 5 minutes tant que tu n’as pas validé ci-dessous. Coche le récap, note ce qui reste, déconnecte.',
+      'STOP pushes keep coming every 5 minutes until you validate below. Tick the recap, note what is left, disconnect.')
+   +'</span></div>';
+ if(st==='done'){
+  html+='<div class="pwa-sec"><div class="pwa-list">'
+   +'<div class="pwa-empty"><span class="ic">'+pwaIcon45('check')
+   +'</span><b>'+L('Journée terminée, bien joué.','Day done, well played.')
+   +'</b><span>'
+   +L('Récap validé : les push STOP sont arrêtés. Déconnecte-toi pour de vrai, reprise '
+       +nextWorkdayLabel49().toLowerCase()+' à 11h.',
+       'Recap validated: STOP pushes are off. Truly disconnect now, back '
+       +nextWorkdayLabel49().toLowerCase()+' at 11am.')
+   +'</span></div></div></div>'
+   +'<div class="pwa-stack"><button type="button" class="pwa-bigbtn" '
+   +'onclick="pwaAppGo45(\'home\')">'
+   +L('Retour à l’accueil','Back to home')+'</button></div>';
+  return html;
+ }
+ html+='<div class="pwa-sec"><div class="pwa-sec-head"><h2>'
+  +L('Récap du jour — coche tout','Today’s recap — tick everything')
+  +'</h2></div><div class="pwa-list">'
+  +checkRow('ca',L('CA du jour vérifié, virements listés',
+                   'Today’s revenue checked, transfers listed'),
+   todaySales.length
+    ?L('Aujourd’hui : ','Today: ')+money(todaySum)+' · '
+     +todaySales.length+' '+L('vente(s) / virement(s) daté(s) du jour. Un virement reçu pas encore listé ? Ajoute-le avant de cocher.',
+       'sale(s) / transfer(s) dated today. A transfer received but not listed yet? Add it before ticking.')
+    :L('Aucune vente datée d’aujourd’hui dans l’admin. Un virement reçu hors site ? Liste-le dans Ventes avant de cocher.',
+       'No sale dated today in the admin. An off-site transfer received? List it under Sales before ticking.'))
+  +checkRow('relances',L('Relances traitées ou reportées',
+                         'Follow-ups handled or postponed'),
+   d.rel.length
+    ?d.rel.length+' '+L('relance(s) encore en attente : relance-les maintenant ou reporte leur heure de notification, puis coche.',
+      'follow-up(s) still pending: chase them now or move their notification time, then tick.')
+    :L('Aucune relance en attente : tous les clients qui veulent payer ont été relancés.',
+       'No follow-up pending: every client who wants to pay has been chased.'))
+  +checkRow('admin',L('Admin à jour','Admin up to date'),
+   L('Planning, devis, commandes et liens de paiement vérifiés. '
+     +(tomorrowTasks?tomorrowTasks+' livraison(s) prévue(s) demain. '
+                     :'Rien de prévu demain dans le planning. '),
+     'Planning, quotes, orders and payment links checked. '
+     +(tomorrowTasks?tomorrowTasks+' delivery(ies) due tomorrow. '
+                     :'Nothing due tomorrow in the planning. ')))
+  +'</div>'
+  +'<div class="pwa-stack">'
+  +'<button type="button" class="pwa-ghostbtn" '
+  +'onclick="pwaQuick45(\'virement\')">'+pwaIcon45('plus')
+  +L('Lister un virement reçu','List a transfer received')+'</button>'
+  +(d.rel.length?'<button type="button" class="pwa-ghostbtn" '
+    +'onclick="pwaAppGo45(\'relances\')">'+pwaIcon45('bell')
+    +L('Voir les relances ('+d.rel.length+')',
+       'See follow-ups ('+d.rel.length+')')+'</button>':'')
+  +'</div></div>'
+  +'<div class="pwa-sec"><div class="pwa-sec-head"><h2>'
+  +L('Ce qui reste à faire ','What is left for ')
+  +esc(nextWorkdayLabel49().toLowerCase())+'</h2></div>'
+  +'<textarea class="dayend-ta" id="dayEndTomorrow49" maxlength="2000" '
+  +'placeholder="'
+  +L('Ex. Finir l’EA du client X, relancer Y pour le paiement, envoyer le lien de paiement à Z… (vide si tout est fini)',
+     'E.g. Finish client X’s EA, chase Y for payment, send the payment link to Z… (leave empty if everything is done)')
+  +'" oninput="dayEnd49.tomorrow=this.value">'
+  +esc(dayEnd49.tomorrow)+'</textarea>'
+  +'<p class="pwa-note">'
+  +L('À la validation, ce texte devient une tâche du planning pour '
+     +nextWorkdayLabel49().toLowerCase()
+     +' (lundi si on est samedi) et les push STOP s’arrêtent.',
+     'On validation, this text becomes a planning task for '
+     +nextWorkdayLabel49().toLowerCase()
+     +' (Monday if today is Saturday) and the STOP pushes stop.')
+  +'</p></div>'
+  +(dayEnd49.error?'<p class="pwa-note" style="color:#d92d20;font-weight:800">'
+    +esc(dayEnd49.error)+'</p>':'')
+  +'<div class="pwa-stack" style="margin-top:18px">'
+  +'<button type="button" class="pwa-bigbtn'+(st==='stop'?' red':'')
+  +'" id="dayEndBtn49" '+(allChecked&&!dayEnd49.busy?'':'disabled ')
+  +'onclick="submitDayEnd49()">'
+  +(dayEnd49.busy?L('Validation en cours…','Validating…')
+    :L('J’ai fini, je déconnecte','I’m done, disconnecting'))
+  +'</button>'
+  +(!allChecked?'<p class="pwa-note" style="text-align:center">'
+    +L('Coche les 3 points du récap pour valider ta journée.',
+       'Tick the 3 recap points to validate your day.')+'</p>':'')
+  +'</div>';
+ return html;
+}
+function toggleDayEndCheck49(key){
+ if(typeof pwaVibrate45==='function')pwaVibrate45();
+ dayEnd49.checks[key]=!dayEnd49.checks[key];
+ pwaSig45='';
+ syncPwaApp45(true);
+}
+function submitDayEnd49(){
+ if(dayEnd49.busy)return;
+ var tomorrow=String(dayEnd49.tomorrow||'').trim();
+ var hasBackend=typeof backendState!=='undefined'&&backendState.present;
+ dayEnd49.busy=true;dayEnd49.error='';
+ pwaSig45='';syncPwaApp45(true);
+ var finish=function(localOnly){
+  dayEnd49.busy=false;
+  dayEnd49.doneDate=planTodayIso();
+  if(localOnly&&tomorrow){
+   var nd=nextWorkday49();
+   var iso=nd.getFullYear()+'-'
+    +String(nd.getMonth()+1).padStart(2,'0')+'-'
+    +String(nd.getDate()).padStart(2,'0');
+   PLANNING.push({id:'plan-'+Date.now().toString(36)
+     +Math.random().toString(36).slice(2,7),
+    title:L('À reprendre — reste de la journée précédente',
+            'Pick up — left over from the previous day'),
+    description:tomorrow,deadline:iso,client:'',done:false,
+    status:'todo',type:'livraison',amount:'',contact:'',
+    notifyTime:'11:00',notifyChannels:['push','email']});
+   scheduleSiteSave();
+  }
+  dayEnd49.tomorrow='';
+  dayEnd49.checks={ca:false,relances:false,admin:false};
+  pwaSig45='';syncPwaApp45(true);
+  toast(L('Journée clôturée : push STOP arrêtés'
+    +(tomorrow?', tâche créée pour '+nextWorkdayLabel49().toLowerCase():'')
+    +'. Déconnecte-toi, à '+nextWorkdayLabel49().toLowerCase()+' 11h.',
+    'Day closed: STOP pushes off'
+    +(tomorrow?', task created for '+nextWorkdayLabel49().toLowerCase():'')
+    +'. Disconnect now, see you '+nextWorkdayLabel49().toLowerCase()
+    +' at 11am.'));
+ };
+ if(!hasBackend){finish(true);return;}
+ payApi47('/api/day-end','POST',{tomorrow:tomorrow},12000)
+  .then(function(result){
+   if(result.ok){finish(false);return;}
+   dayEnd49.busy=false;
+   dayEnd49.error=L('Validation non confirmée par le serveur (erreur '
+     +result.status+') : les push STOP continuent. Réessaie dans un instant.',
+     'Validation not confirmed by the server (error '+result.status
+     +'): STOP pushes keep coming. Try again in a moment.');
+   pwaSig45='';syncPwaApp45(true);
+  });
+}
+/* branchement ecran dayend dans la PWA */
+if(typeof pwaIsAppScreen45==='function'){
+ var _pwaIsAppScreen49=pwaIsAppScreen45;
+ pwaIsAppScreen45=function(s){
+  return s==='dayend'||_pwaIsAppScreen49(s);
+ };
+}
+if(typeof pwaRenderApp45==='function'){
+ var _pwaRenderApp49=pwaRenderApp45;
+ pwaRenderApp45=function(force){
+  if(pwaScreen45!=='dayend'){_pwaRenderApp49(force);return;}
+  var app=$('pwaApp');
+  if(!app)return;
+  var d=pwaData45();
+  var sig=JSON.stringify(['dayend',LANG,dayEndState49(),
+   dayEnd49.checks,dayEnd49.doneDate,dayEnd49.busy,dayEnd49.error,
+   d.rel.length,d.sales.length,
+   document.documentElement.getAttribute('data-theme')]);
+  if(!force&&sig===pwaSig45&&app.innerHTML)return;
+  var ta=$('dayEndTomorrow49');
+  if(ta)dayEnd49.tomorrow=ta.value;
+  pwaSig45=sig;
+  app.innerHTML=dayEndHtml49(d);
+  if(force){
+   app.classList.remove('pwa-in');
+   void app.offsetWidth;
+   app.classList.add('pwa-in');
+  }
+ };
+}
+if(typeof pwaHomeHtml45==='function'){
+ var _pwaHomeHtml49=pwaHomeHtml45;
+ pwaHomeHtml45=function(d){
+  var html=_pwaHomeHtml49(d);
+  var marker='<button type="button" class="pwa-ca"';
+  var idx=html.indexOf(marker);
+  if(idx<0)return dayEndCardHtml49()+html;
+  return html.slice(0,idx)+dayEndCardHtml49()+html.slice(idx);
+ };
+}
+/* bandeau a l'heure pile, sans recharger l'app */
+var dayEndLastState49=dayEndState49();
+setInterval(function(){
+ var st=dayEndState49();
+ if(st!==dayEndLastState49){
+  dayEndLastState49=st;
+  if(document.body.classList.contains('pwa-app')){
+   pwaSig45='';
+   syncPwaApp45();
+   if(st==='stop')
+    toast(L('STOP — il est '+dayEndCutoff49()
+      +'h passé : récap de fin de journée, puis déconnexion.',
+      'STOP — past closing time: end-of-day recap, then disconnect.'));
+  }
+ }
+},30000);
+
+if(typeof applyPwaScreen45==='function'){
+ var _applyPwaScreen49=applyPwaScreen45;
+ applyPwaScreen45=function(force){
+  _applyPwaScreen49(force);
+  if(pwaScreen45==='dayend'){
+   document.querySelectorAll('#pwaAdminBar button').forEach(function(b){
+    var on=b.getAttribute('data-pwa')==='home';
+    b.classList.toggle('on',on);
+    if(on)b.setAttribute('aria-current','page');
+    else b.removeAttribute('aria-current');
+   });
+  }
+ };
+}
+
+/* init v49 */
+syncPayFocus49();
+if(curView==='payer')renderPayerPage();
+renderPlanning();
+renderRelanceBanner();
+if(typeof syncPwaApp45==='function')syncPwaApp45();
 if(LANG==='en')applyLang();
 </script>
 </body>
