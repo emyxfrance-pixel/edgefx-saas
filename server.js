@@ -29,20 +29,25 @@ const orders = new Map(); const whopPlans = new Map();
 const readRaw = (req) => new Promise((ok)=>{let d='';req.on('data',c=>d+=c);req.on('end',()=>ok(d));});
 const sortObj=(o)=>Array.isArray(o)?o.map(sortObj):(o&&typeof o==='object'?Object.keys(o).sort().reduce((r,k)=>(r[k]=sortObj(o[k]),r),{}):o);
 function makeLicense(order){const part=()=>crypto.randomBytes(2).toString('hex').toUpperCase();order.license=`EDGEFX-${part()}-${part()}-${part()}`;order.expiresAt=order.plan==='monthly'?new Date(Date.now()+30*24*3600*1000).toISOString():null;order.status='paid';if(order.email)sendBrevo(order.email,'Ton robot EDGEFX est prêt',emailHtml('Paiement confirmé',`Merci ! Ton robot <b>${order.robot}</b> (${order.plan==='monthly'?'location 1 mois':'achat à vie'}) est actif.<br><br>Ta clé de licence : <b>${order.license}</b>${order.expiresAt?`<br>Valable jusqu'au ${new Date(order.expiresAt).toLocaleDateString('fr-FR')}`:'<br>Licence à vie.'}`,null)).catch(()=>{});}
-async function whopCheckout(order){
-  const key=`${order.robot}|${order.plan}|${order.price}`;
-  let planId=whopPlans.get(key);
-  const H={'Authorization':`Bearer ${WHOP_API_KEY}`,'Content-Type':'application/json'};
-  if(!planId){
-    const pr=await fetch('https://api.whop.com/api/v5/products',{method:'POST',headers:H,body:JSON.stringify({name:order.robot,...(WHOP_COMPANY_ID?{company_id:WHOP_COMPANY_ID}:{})})});
-    const prod=await pr.json().catch(()=>({})); if(!pr.ok) throw new Error('Whop produit: '+(prod.message||pr.status));
-    const pl=await fetch('https://api.whop.com/api/v5/plans',{method:'POST',headers:H,body:JSON.stringify({product_id:prod.id,price:Math.round(order.price*100),currency:'eur',...(order.plan==='monthly'?{billing_period:1,billing_period_unit:'month'}:{plan_type:'one_time'}),metadata:{order_id:order.id,robot:order.robot,plan:order.plan,email:order.email}})});
-    const plan=await pl.json().catch(()=>({})); if(!pl.ok) throw new Error('Whop plan: '+(plan.message||pl.status));
-    planId=plan.id; whopPlans.set(key,planId);
+let whopCompanyId = WHOP_COMPANY_ID;
+async function whopCompany(H){
+  if (whopCompanyId) return whopCompanyId;
+  for (const u of ['https://api.whop.com/api/v5/me','https://api.whop.com/api/v1/me','https://api.whop.com/api/v1/me/companies','https://api.whop.com/api/v5/companies']){
+    try{ const r=await fetch(u,{headers:H}); const d=await r.json().catch(()=>({}));
+      const m=JSON.stringify(d).match(/biz_[A-Za-z0-9]+/); if(m){whopCompanyId=m[0];return whopCompanyId;} }catch(e){}
   }
-  const r=await fetch('https://api.whop.com/api/v5/checkout-configurations',{method:'POST',headers:H,body:JSON.stringify({plan_id:planId,redirect_url:SITE_URL+'/#/espace-client',metadata:{order_id:order.id,robot:order.robot,plan:order.plan,email:order.email}})});
-  const d=await r.json().catch(()=>({})); if(!r.ok) throw new Error('Whop checkout: '+(d.message||r.status));
-  return d.purchase_url||d.url;
+  throw new Error('Whop: company_id introuvable, ajoute WHOP_COMPANY_ID (biz_...) dans Render');
+}
+async function whopCheckout(order){
+  const H={'Authorization':`Bearer ${WHOP_API_KEY}`,'Content-Type':'application/json'};
+  const company_id = await whopCompany(H);
+  const plan = order.plan==='monthly'
+    ? {company_id, plan_type:'renewal', billing_period:30, initial_price:order.price, renewal_price:order.price, currency:'eur', product:{title:order.robot, external_identifier:'edgefx-'+order.robot.toLowerCase().replace(/[^a-z0-9]+/g,'-')}}
+    : {company_id, plan_type:'one_time', initial_price:order.price, currency:'eur', product:{title:order.robot, external_identifier:'edgefx-'+order.robot.toLowerCase().replace(/[^a-z0-9]+/g,'-')}};
+  const r=await fetch('https://api.whop.com/api/v1/checkout_configurations',{method:'POST',headers:H,body:JSON.stringify({plan, metadata:{order_id:order.id,robot:order.robot,plan:order.plan,email:order.email}, redirect_url:SITE_URL+'/#/espace-client'})});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error('Whop checkout: '+JSON.stringify(d).slice(0,300));
+  return d.purchase_url && d.purchase_url.startsWith('http') ? d.purchase_url : 'https://whop.com'+(d.purchase_url||'');
 }
 async function nowCheckout(order){
   const r=await fetch('https://api.nowpayments.io/v1/invoice',{method:'POST',headers:{'x-api-key':NOWPAYMENTS_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({price_amount:order.price,price_currency:'eur',order_id:order.id,order_description:`${order.robot} - ${order.plan==='monthly'?'1 mois':'à vie'}`,ipn_callback_url:SITE_URL+'/ipn/nowpayments',success_url:SITE_URL+'/#/espace-client',cancel_url:SITE_URL+'/#/marketplace'})});
