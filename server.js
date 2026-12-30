@@ -19,6 +19,36 @@ const sessions = new Map(); // token -> {email, exp}
 const adminSessions = new Set();
 const accounts = new Map(); // email -> {prenom, createdAt, source}
 const emailLog = [];
+const WHOP_API_KEY = process.env.WHOP_API_KEY || '';
+const WHOP_WEBHOOK_SECRET = process.env.WHOP_WEBHOOK_SECRET || '';
+const WHOP_COMPANY_ID = process.env.WHOP_COMPANY_ID || '';
+const NOWPAYMENTS_API_KEY = process.env.NOWPAYMENTS_API_KEY || '';
+const NOWPAYMENTS_IPN_SECRET = process.env.NOWPAYMENTS_IPN_SECRET || '';
+const SITE_URL = process.env.SITE_URL || 'https://edgefx.fr';
+const orders = new Map(); const whopPlans = new Map();
+const readRaw = (req) => new Promise((ok)=>{let d='';req.on('data',c=>d+=c);req.on('end',()=>ok(d));});
+const sortObj=(o)=>Array.isArray(o)?o.map(sortObj):(o&&typeof o==='object'?Object.keys(o).sort().reduce((r,k)=>(r[k]=sortObj(o[k]),r),{}):o);
+function makeLicense(order){const part=()=>crypto.randomBytes(2).toString('hex').toUpperCase();order.license=`EDGEFX-${part()}-${part()}-${part()}`;order.expiresAt=order.plan==='monthly'?new Date(Date.now()+30*24*3600*1000).toISOString():null;order.status='paid';if(order.email)sendBrevo(order.email,'Ton robot EDGEFX est prêt',emailHtml('Paiement confirmé',`Merci ! Ton robot <b>${order.robot}</b> (${order.plan==='monthly'?'location 1 mois':'achat à vie'}) est actif.<br><br>Ta clé de licence : <b>${order.license}</b>${order.expiresAt?`<br>Valable jusqu'au ${new Date(order.expiresAt).toLocaleDateString('fr-FR')}`:'<br>Licence à vie.'}`,null)).catch(()=>{});}
+async function whopCheckout(order){
+  const key=`${order.robot}|${order.plan}|${order.price}`;
+  let planId=whopPlans.get(key);
+  const H={'Authorization':`Bearer ${WHOP_API_KEY}`,'Content-Type':'application/json'};
+  if(!planId){
+    const pr=await fetch('https://api.whop.com/api/v5/products',{method:'POST',headers:H,body:JSON.stringify({name:order.robot,...(WHOP_COMPANY_ID?{company_id:WHOP_COMPANY_ID}:{})})});
+    const prod=await pr.json().catch(()=>({})); if(!pr.ok) throw new Error('Whop produit: '+(prod.message||pr.status));
+    const pl=await fetch('https://api.whop.com/api/v5/plans',{method:'POST',headers:H,body:JSON.stringify({product_id:prod.id,price:Math.round(order.price*100),currency:'eur',...(order.plan==='monthly'?{billing_period:1,billing_period_unit:'month'}:{plan_type:'one_time'}),metadata:{order_id:order.id,robot:order.robot,plan:order.plan,email:order.email}})});
+    const plan=await pl.json().catch(()=>({})); if(!pl.ok) throw new Error('Whop plan: '+(plan.message||pl.status));
+    planId=plan.id; whopPlans.set(key,planId);
+  }
+  const r=await fetch('https://api.whop.com/api/v5/checkout-configurations',{method:'POST',headers:H,body:JSON.stringify({plan_id:planId,redirect_url:SITE_URL+'/#/espace-client',metadata:{order_id:order.id,robot:order.robot,plan:order.plan,email:order.email}})});
+  const d=await r.json().catch(()=>({})); if(!r.ok) throw new Error('Whop checkout: '+(d.message||r.status));
+  return d.purchase_url||d.url;
+}
+async function nowCheckout(order){
+  const r=await fetch('https://api.nowpayments.io/v1/invoice',{method:'POST',headers:{'x-api-key':NOWPAYMENTS_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({price_amount:order.price,price_currency:'eur',order_id:order.id,order_description:`${order.robot} - ${order.plan==='monthly'?'1 mois':'à vie'}`,ipn_callback_url:SITE_URL+'/ipn/nowpayments',success_url:SITE_URL+'/#/espace-client',cancel_url:SITE_URL+'/#/marketplace'})});
+  const d=await r.json().catch(()=>({})); if(!r.ok) throw new Error('NOWPayments: '+(d.message||r.status));
+  return d.invoice_url;
+}
 
 const hash = (s) => crypto.createHash('sha256').update(SECRET + s).digest('hex');
 const json = (res, code, obj) => { res.writeHead(code, {'Content-Type':'application/json'}); res.end(JSON.stringify(obj)); };
@@ -58,10 +88,10 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   const p = url.pathname;
 
-  if (p === '/api/health') return json(res, 200, {ok:true, brevo:!!BREVO_API_KEY, sender:SENDER_EMAIL});
+  if (p === '/api/health') return json(res, 200, {ok:true, brevo:!!BREVO_API_KEY, sender:SENDER_EMAIL, whop:!!WHOP_API_KEY, nowpayments:!!NOWPAYMENTS_API_KEY, webhookWhop:SITE_URL+'/webhooks/whop', ipnNowpayments:SITE_URL+'/ipn/nowpayments'});
   if (p === '/api/admin/status') {
     if (!adminSessions.has(cookies(req).edgefx_admin)) return json(res, 401, {error:'admin requis'});
-    return json(res, 200, {brevo:!!BREVO_API_KEY, sender:SENDER_EMAIL, accounts:[...accounts.entries()].map(([email,a])=>({email,...a})), emailLog:emailLog.slice(0,50)});
+    return json(res, 200, {brevo:!!BREVO_API_KEY, sender:SENDER_EMAIL, accounts:[...accounts.entries()].map(([email,a])=>({email,...a})), emailLog:emailLog.slice(0,50), payments:{whop:!!WHOP_API_KEY,nowpayments:!!NOWPAYMENTS_API_KEY,webhookWhop:SITE_URL+'/webhooks/whop',ipnNowpayments:SITE_URL+'/ipn/nowpayments'}, orders:[...orders.values()].slice(-50)});
   }
   if (req.method === 'POST' && p === '/api/admin/login') {
     const b = await readBody(req);
@@ -113,6 +143,47 @@ const server = http.createServer(async (req, res) => {
     sessions.delete(cookies(req).edgefx_session);
     res.writeHead(200, {'Content-Type':'application/json','Set-Cookie':'edgefx_session=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0'});
     return res.end(JSON.stringify({ok:true}));
+  }
+
+  if (req.method === 'POST' && p === '/api/checkout') {
+    const b = await readBody(req);
+    const price = Number(b.price);
+    if (!b.robot || !['monthly','lifetime'].includes(b.plan) || !(price > 0)) return json(res, 400, {error:'commande invalide'});
+    if (!validEmail(b.email||'')) return json(res, 400, {error:'connecte-toi avec ton email avant de payer'});
+    const order = {id:'ord_'+crypto.randomBytes(8).toString('hex'), robot:String(b.robot), plan:b.plan, price, email:String(b.email).toLowerCase(), provider:b.provider, status:'pending', at:new Date().toISOString()};
+    orders.set(order.id, order);
+    try {
+      let payment_url;
+      if (b.provider === 'whop') { if (!WHOP_API_KEY) return json(res, 501, {error:'Whop pas encore configuré côté serveur'}); payment_url = await whopCheckout(order); }
+      else if (b.provider === 'nowpayments') { if (!NOWPAYMENTS_API_KEY) return json(res, 501, {error:'NOWPayments pas encore configuré côté serveur'}); payment_url = await nowCheckout(order); }
+      else return json(res, 400, {error:'moyen de paiement inconnu'});
+      return json(res, 200, {ok:true, order_id:order.id, payment_url});
+    } catch(e) { order.status='error'; order.error=e.message; return json(res, 502, {error:e.message}); }
+  }
+  if (req.method === 'POST' && p === '/webhooks/whop') {
+    const raw = await readRaw(req);
+    if (WHOP_WEBHOOK_SECRET) {
+      const sig = req.headers['whop-signature'] || req.headers['x-whop-signature'] || '';
+      const expected = crypto.createHmac('sha256', WHOP_WEBHOOK_SECRET).update(raw).digest('hex');
+      if (!String(sig).includes(expected)) return json(res, 401, {error:'signature invalide'});
+    }
+    let evt={}; try{evt=JSON.parse(raw)}catch{}
+    const meta = (evt.data&&evt.data.metadata)||evt.metadata||{};
+    const order = orders.get(meta.order_id);
+    const type = evt.action||evt.type||'';
+    if (order && /paid|succeeded|valid|created/.test(type) && order.status!=='paid') makeLicense(order);
+    return json(res, 200, {ok:true});
+  }
+  if (req.method === 'POST' && p === '/ipn/nowpayments') {
+    const raw = await readRaw(req);
+    let body={}; try{body=JSON.parse(raw)}catch{}
+    if (NOWPAYMENTS_IPN_SECRET) {
+      const sig = crypto.createHmac('sha512', NOWPAYMENTS_IPN_SECRET).update(JSON.stringify(sortObj(body))).digest('hex');
+      if (sig !== String(req.headers['x-nowpayments-sig']||'').toLowerCase()) return json(res, 401, {error:'signature invalide'});
+    }
+    const order = orders.get(body.order_id);
+    if (order && body.payment_status==='finished' && order.status!=='paid') makeLicense(order);
+    return json(res, 200, {ok:true});
   }
   if (p.startsWith('/api/')) return json(res, 404, {error:'route inconnue'});
 

@@ -12,6 +12,14 @@ services:
         sync: false
       - key: SESSION_SECRET
         generateValue: true
+      - key: WHOP_API_KEY
+        sync: false
+      - key: WHOP_WEBHOOK_SECRET
+        sync: false
+      - key: NOWPAYMENTS_API_KEY
+        sync: false
+      - key: NOWPAYMENTS_IPN_SECRET
+        sync: false
       - key: SENDER_EMAIL
         value: no-reply@edgefx.fr
       - key: SENDER_NAME

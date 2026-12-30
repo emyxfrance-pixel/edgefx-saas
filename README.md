@@ -25,5 +25,9 @@ Vérification : ouvrir https://edgefx.fr/api/health → {"ok":true,"brevo":true,
 - POST /api/auth/verify-code {email, code} — session cookie HttpOnly
 - GET /api/auth/me · POST /api/auth/logout
 - POST /api/admin/login {password} · GET /api/admin/status · POST /api/admin/test-email
+- POST /api/checkout {robot, plan: monthly|lifetime, price, email, provider: whop|nowpayments}
+- Webhook Whop à configurer chez Whop : https://edgefx.fr/webhooks/whop
+- IPN NOWPayments à configurer chez NOWPayments : https://edgefx.fr/ipn/nowpayments
+- Variables paiements Render : WHOP_API_KEY, WHOP_WEBHOOK_SECRET, NOWPAYMENTS_API_KEY, NOWPAYMENTS_IPN_SECRET
 
 Comptes et journal en mémoire pour l'instant : base de données à brancher ensuite.
