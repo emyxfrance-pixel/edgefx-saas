@@ -1756,15 +1756,15 @@ body.pwa-app .rowline .btn{min-height:48px}
   <div id="clientIdentity" data-dyn></div>
   <div class="shell">
    <aside class="side glass" role="tablist" aria-label="Sections de l'espace client">
-    <button class="on" data-tab="c-robots" role="tab" aria-selected="true" onclick="tab(this)"><span class="ic">◈</span> Mes robots</button>
+    <button class="on" data-tab="c-orders" role="tab" aria-selected="true" onclick="tab(this)"><span class="ic">▦</span> Achats &amp; paiements</button>
+    <button data-tab="c-robots" role="tab" aria-selected="false" onclick="tab(this)"><span class="ic">◈</span> Mes robots</button>
     <button data-tab="c-project" role="tab" aria-selected="false" onclick="tab(this)"><span class="ic">⌘</span> Mon projet codage</button>
     <button data-tab="c-service" role="tab" aria-selected="false" onclick="tab(this)"><span class="ic">✈</span> Service prestataire</button>
     <button data-tab="c-quotes" role="tab" aria-selected="false" onclick="tab(this)"><span class="ic">▤</span> Mes devis</button>
-    <button data-tab="c-orders" role="tab" aria-selected="false" onclick="tab(this)"><span class="ic">▦</span> Achats &amp; paiements</button>
     <button data-tab="c-tickets" role="tab" aria-selected="false" onclick="tab(this)"><span class="ic">✉</span> Tickets support</button>
    </aside>
    <div>
-    <div class="tabpane" id="c-robots">
+    <div class="tabpane" id="c-robots" hidden>
      <div class="kpis">
       <div class="kpi glass"><span>Robots actifs</span><b id="kpiRobots">0</b></div>
       <div class="kpi glass"><span>Licences</span><b id="kpiLicences">0</b></div>
@@ -1783,7 +1783,7 @@ body.pwa-app .rowline .btn{min-height:48px}
        <a class="btn solid sm" href="#/quote" data-go="quote">+ Nouvelle demande</a>
       </div><div id="clientQuotes" data-dyn></div></div>
     </div>
-    <div class="tabpane" id="c-orders" hidden>
+    <div class="tabpane" id="c-orders">
      <div class="kpis kpis3">
       <div class="kpi glass"><span>Achats</span><b id="kpiBuys">0</b></div>
       <div class="kpi glass"><span>Locations actives</span><b id="kpiRents">0</b></div>
@@ -2487,10 +2487,10 @@ var DB={
  tickets:[]
 };
 var QSTATUS={new:['Nouveau','New'],inprogress:['En cours','In progress'],sent:['Devis envoyé','Quote sent'],accepted:['Accepté','Accepted'],refused:['Refusé','Refused']};
-var OSTATUS={paid:['Payé','Paid'],active:['Actif','Active'],paused:['En pause','Paused'],refunded:['Remboursé','Refunded']};
+var OSTATUS={paid:['Payé','Paid'],active:['Actif','Active'],pending:['En attente de paiement','Awaiting payment'],failed:['Échoué / refusé','Failed / declined'],paused:['En pause','Paused'],refunded:['Remboursé','Refunded']};
 var TSTATUS={new:['Nouveau','New'],inprogress:['En cours','In progress'],answered:['Répondu','Answered'],closed:['Clôturé','Closed']};
 function stLabel(map,k){var v=map[k]||[k,k];return LANG==='en'?v[1]:v[0];}
-function statusPill(map,k){return '<span class="status'+((k==='refused'||k==='closed'||k==='paused')?' off':'')+'"><i></i> '+esc(stLabel(map,k))+'</span>';}
+function statusPill(map,k){return '<span class="status'+((k==='refused'||k==='closed'||k==='paused'||k==='failed'||k==='refunded')?' off':'')+'"><i></i> '+esc(stLabel(map,k))+'</span>';}
 function statusSelect(map,k,onchange){
  return '<select class="status-sel" aria-label="'+L('Statut','Status')+'" onchange="'+onchange+'">'
   +Object.keys(map).map(function(key){return '<option value="'+key+'"'+(key===k?' selected':'')+'>'+esc(stLabel(map,key))+'</option>';}).join('')+'</select>';
@@ -2526,8 +2526,7 @@ function renderClient(){
  if($('clientOrders'))$('clientOrders').innerHTML=os.length?os.map(function(o){
   return '<div class="rowline"><div class="grow"><b>'+esc(o.items.map(function(i){return i.name;}).join(', '))+'</b>'
    +'<div class="small muted">'+o.id+' · '+money(o.total)+' · '+esc(o.pay)+' · '+o.date+'</div></div>'
-   +statusPill(OSTATUS,o.status)
-   +'<button class="btn ghost sm" onclick="toast(L(\'Facture téléchargée — prototype\',\'Invoice downloaded — prototype\'))">'+L('Facture','Invoice')+'</button></div>';
+   +statusPill(OSTATUS,o.status)+'</div>';
  }).join(''):emptyBox('Aucun achat pour le moment.','No purchases yet.');
  if($('kpiBuys'))$('kpiBuys').textContent=os.filter(function(o){return o.items.some(function(i){return i.mode==='buy';});}).length;
  if($('kpiRents'))$('kpiRents').textContent=lic.filter(function(i){return i.mode==='rent'&&!i.paused;}).length;
@@ -2898,7 +2897,7 @@ var ADMIN_PASSWORD_HASH=2989608642,adminAuthed=false,previewMode='desktop',provi
 var paymentConfig={whop:{key:'',hook:''},now:{key:'',hook:''}};
 var currentPaymentId=null,currentCrypto='USDT';
 OSTATUS.pending=['En attente de paiement','Awaiting payment'];
-var PSTATUS={pending:['En attente','Pending'],confirmed:['Confirmé','Confirmed'],failed:['Échoué','Failed'],refunded:['Remboursé','Refunded']};
+var PSTATUS={pending:['En attente','Pending'],confirmed:['Confirmé','Confirmed'],failed:['Échoué / refusé','Failed / declined'],refunded:['Remboursé','Refunded']};
 DB.payments=DB.orders.map(function(o,i){return{id:'PAY-'+(501+i),orderId:o.id,client:o.client,mail:o.mail,provider:o.pay.indexOf('NOW')===0?'now':'whop',amount:o.total,status:'confirmed',asset:o.pay.indexOf('NOW')===0?'USDT':'Carte',date:o.date};});
 DB.quotes.forEach(function(q){q.reply=q.reply||'';});
 DB.tickets.forEach(function(t){t.reply=t.reply||'';});
@@ -3193,6 +3192,7 @@ function setPaymentStatus(id,v){
   if(v==='confirmed')o.status=o.items.some(function(i){return i.mode==='rent';})?'active':'paid';
   else if(v==='pending')o.status='pending';
   else if(v==='refunded')o.status='refunded';
+  else if(v==='failed')o.status='failed';
   else o.status='paused';
  }
  renderAll();toast(L('Statut du paiement et de la commande mis à jour.','Payment and order status updated.'));
@@ -4309,7 +4309,7 @@ Object.assign(I18N_ATTR,{"Ton nom":"Your name","ton@email.fr":"you@email.com"});
 
 /* --- état comptes / session (session navigateur uniquement) --- */
 var clientSession={email:'',name:''};
-var pendingClientTab='c-robots';
+var pendingClientTab='c-orders';
 var loginState={step:'email',email:'',code:'',expiresAt:0,resendAt:0,attempts:0,entered:''};
 var loginTimer=null;
 var emailTemplate='code';
@@ -8204,8 +8204,8 @@ function payConfigCardsHtml(){
   +'<h3 class="adm-h" style="margin-top:12px">'
   +L('Paiements automatiques, configurés une seule fois','Automatic payments, configured once')+'</h3>'
   +'<p class="small muted">'
-  +L('Pour chaque robot, tu règles uniquement son <b>prix mensuel</b> et son <b>prix à vie</b> dans l’onglet <b>Robots marketplace</b> (avec les interrupteurs d’offres). Au paiement, le serveur crée automatiquement le produit, le plan et le checkout Whop — ou la facture NOWPayments — <b>au prix du robot</b>, pour les robots actuels comme pour tes futurs robots. Rien à configurer par robot chez Whop ou NOWPayments.',
-     'For each robot, you only set its <b>monthly price</b> and <b>lifetime price</b> in the <b>Marketplace robots</b> tab (with the offer switches). At checkout, the server automatically creates the Whop product, plan and checkout — or the NOWPayments invoice — <b>at the robot’s price</b>, for current and future robots alike. Nothing to configure per robot in Whop or NOWPayments.')
+  +L('Pour chaque robot, tu règles uniquement son <b>prix mensuel</b> et son <b>prix à vie</b> dans l’onglet <b>Robots marketplace</b> (avec les interrupteurs d’offres). Au paiement, le serveur crée automatiquement le produit, le plan et le checkout Whop — ou le paiement NOWPayments — <b>au prix du robot</b>, pour les robots actuels comme pour tes futurs robots. Rien à configurer par robot chez Whop ou NOWPayments.',
+     'For each robot, you only set its <b>monthly price</b> and <b>lifetime price</b> in the <b>Marketplace robots</b> tab (with the offer switches). At checkout, the server automatically creates the Whop product, plan and checkout — or the NOWPayments payment — <b>at the robot’s price</b>, for current and future robots alike. Nothing to configure per robot in Whop or NOWPayments.')
   +'</p><p class="small muted" style="margin-top:8px">'
   +L('Il ne reste que deux adresses à coller, une seule fois : le webhook chez Whop et l’IPN chez NOWPayments. Après paiement confirmé, la licence du client est générée et l’e-mail de confirmation envoyé automatiquement.',
      'Only two addresses remain to paste, once: the webhook in Whop and the IPN in NOWPayments. After a confirmed payment, the client licence is generated and the confirmation email sent automatically.')
@@ -8349,13 +8349,14 @@ function startRealCheckout(provider,email,name){
     items:[{id:p.id,name:p.name,mode:i.mode,price:price}],total:price,
     pay:provider==='nowpayments'?'Crypto':L('Carte bancaire','Bank card'),
     status:'pending',date:L('Aujourd’hui','Today'),
-    mine:clientSession.email===email,real:true};
+    mine:clientSession.email===email,real:true,provider:provider,
+    serverId:String(d.id||d.orderId||(d.order&&d.order.id)||'')};
    DB.orders.unshift(order);
    DB.payments.unshift({id:'PAY-'+(504+DB.payments.length),orderId:order.id,
     client:name,mail:email,contact:contact,provider:provider==='nowpayments'?'now':'whop',
     amount:price,status:'pending',
     asset:provider==='nowpayments'?'Crypto':'Carte',
-    date:order.date,real:true,paymentUrl:String(url)});
+    date:order.date,real:true,serverId:order.serverId,paymentUrl:String(url)});
    cart=[];renderCart();closeAll();renderAll();go('checkout');
    if($('checkoutFlow'))$('checkoutFlow').innerHTML=
     '<div style="text-align:center;padding:22px 6px">'
@@ -9454,14 +9455,15 @@ function startQuoteRealCheckout28(provider,email,name,item){
     items:[item],total:item.price,
     pay:provider==='nowpayments'?'Crypto':L('Carte bancaire','Bank card'),
     status:'pending',date:L('Aujourd’hui','Today'),
-    mine:clientSession.email===email,real:true};
+    mine:clientSession.email===email,real:true,provider:provider,
+    serverId:String(d.id||d.orderId||(d.order&&d.order.id)||'')};
    DB.orders.unshift(order);
    DB.payments.unshift({id:'PAY-'+(504+DB.payments.length),orderId:order.id,
     client:name,mail:email,contact:contact,quoteId:item.quoteId,
     provider:provider==='nowpayments'?'now':'whop',
     amount:item.price,status:'pending',
     asset:provider==='nowpayments'?'Crypto':'Carte',
-    date:order.date,real:true,paymentUrl:String(url)});
+    date:order.date,real:true,serverId:order.serverId,paymentUrl:String(url)});
    markQuoteItemsPaid28([item]);
    cart=[];renderCart();closeAll();renderAll();go('checkout');
    if($('checkoutFlow'))$('checkoutFlow').innerHTML=
@@ -11016,7 +11018,8 @@ function startServiceRealCheckout(provider,email,name,link,contact){
     pay:provider==='nowpayments'?'Crypto'
      :L('Carte bancaire','Bank card'),
     status:'pending',date:L('Aujourd’hui','Today'),
-    mine:clientSession.email===email,real:true};
+    mine:clientSession.email===email,real:true,provider:provider,
+    serverId:String(d.id||d.orderId||(d.order&&d.order.id)||'')};
    DB.orders.unshift(order);
    DB.payments.unshift({id:'PAY-'+(504+DB.payments.length),
     orderId:order.id,client:name,mail:email,contact:contact,
@@ -11024,7 +11027,7 @@ function startServiceRealCheckout(provider,email,name,link,contact){
     provider:provider==='nowpayments'?'now':'whop',
     amount:link.price,status:'pending',
     asset:provider==='nowpayments'?'Crypto':'Carte',
-    date:order.date,real:true,paymentUrl:String(url)});
+    date:order.date,real:true,serverId:order.serverId,paymentUrl:String(url)});
    renderAll();go('checkout');
    if($('checkoutFlow'))$('checkoutFlow').innerHTML=
     '<div style="text-align:center;padding:22px 6px">'
@@ -19776,8 +19779,11 @@ function deliveryIso53(raw){
 function normalizeMyOrder53(raw,email){
  if(!raw||typeof raw!=='object')return null;
  var status=String(raw.status||'paid').toLowerCase();
- if(['paid','confirmed','active','completed','succeeded']
-     .indexOf(status)<0)return null;
+ var cls=['paid','confirmed','active','completed','succeeded',
+     'finished'].indexOf(status)>=0?'paid'
+  :status==='refunded'?'refunded'
+  :['failed','declined','refused','expired','cancelled',
+     'canceled','error'].indexOf(status)>=0?'failed':'pending';
  var price=Number(raw.price!=null?raw.price
   :(raw.amount!=null?raw.amount:raw.total))||0;
  if(!(price>0))return null;
@@ -19793,7 +19799,8 @@ function normalizeMyOrder53(raw,email){
   ||raw.name||L('Achat EDGEFX','EDGEFX purchase'));
  var paidAt=raw.paidAt||raw.paid_at||raw.createdAt
   ||raw.created_at||raw.date||null;
- return{sid:String(raw.id||raw.orderId||''),email:email,
+ return{sid:String(raw.id||raw.orderId||''),email:email,cls:cls,
+  rawStatus:status,
   price:Math.round(price*100)/100,title:title,mode:mode,
   isService:isService,serviceId:serviceId,
   robotId:robotId||(serviceId?'service:'+serviceId:''),
@@ -20454,6 +20461,631 @@ updateSalesBadge54();
 if(document.body.classList.contains('pwa-app')
    &&typeof syncPwaApp45==='function'){
  pwaSig45='';syncPwaApp45();
+}
+if(LANG==='en')applyLang();
+</script>
+<style>
+/* ===== v55 : paiement refuse != vente, clients acheteurs,
+   Achats & paiements en premier dans l'espace client ===== */
+.client-paid55{margin-top:3px}
+.client-paid55 b{color:var(--ink)}
+.order-pay55{margin-top:2px}
+</style>
+<script>
+/* ===== v55 : un paiement refuse n'est jamais une vente =====
+   Bug test 1 EUR : le paiement Whop refuse par l'emetteur etait
+   comptabilise paye partout (CA jour/mois/annee, Ventes, badge,
+   espace client « Paye »). Le serveur ne marque desormais paye
+   que sur un paiement reellement accepte (Whop
+   payment.succeeded / invoice.paid / membership.went_valid,
+   NOWPayments finished) ; failed/declined/expired/refunded =
+   failed, et GET /api/auth/me renvoie toutes les commandes du
+   client avec leur status (paid / failed / pending).
+   Cote page, ce bloc garantit la meme logique partout :
+   1) CA du jour/mois/annee, onglet Ventes, ventes du jour et
+      badge ne comptent que les paiements acceptes
+      (paid/confirmed). Une commande locale correspondant a une
+      commande serveur failed (ou pending) repasse
+      « Echeue / refuse » (ou « En attente »), son paiement
+      aussi, sa licence est revoquee : elle sort de toutes les
+      stats, y compris la vente test refusee. Correspondance
+      par id serveur quand il est connu (memorise au checkout),
+      sinon par e-mail + montant + moyen de paiement + produit.
+      Une commande locale payee par une commande serveur
+      acceptee n'est jamais demotee par une autre refusee.
+   2) Espace client : Achats & paiements est le premier onglet,
+      ouvert des l'arrivee (connexion ou navigation), avec des
+      statuts clairs Paye / Echeue-refuse / En attente, le moyen
+      de paiement (Whop / NOWPayments) et un bouton pour
+      reessayer un paiement refuse quand le lien existe encore.
+      Aucun bouton Facture (retire partout).
+   3) Superadmin Clients : les clients des commandes acceptees
+      Whop / NOWPayments sont listes (e-mail, contact, achats
+      payes, total), dedupliques avec les comptes existants
+      (locaux et serveur), y compris un acheteur sans compte
+      cree (ex. la vente de 49,99 EUR). */
+function statusClass55(rawStatus){
+ var s=String(rawStatus||'').toLowerCase();
+ if(['paid','confirmed','active','completed','succeeded',
+     'finished'].indexOf(s)>=0)return 'paid';
+ if(s==='refunded')return 'refunded';
+ if(['failed','declined','refused','expired','cancelled',
+     'canceled','error'].indexOf(s)>=0)return 'failed';
+ return 'pending';
+}
+function serverOrderInfo55(raw){
+ if(!raw||typeof raw!=='object')return null;
+ var amount=Number(raw.price!=null?raw.price
+  :(raw.amount!=null?raw.amount:raw.total))||0;
+ return{sid:String(raw.id||raw.orderId||''),
+  cls:statusClass55(raw.status),amount:amount,
+  email:normEmail(raw.email||raw.mail||''),
+  methodKey:methodKey52(raw.provider||raw.method||raw.pay),
+  provider:raw.provider||raw.method||'',
+  title:String(raw.robot||raw.title||raw.product||raw.name||''),
+  robotId:String(raw.robotId||raw.productId||''),
+  serviceId:String(raw.serviceId||''),
+  contact:String(raw.contact||''),
+  client:String(raw.client||raw.name||''),
+  dp:dateParts52(raw.paidAt||raw.paid_at||raw.createdAt
+   ||raw.created_at||raw.date)};
+}
+function orderProviderKey55(o){
+ var p=(DB.payments||[]).filter(function(x){
+  return x.orderId===o.id;})[0];
+ return methodKey52(o.provider||(p&&p.provider)||o.pay);
+}
+function matchScore55(o,info){
+ if(info.sid&&(o.serverId===info.sid||o.id===info.sid))return 100;
+ if(o.serverId&&info.sid&&o.serverId!==info.sid)return -1;
+ if(!info.email||normEmail(o.mail||o.email||'')!==info.email)
+  return -1;
+ if(cents52(o.total)!==cents52(info.amount))return -1;
+ if(orderProviderKey55(o)!==info.methodKey)return -1;
+ var score=40;
+ var itemMatch=(o.items||[]).some(function(i){
+  return (info.serviceId&&i.serviceId===info.serviceId)
+   ||(info.robotId&&i.id===info.robotId)
+   ||(info.title&&i.name===info.title);});
+ if(itemMatch)score+=30;
+ var oIso=dateParts52(o.paidAt||o.date).iso;
+ if(oIso&&info.dp.iso&&oIso===info.dp.iso)score+=20;
+ else if(oIso&&info.dp.iso)score-=15;
+ if(o.real||o.fromServer)score+=5;
+ return score;
+}
+function assignServerOrders55(infos){
+ /* les acceptees d'abord : une commande locale payee par une
+    commande serveur acceptee ne peut pas etre demotee par une
+    autre commande refusee du meme montant */
+ var ordered=infos.filter(function(i){return i.cls==='paid';})
+  .concat(infos.filter(function(i){return i.cls!=='paid';}));
+ var consumed={};
+ return ordered.map(function(info){
+  var best=null,bestIdx=-1,bestScore=39;
+  DB.orders.forEach(function(o,i){
+   if(consumed[i])return;
+   var s=matchScore55(o,info);
+   if(s>bestScore){bestScore=s;best=o;bestIdx=i;}
+  });
+  if(best)consumed[bestIdx]=1;
+  return{info:info,order:best,score:best?bestScore:0};
+ });
+}
+function applyOrderClass55(order,info,score){
+ var changed=false;
+ var pay=(DB.payments||[]).filter(function(p){
+  return p.orderId===order.id;})[0];
+ if(info.sid&&!order.serverId){order.serverId=info.sid;
+  changed=true;}
+ if(pay&&info.sid&&!pay.serverId)pay.serverId=info.sid;
+ if(info.provider&&!order.provider)order.provider=info.provider;
+ if(info.cls==='paid'){
+  var target=(order.items||[]).some(function(i){
+   return i.mode==='rent';})?'active':'paid';
+  if(order.status==='pending'||order.status==='failed'
+     ||!order.status){order.status=target;changed=true;}
+  if(pay&&pay.status!=='confirmed'&&pay.status!=='refunded'){
+   pay.status='confirmed';changed=true;}
+  DB.licences.filter(function(l){
+   return l.orderId===order.id&&l.failedPayment;})
+   .forEach(function(l){
+    l.status='active';delete l.failedPayment;changed=true;});
+  return changed;
+ }
+ /* failed / pending / refunded : le serveur fait foi pour les
+    commandes reelles. Un statut force a la main par l'admin
+    n'est ecrase que sur correspondance exacte par id serveur. */
+ var exact=score>=100;
+ if(order.manualStatus&&!exact)return changed;
+ if(!(order.real||order.fromServer||order.serverId||exact
+      ||(pay&&(pay.real||pay.paymentUrl))))return changed;
+ if(order.status!==info.cls){order.status=info.cls;changed=true;}
+ if(pay&&pay.status!==info.cls){pay.status=info.cls;changed=true;}
+ if(info.cls==='failed'||info.cls==='refunded'){
+  DB.licences.filter(function(l){
+   return l.orderId===order.id&&l.status!=='revoked';})
+   .forEach(function(l){
+    l.status='revoked';l.failedPayment=true;changed=true;});
+ }
+ return changed;
+}
+
+/* ---------- registre de ventes : jamais de refuse/en attente ---------- */
+var _salesLedger52_55=salesLedger52;
+salesLedger52=function(){
+ var list=_salesLedger52_55();
+ var badIds={};
+ (typeof SERVER_ORDERS52!=='undefined'?SERVER_ORDERS52:[])
+  .forEach(function(raw){
+   var info=serverOrderInfo55(raw);
+   if(info&&info.cls!=='paid'&&info.sid)badIds[info.sid]=1;
+  });
+ if(!Object.keys(badIds).length)return list;
+ return list.filter(function(s){
+  if(badIds[s.id]||badIds[s.orderId]||badIds[s.serverId])
+   return false;
+  var o=s.orderId?orderById(s.orderId):null;
+  if(o&&o.serverId&&badIds[o.serverId])return false;
+  return true;
+ });
+};
+
+/* ---------- superadmin : reconciliation failed/pending ---------- */
+var _applyServerOrders52_55=applyServerOrders52;
+applyServerOrders52=function(data){
+ var r=_applyServerOrders52_55(data);
+ var orders=extractOrders52(data);
+ if(!orders)return r;
+ var infos=orders.map(serverOrderInfo55).filter(Boolean);
+ var changed=false;
+ assignServerOrders55(infos).forEach(function(a){
+  if(a.order&&applyOrderClass55(a.order,a.info,a.score))
+   changed=true;
+ });
+ if(typeof adminAuthed!=='undefined'&&adminAuthed){
+  if(changed)renderAdmin();
+  else renderAdminClients55();
+ }
+ if(changed&&typeof clientSession!=='undefined'
+    &&clientSession.email)renderClient();
+ if(changed&&document.body.classList.contains('pwa-app')
+    &&typeof syncPwaApp45==='function'){
+  pwaSig45='';syncPwaApp45();
+ }
+ if(typeof updateSalesBadge54==='function')
+  updateSalesBadge54();
+ return r;
+};
+
+/* ---------- espace client : paid / failed / pending depuis /me ---------- */
+applyMyOrders53=function(data){
+ var orders=extractMyOrders53(data);
+ if(!orders)return false;
+ var user=(typeof parseServerUser==='function')
+  ?parseServerUser(data):null;
+ var email=(typeof clientSession!=='undefined'
+   &&clientSession.email)
+  ||(user&&user.email)
+  ||(typeof loginState!=='undefined'?loginState.email:'');
+ email=normEmail(email||'');
+ if(!email)return false;
+ var sig=email+'|'+JSON.stringify(orders.map(function(o){
+  return o&&[o.id,o.orderId,o.status,o.provider,o.price,
+   o.amount,o.total,o.robot,o.title,o.paidAt,o.createdAt,
+   o.license&&o.license.key,o.delivery];}));
+ if(sig===myOrdersSig53)return true;
+ myOrdersSig53=sig;myOrdersEmail53=email;
+ var name=(typeof clientSession!=='undefined'
+   &&clientSession.name)||(user&&user.name)||'';
+ var infos=[];
+ orders.forEach(function(raw){
+  var n=normalizeMyOrder53(raw,email);
+  if(!n)return;
+  infos.push({sid:n.sid,cls:n.cls,amount:n.price,email:email,
+   methodKey:n.methodKey,provider:n.provider,title:n.title,
+   robotId:n.robotId,serviceId:n.serviceId,contact:n.contact,
+   client:n.client,dp:n.dp,n:n});
+ });
+ var changed=false;
+ assignServerOrders55(infos).forEach(function(a){
+  var info=a.info,n=info.n,order=a.order,i;
+  var item={id:n.robotId||('srv-'+n.title),name:n.title,
+   mode:n.mode,price:n.price};
+  if(n.serviceId)item.serviceId=n.serviceId;
+  if(info.cls==='paid'){
+   if(n.delivery)item.delivery=n.delivery;
+   if(n.license)item.withLicense=true;
+  }
+  if(!order){
+   order={id:n.sid||('SRV-'+Date.now().toString(36)
+     +Math.random().toString(36).slice(2,7)),
+    serverId:n.sid,client:name||n.client||email,mail:email,
+    contact:n.contact,items:[item],total:n.price,
+    pay:methodLabel52(n.methodKey,n.provider),
+    provider:n.provider,
+    status:info.cls==='paid'
+     ?(n.mode==='rent'?'active':'paid'):info.cls,
+    date:n.dp.iso?fmtDelivery(n.dp.iso)
+     :L('Aujourd’hui','Today'),
+    paidAt:info.cls==='paid'?n.paidAt:null,
+    mine:true,real:true,fromServer:true};
+   DB.orders.unshift(order);
+   changed=true;
+  }else{
+   if(applyOrderClass55(order,info,a.score))changed=true;
+   if(info.cls==='paid'){
+    if(n.paidAt&&!order.paidAt){order.paidAt=n.paidAt;
+     changed=true;}
+    if(n.dp.iso&&/aujourd|today/i.test(String(order.date||''))){
+     order.date=fmtDelivery(n.dp.iso);changed=true;}
+    (order.items||[]).forEach(function(it){
+     if(n.serviceId&&!it.serviceId)it.serviceId=n.serviceId;
+     if(n.delivery&&!it.delivery){it.delivery=n.delivery;
+      changed=true;}
+     if(n.license&&!it.withLicense)it.withLicense=true;
+    });
+   }
+   if(normEmail(order.mail||'')===email&&!order.mine
+      &&typeof clientSession!=='undefined'
+      &&clientSession.email===email)order.mine=true;
+  }
+  /* paiement rattache : confirme seulement si accepte */
+  var payStatus=info.cls==='paid'?'confirmed':info.cls;
+  var pay=(DB.payments||[]).filter(function(p){
+   return p.orderId===order.id;})[0];
+  if(pay){
+   if(pay.status!==payStatus
+      &&!(order.manualStatus&&a.score<100)){
+    pay.status=payStatus;changed=true;
+   }
+   if(info.cls==='paid'){
+    if(n.dp.iso&&pay.date!==n.dp.iso)pay.date=n.dp.iso;
+    if(n.paidAt&&!pay.paidAt)pay.paidAt=n.paidAt;
+   }
+   if(n.sid&&!pay.serverId)pay.serverId=n.sid;
+  }else{
+   DB.payments.unshift({id:'PAY-SRV-'+order.id,
+    orderId:order.id,client:order.client,mail:email,
+    contact:n.contact,serviceId:n.serviceId||undefined,
+    provider:n.methodKey==='nowpayments'?'now':'whop',
+    amount:n.price,status:payStatus,
+    asset:n.methodKey==='nowpayments'?'Crypto':'Carte',
+    date:n.dp.iso||order.date,
+    paidAt:info.cls==='paid'?n.paidAt:null,
+    real:true,fromServer:true,mine:true,serverId:n.sid});
+   changed=true;
+  }
+  /* licence : uniquement apres paiement accepte */
+  if(info.cls==='paid'&&n.license&&n.license.key){
+   var lic=null;
+   var expiryIso=dateParts52(n.license.expiry).iso||null;
+   for(i=0;i<DB.licences.length;i++){
+    var l=DB.licences[i];
+    if(l.key===n.license.key
+       ||(l.orderId===order.id&&l.robot===n.title)
+       ||(normEmail(l.mail||'')===email&&l.robot===n.title
+          &&(l.expiry||null)===expiryIso)){lic=l;break;}
+   }
+   var startIso=dateParts52(n.license.start).iso
+    ||n.dp.iso||isoDay(0);
+   var months=n.license.months;
+   if(!months&&expiryIso){
+    var diff=(Date.parse(expiryIso)-Date.parse(startIso))
+     /(30.44*24*3600*1000);
+    if(diff>=0.5)months=Math.max(1,Math.round(diff));
+   }
+   if(!lic){
+    lic={id:'LIC-SRV-'+order.id,key:n.license.key,
+     robotId:n.robotId,robot:n.title,
+     platform:n.license.platform||n.platform||'MT5',
+     client:order.client,mail:email,
+     type:n.isService?'service':n.mode,
+     duration:expiryIso?(months||1):'lifetime',
+     start:startIso,expiry:expiryIso,
+     status:n.license.status==='revoked'?'revoked':'active',
+     account:n.license.account||'',orderId:order.id,
+     mine:true,fromServer:true};
+    DB.licences.unshift(lic);
+    changed=true;
+   }else{
+    if(lic.key!==n.license.key){lic.key=n.license.key;
+     changed=true;}
+    if(expiryIso&&lic.expiry!==expiryIso){
+     lic.expiry=expiryIso;
+     lic.duration=months||lic.duration||1;changed=true;}
+    if(!lic.orderId)lic.orderId=order.id;
+    if(n.license.account&&!lic.account)
+     lic.account=n.license.account;
+    if(n.license.status==='revoked'
+       &&lic.status!=='revoked'){lic.status='revoked';
+     changed=true;}
+    else if(n.license.status!=='revoked'
+       &&lic.failedPayment){
+     lic.status='active';delete lic.failedPayment;
+     changed=true;}
+    if(normEmail(lic.mail||'')===email
+       &&typeof clientSession!=='undefined'
+       &&clientSession.email===email)lic.mine=true;
+   }
+  }
+ });
+ if(changed&&typeof clientSession!=='undefined'
+    &&clientSession.email===email){
+  syncMine();renderAll();
+ }
+ return true;
+};
+
+/* ---------- espace client : moyen + statut en clair, retry ---------- */
+var _renderClient55=renderClient;
+renderClient=function(){
+ _renderClient55();
+ var box=$('clientOrders');if(!box)return;
+ var os=DB.orders.filter(function(o){return o.mine;});
+ box.querySelectorAll('.rowline').forEach(function(row,i){
+  var o=os[i];if(!o)return;
+  var grow=row.querySelector('.grow');if(!grow)return;
+  if(!row.querySelector('.order-pay55')){
+   var pay=(DB.payments||[]).filter(function(p){
+    return p.orderId===o.id;})[0];
+   var key=orderProviderKey55(o);
+   var label=methodLabel52(key,o.provider
+    ||(pay&&pay.provider));
+   var already=row.textContent.indexOf('Whop')>=0
+    ||row.textContent.indexOf('NOWPayments')>=0;
+   var note=o.status==='failed'
+     ?L('paiement non accepté : cette commande n’est pas payée et ne débloque aucun accès.',
+        'payment not accepted: this order is not paid and unlocks no access.')
+    :o.status==='pending'
+     ?L('en attente de confirmation : seul un paiement accepté débloque ton accès.',
+        'awaiting confirmation: only an accepted payment unlocks your access.')
+    :(o.status==='paid'||o.status==='active')
+     ?L('paiement accepté.','payment accepted.'):'';
+   if(note||!already)
+    grow.insertAdjacentHTML('beforeend',
+     '<div class="small muted order-pay55">'
+     +(already?'':esc(label)+(note?' · ':''))
+     +esc(note)+'</div>');
+  }
+  if(o.status==='failed'
+     &&!row.querySelector('.order-retry55')){
+   var pay2=(DB.payments||[]).filter(function(p){
+    return p.orderId===o.id&&p.paymentUrl;})[0];
+   if(pay2)
+    row.insertAdjacentHTML('beforeend',
+     '<a class="btn solid sm order-retry55" href="'
+     +esc(pay2.paymentUrl)+'">'
+     +L('Réessayer le paiement','Retry payment')+'</a>');
+  }
+ });
+};
+
+/* ---------- Achats & paiements des l'arrivee ---------- */
+pendingClientTab='c-orders';
+function activateClientOrders55(){
+ var btn=document.querySelector(
+  '#view-client [data-tab="c-orders"]');
+ if(btn&&!btn.classList.contains('on'))tab(btn);
+}
+var _go55=go;
+go=function(v){
+ _go55(v);
+ if(v==='client'&&typeof clientSession!=='undefined'
+    &&clientSession.email)activateClientOrders55();
+};
+var _openClientLogin55=openClientLogin;
+openClientLogin=function(email,tabName,autoCode){
+ var r=_openClientLogin55(email,tabName,autoCode);
+ /* deja connecte + destination explicite (devis, licences...) :
+    elle prime sur l'onglet par defaut */
+ if(tabName&&typeof clientSession!=='undefined'
+    &&clientSession.email){
+  var btn=document.querySelector(
+   '#view-client [data-tab="'+tabName+'"]');
+  if(btn)tab(btn);
+ }
+ return r;
+};
+
+/* ---------- statut force a la main par l'admin ---------- */
+var _setPaymentStatus55=setPaymentStatus;
+setPaymentStatus=function(id,v){
+ _setPaymentStatus55(id,v);
+ var p=paymentById(id);
+ var o=p?orderById(p.orderId):null;
+ if(o)o.manualStatus=true;
+};
+var _setOrderStatus55=setOrderStatus;
+setOrderStatus=function(id,v){
+ _setOrderStatus55(id,v);
+ var o=orderById(id);
+ if(o)o.manualStatus=true;
+};
+
+/* ---------- superadmin Clients : acheteurs inclus ---------- */
+function paidClients55(){
+ var byKey={};
+ salesLedger52().forEach(function(s){
+  var key=s.email||(s.contact?'contact:'+s.contact:'');
+  if(!key)return;
+  var c=byKey[key]||(byKey[key]={email:s.email||'',name:'',
+   contact:'',count:0,total:0,lastLabel:'',lastIso:'',
+   methods:{}});
+  c.count++;c.total+=Number(s.amount)||0;
+  if(s.client&&!c.name)c.name=s.client;
+  if(s.contact&&!c.contact)c.contact=s.contact;
+  if(s.methodKey)c.methods[s.methodKey]=1;
+  if(s.iso&&(!c.lastIso||s.iso>=c.lastIso)){
+   c.lastIso=s.iso;c.lastLabel=s.label||c.lastLabel;
+  }else if(!c.lastLabel)c.lastLabel=s.label||'';
+ });
+ return byKey;
+}
+function paidLine55(p){
+ if(!p||!p.count)return '';
+ var methods=Object.keys(p.methods).map(function(k){
+  return methodLabel52(k);}).join(' · ');
+ return '<div class="small muted client-paid55"><b>'
+  +p.count+' '+L(p.count>1?'achats payés':'achat payé',
+                 p.count>1?'paid purchases':'paid purchase')
+  +' · '+money(p.total)+'</b>'
+  +(p.lastLabel?' · '+L('dernier : ','latest: ')
+     +esc(p.lastLabel):'')
+  +(p.lastIso?' · '+esc(fmtLicDate(p.lastIso)):'')
+  +(methods?' · '+esc(methods):'')+'</div>';
+}
+function renderAdminClients55(){
+ var box=$('adminClients');if(!box)return;
+ var paid=paidClients55();
+ var seen={},rows=[];
+ DB.clients.forEach(function(c,i){
+  var email=normEmail(c.mail);
+  if(email)seen[email]=1;
+  var a=accountFor(email);
+  rows.push({kind:'local',index:i,name:c.name,email:email,
+   contact:c.contact||(a&&a.contact)||'',
+   plan:LANG==='en'&&c.planEn?c.planEn:c.plan,
+   active:c.active!==false,paid:paid[email],
+   source:(a&&a.source)||c.source||'email',
+   date:(a&&a.createdAt)||c.createdAt||''});
+ });
+ if(typeof adminServer!=='undefined'&&adminServer.status
+    &&Array.isArray(adminServer.status.accounts)){
+  adminServer.status.accounts.forEach(function(a){
+   a=a||{};
+   var email=normEmail(a.email||a.mail||'');
+   if(!email)return;
+   var contact=String(a.contact||a.telegram||a.whatsapp||'')
+    .trim();
+   var name=String(a.prenom||a.firstName||a.name||a.nom||'')
+    .trim();
+   if(seen[email]){
+    rows.forEach(function(r){
+     if(r.email===email){
+      if(!r.contact&&contact)r.contact=contact;
+      if(!r.name&&name)r.name=name;
+     }
+    });
+    return;
+   }
+   seen[email]=1;
+   rows.push({kind:'server',name:name,email:email,
+    contact:contact,plan:L('Compte client','Client account'),
+    active:true,paid:paid[email],
+    source:a.source||a.origine||'email',
+    date:a.createdAt||a.created_at||a.date||a.created||''});
+  });
+ }
+ Object.keys(paid).forEach(function(key){
+  if(seen[key])return;
+  var p=paid[key];
+  rows.push({kind:'buyer',name:p.name,email:p.email,
+   contact:p.contact,plan:L('Acheteur','Buyer'),active:true,
+   paid:p,source:'purchase',date:p.lastIso});
+ });
+ rows.sort(function(a,b){
+  var ta=a.paid?a.paid.total:0,tb=b.paid?b.paid.total:0;
+  if(tb!==ta)return tb-ta;
+  return String(a.name||a.email).localeCompare(
+   String(b.name||b.email));
+ });
+ box.innerHTML=rows.length?rows.map(function(r){
+  var known=['signup','purchase','quote','login','admin',
+   'demo','email'];
+  var srcLabel=known.indexOf(r.source)>-1
+   ?sourceLabel(r.source):r.source;
+  return '<div class="rowline"><div class="grow" '
+   +'style="min-width:min(240px,100%)"><b>'
+   +esc(r.name||r.email||r.contact||'—')+'</b>'
+   +'<div class="small muted">'
+   +esc(r.email||r.contact||'')
+   +(r.plan?' · '+esc(r.plan):'')+'</div>'
+   +(r.contact&&r.contact!==r.email
+     ?'<div class="small muted">Telegram/WhatsApp : '
+      +esc(r.contact)+'</div>':'')
+   +paidLine55(r.paid)
+   +'<div class="small muted">'+L('Source : ','Source: ')
+   +esc(srcLabel)
+   +(r.date?' · '+(r.kind==='buyer'
+      ?L('Dernier achat le ','Latest purchase ')
+      :L('Compte créé le ','Account created '))
+      +esc(fmtLicDate(String(r.date).slice(0,10)))
+     :r.kind==='local'?L(' · Compte de démonstration',
+        ' · Demo account'):'')
+   +'</div></div>'
+   +(r.kind==='buyer'
+     ?'<span class="tag">'+L('Commande payée','Paid order')
+      +'</span>'
+     :r.kind==='server'
+      ?'<span class="tag">'+L('Compte serveur','Server account')
+       +'</span>'
+      :'<span class="tag">'+esc(srcLabel)+'</span>')
+   +statusPill({active:['Actif','Active'],
+     paused:['Inactif','Inactive']},
+     r.active?'active':'paused')
+   +(r.kind==='local'
+     ?'<button class="btn ghost sm" type="button" '
+      +'onclick="toggleClient('+r.index+')">'
+      +(r.active?L('Désactiver','Deactivate')
+                :L('Activer','Activate'))+'</button>'
+      +'<button class="x" type="button" '
+      +'onclick="deleteClient('+r.index+')" aria-label="'
+      +L('Supprimer le client','Delete client')+'">✕</button>'
+     :'')
+   +'</div>';
+ }).join('')
+  :emptyBox('Aucun client pour le moment. Les comptes créés et les acheteurs Whop / NOWPayments apparaîtront ici.',
+            'No clients yet. Created accounts and Whop / NOWPayments buyers will appear here.');
+ var kpis=$('adminKpis');
+ if(kpis)kpis.querySelectorAll('.kpi').forEach(function(k){
+  var lbl=k.querySelector('span');
+  if(lbl&&/^(Clients)$/.test(lbl.textContent.trim())){
+   var b=k.querySelector('b');
+   if(b)b.textContent=rows.length;
+  }
+ });
+}
+renderAdminClients16=function(){renderAdminClients55();};
+if(typeof fetchAdminStatus==='function'){
+ var _fetchAdminStatus55=fetchAdminStatus;
+ fetchAdminStatus=function(){
+  var r=_fetchAdminStatus55();
+  if(r&&typeof r.then==='function')
+   return r.then(function(v){
+    if(typeof adminAuthed!=='undefined'&&adminAuthed)
+     renderAdminClients55();
+    return v;
+   });
+  return r;
+ };
+}
+var _knownComposeClients55=knownComposeClients;
+knownComposeClients=function(){
+ var out=_knownComposeClients55();
+ var seen={};
+ out.forEach(function(c){seen[c.email]=1;});
+ var paid=paidClients55();
+ Object.keys(paid).forEach(function(key){
+  var p=paid[key];
+  if(p.email&&validEmail(p.email)&&!seen[p.email]){
+   seen[p.email]=1;
+   out.push({name:p.name,email:p.email,server:true});
+  }
+ });
+ return out;
+};
+
+/* init v55 */
+if(typeof adminAuthed!=='undefined'&&adminAuthed){
+ renderAdminClients55();
+ if(typeof fetchServerOrders52==='function')
+  fetchServerOrders52(true);
+}
+if(typeof clientSession!=='undefined'&&clientSession.email){
+ if(curView==='client')activateClientOrders55();
+ renderClient();
+ if(typeof fetchMyOrders53==='function')fetchMyOrders53(true);
 }
 if(LANG==='en')applyLang();
 </script>
