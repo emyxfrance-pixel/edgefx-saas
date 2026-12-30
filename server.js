@@ -121,13 +121,13 @@ async function whopCheckout(order){
   const variant = order.plan==='monthly'
     ? {billing_type:'renewal', billing_period:30, initial_price:0, renewal_price:order.price, currency:'eur', product}
     : {billing_type:'one_time', initial_price:order.price, currency:'eur', product};
-  const r=await fetch('https://api.whop.com/api/v1/checkout_configurations',{method:'POST',headers:H,body:JSON.stringify({account_id:company_id, variant, metadata:{order_id:order.id,robot:order.robot,plan:order.plan,email:order.email}, redirect_url:SITE_URL+'/api/auth/claim?order='+order.id+'&token='+crypto.createHmac('sha256',SESSION_SECRET).update(order.id).digest('hex')})});
+  const r=await fetch('https://api.whop.com/api/v1/checkout_configurations',{method:'POST',headers:H,body:JSON.stringify({account_id:company_id, variant, metadata:{order_id:order.id,robot:order.robot,plan:order.plan,email:order.email}, redirect_url:SITE_URL+'/api/auth/claim?order='+order.id+'&token='+crypto.createHmac('sha256',SECRET).update(order.id).digest('hex')})});
   const d=await r.json().catch(()=>({}));
   if(!r.ok) throw new Error('Whop checkout: '+JSON.stringify(d).slice(0,300));
   return d.purchase_url && d.purchase_url.startsWith('http') ? d.purchase_url : 'https://whop.com'+(d.purchase_url||'');
 }
 async function nowCheckout(order){
-  const r=await fetch('https://api.nowpayments.io/v1/invoice',{method:'POST',headers:{'x-api-key':NOWPAYMENTS_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({price_amount:order.price,price_currency:'eur',order_id:order.id,order_description:`${order.robot} - ${order.plan==='monthly'?'1 mois':'à vie'}`,ipn_callback_url:SITE_URL+'/ipn/nowpayments',success_url:SITE_URL+'/api/auth/claim?order='+order.id+'&token='+crypto.createHmac('sha256',SESSION_SECRET).update(order.id).digest('hex'),cancel_url:SITE_URL+'/#/marketplace'})});
+  const r=await fetch('https://api.nowpayments.io/v1/invoice',{method:'POST',headers:{'x-api-key':NOWPAYMENTS_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({price_amount:order.price,price_currency:'eur',order_id:order.id,order_description:`${order.robot} - ${order.plan==='monthly'?'1 mois':'à vie'}`,ipn_callback_url:SITE_URL+'/ipn/nowpayments',success_url:SITE_URL+'/api/auth/claim?order='+order.id+'&token='+crypto.createHmac('sha256',SECRET).update(order.id).digest('hex'),cancel_url:SITE_URL+'/#/marketplace'})});
   const d=await r.json().catch(()=>({})); if(!r.ok) throw new Error('NOWPayments: '+(d.message||r.status));
   return d.invoice_url;
 }
@@ -367,7 +367,7 @@ const server = http.createServer(async (req, res) => {
   }
   if (p === '/api/auth/claim') {
     const u=new URL(req.url,'http://x'); const o=orders.get(u.searchParams.get('order'));
-    if (o && u.searchParams.get('token')===crypto.createHmac('sha256',SESSION_SECRET).update(o.id).digest('hex') && o.status!=='failed') {
+    if (o && u.searchParams.get('token')===crypto.createHmac('sha256',SECRET).update(o.id).digest('hex') && o.status!=='failed') {
       if(!accounts.has(o.email)) accounts.set(o.email,{prenom:o.name||'',createdAt:Date.now(),source:'achat'});
       const t=crypto.randomBytes(24).toString('hex'); sessions.set(t,{email:o.email,exp:Date.now()+30*24*3600*1000});
       res.writeHead(302,{Location:'/#/espace-client','Set-Cookie':`edgefx_session=${t}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${30*24*3600}`});
