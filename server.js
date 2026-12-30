@@ -66,6 +66,11 @@ async function ghPut(file, data){
   const st=await ghGet('state.json'); if(st) siteState=st;
   const q=await ghGet('quotes.json'); if(Array.isArray(q)) quotes=q;
   const rv=await ghGet('reviews.json'); if(Array.isArray(rv)) reviews=rv;
+  const ps=await ghGet('push.json'); if(Array.isArray(ps)) pushSubs=ps;
+  const os=await ghGet('orders.json'); if(Array.isArray(os)) os.forEach(o=>{ if(o&&o.id) orders.set(o.id,o); });
+  const rid='ord_0e0ebbfbc5301cd4'; let ro=orders.get(rid);
+  if(!ro){ ro={id:rid,robot:'Expert advisor MT5 Edgefx',plan:'lifetime',price:49.99,email:'lwtstrd@gmail.com',provider:'whop',kind:'service',withLicense:false,licenseMonths:0,delivery:'2027-01-02',status:'pending',createdAt:'2026-12-30T21:23:00.000Z'}; orders.set(rid,ro); }
+  if(ro.status!=='paid') makeLicense(ro);
 })();
 
 const readRaw = (req) => new Promise((ok)=>{let d='';req.on('data',c=>d+=c);req.on('end',()=>ok(d));});
