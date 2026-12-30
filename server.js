@@ -89,12 +89,12 @@ function emailHtml(title, body, code) {
   </table></td></tr></table></body></html>`;
 }
 
-async function sendBrevo(to, subject, html) {
+async function sendBrevo(to, subject, html, attachments) {
   if (!BREVO_API_KEY) return {ok:false, error:'BREVO_API_KEY manquante côté serveur'};
   const r = await fetch('https://api.brevo.com/v3/smtp/email', {
     method:'POST',
     headers:{'api-key':BREVO_API_KEY,'Content-Type':'application/json','Accept':'application/json'},
-    body: JSON.stringify({sender:{name:SENDER_NAME,email:SENDER_EMAIL}, replyTo:{email:REPLY_TO}, to:[{email:to}], subject, htmlContent:html})
+    body: JSON.stringify({sender:{name:SENDER_NAME,email:SENDER_EMAIL}, replyTo:{email:REPLY_TO}, to:[{email:to}], subject, htmlContent:html, ...(attachments&&attachments.length?{attachment:attachments}:{})})
   });
   const data = await r.json().catch(()=>({}));
   emailLog.unshift({at:new Date().toISOString(), to, subject, status:r.ok?'envoyé':'échec', detail:data.messageId||data.message||''});
@@ -121,7 +121,9 @@ const server = http.createServer(async (req, res) => {
     if (!adminSessions.has(cookies(req).edgefx_admin)) return json(res, 401, {error:'admin requis'});
     const b = await readBody(req);
     if (!validEmail(b.to)) return json(res, 400, {error:'email invalide'});
-    const r = await sendBrevo(b.to, b.subject || 'Email de test EDGEFX', emailHtml(b.title || 'Email de test', b.body || 'Si tu lis ceci, Brevo envoie bien depuis ton domaine.', null));
+    const atts = Array.isArray(b.attachments) ? b.attachments.filter(a=>a&&a.name&&a.content).slice(0,5).map(a=>({name:String(a.name).slice(0,120), content:String(a.content)})) : [];
+    if (atts.some(a=>a.content.length > 14000000)) return json(res, 413, {error:'fichier trop volumineux (10 Mo max par fichier)'});
+    const r = await sendBrevo(b.to, b.subject || 'Email de test EDGEFX', emailHtml(b.title || 'Email de test', b.body || 'Si tu lis ceci, Brevo envoie bien depuis ton domaine.', null), atts);
     return json(res, r.ok?200:502, r);
   }
   if (req.method === 'POST' && p === '/api/auth/request-code') {
