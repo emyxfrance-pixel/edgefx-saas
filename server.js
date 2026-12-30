@@ -229,6 +229,7 @@ try{ pushSubs=JSON.parse(fs.readFileSync(path.join(__dirname,'push.json'),'utf8'
 ghGet('push.json').then(v=>{ if(Array.isArray(v)&&v.length) pushSubs=v; }).catch(()=>{});
 function savePushSubs(){ fs.writeFile(path.join(__dirname,'push.json'),JSON.stringify(pushSubs),()=>{}); ghPut('push.json',pushSubs); }
 async function sendPushAll(title,body,url){
+  if(siteState&&siteState.pushQuietUntil&&Date.now()<siteState.pushQuietUntil) return;
   if(!webpush||!VAPID_PUB||!pushSubs.length) return;
   const payload=JSON.stringify({title,body,url:url||'/#/superadmin'});
   const keep=[];
@@ -300,7 +301,7 @@ const server = http.createServer(async (req, res) => {
   if (p === '/api/health') return json(res, 200, {ok:true, brevo:!!BREVO_API_KEY, sender:SENDER_EMAIL, whop:!!WHOP_API_KEY, nowpayments:!!NOWPAYMENTS_API_KEY, webhookWhop:SITE_URL+'/webhooks/whop', ipnNowpayments:SITE_URL+'/ipn/nowpayments', github:!!GH_TOKEN});
   if (p === '/api/admin/status') {
     if (!isAdminToken(cookies(req).edgefx_admin)) return json(res, 401, {error:'admin requis'});
-    return json(res, 200, {brevo:!!BREVO_API_KEY, sender:SENDER_EMAIL, accounts:[...accounts.entries()].map(([email,a])=>({email,...a})), emailLog:emailLog.slice(0,50), payments:{whop:!!WHOP_API_KEY,nowpayments:!!NOWPAYMENTS_API_KEY,webhookWhop:SITE_URL+'/webhooks/whop',ipnNowpayments:SITE_URL+'/ipn/nowpayments'}, orders:[...orders.values()].slice(-50)});
+    return json(res, 200, {brevo:!!BREVO_API_KEY, sender:SENDER_EMAIL, accounts:[...accounts.entries()].map(([email,a])=>({email,...a})), emailLog:emailLog.slice(0,50), payments:{whop:!!WHOP_API_KEY,nowpayments:!!NOWPAYMENTS_API_KEY,webhookWhop:SITE_URL+'/webhooks/whop',ipnNowpayments:SITE_URL+'/ipn/nowpayments'}, orders:[...orders.values()].slice(-50), dayEndAck:siteState?siteState.dayEndAck:null, dayEndChecklist:siteState?siteState.dayEndChecklist:null, pushQuietUntil:siteState?siteState.pushQuietUntil:null});
   }
   if (req.method === 'POST' && p === '/api/admin/login') {
     const b = await readBody(req);
@@ -399,7 +400,7 @@ const server = http.createServer(async (req, res) => {
 
   if (p === '/api/state' && req.method === 'GET') {
     if (isAdminToken(cookies(req).edgefx_admin)) return json(res, 200, {state: siteState});
-    const pub = siteState ? {...siteState} : null; if (pub) { delete pub.planning; delete pub.manualPayments; delete pub.dayEndAck; }
+    const pub = siteState ? {...siteState} : null; if (pub) { delete pub.planning; delete pub.manualPayments; delete pub.dayEndAck; delete pub.dayEndChecklist; delete pub.pushQuietUntil; }
     return json(res, 200, {state: pub});
   }
   if (p === '/api/state' && req.method === 'PUT') {
@@ -409,6 +410,9 @@ const server = http.createServer(async (req, res) => {
     let incoming; try { incoming = JSON.parse(raw); } catch(e) { return json(res, 400, {error:'JSON invalide'}); }
     if (incoming && !Array.isArray(incoming.planning) && siteState && Array.isArray(siteState.planning)) incoming.planning = siteState.planning;
     if (incoming && !Array.isArray(incoming.manualPayments) && siteState && Array.isArray(siteState.manualPayments)) incoming.manualPayments = siteState.manualPayments;
+    for (const key of ['dayEndAck','dayEndChecklist','pushQuietUntil']) {
+      if (incoming && siteState && siteState[key] && !incoming[key]) incoming[key]=siteState[key];
+    }
     for (const key of ['planning','manualPayments']) {
       if (incoming && siteState && Array.isArray(siteState[key])) {
         const inc=Array.isArray(incoming[key])?incoming[key]:[];
@@ -469,6 +473,11 @@ const server = http.createServer(async (req, res) => {
     const b=await readBody(req);
     siteState=siteState||{};
     siteState.dayEndAck=parisNow().toISOString().slice(0,10);
+    if(b&&b.checklist) siteState.dayEndChecklist=b.checklist;
+    { const d=parisNow(); do{ d.setDate(d.getDate()+1); }while(d.getDay()===0); d.setHours(10,0,0,0);
+      // convert Paris wall time to UTC approx via offset
+      const off=new Date(d.toLocaleString('en-US',{timeZone:'Europe/Paris'})).getTime()-d.getTime();
+      siteState.pushQuietUntil=d.getTime()-off; }
     if(b&&b.tomorrow){
       siteState.planning=Array.isArray(siteState.planning)?siteState.planning:[];
       const d=new Date(parisNow()); d.setDate(d.getDate()+(d.getDay()===6?2:1));

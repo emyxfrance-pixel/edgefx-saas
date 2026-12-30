@@ -18028,5 +18028,850 @@ if(document.body.classList.contains('pwa-app')
  syncPwaApp45();
 }
 </script>
+<style>
+/* ===== v51 : session retrouvee sans mot de passe, fin de journee
+   persistante, onglet Ventes PWA stable et organise ===== */
+/* pendant la verification de session : jamais l'ecran mot de passe */
+body.session-check51 #adminGate form{display:none!important}
+/* barre basse PWA vraiment fixe : aucun transform qui jitter au scroll */
+html body.pwa-app #pwaAdminBar{transform:none;will-change:auto}
+/* ecran Ventes : rien ne bouge, ni au scroll ni au re-rendu */
+#pwaApp.noanim51{animation:none!important}
+.ventes51 *{animation:none!important;transition:none!important}
+.ventes51 .pwa-ca50{margin-top:14px}
+.v51-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:10px;margin-top:14px}
+.v51-sum{border:1px solid var(--line2);border-radius:22px;padding:15px 14px;
+ min-height:104px;background:linear-gradient(160deg,var(--glass3),var(--glass) 60%);
+ box-shadow:inset 0 1px 0 var(--line2),var(--shadow-sm);min-width:0}
+.v51-sum.inv{background:linear-gradient(155deg,var(--inv) 55%,var(--faint) 150%);
+ color:var(--inv-ink)}
+.v51-sum .lbl{display:block;font-size:11px;font-weight:900;letter-spacing:.07em;
+ text-transform:uppercase;color:var(--muted);line-height:1.35}
+.v51-sum.inv .lbl{color:inherit;opacity:.72}
+.v51-sum .amt{display:block;font-size:20px;font-weight:900;letter-spacing:-.02em;
+ margin-top:6px;font-variant-numeric:tabular-nums;overflow-wrap:break-word}
+.v51-sum .sub{display:block;font-size:12px;font-weight:700;color:var(--muted);
+ margin-top:4px;line-height:1.4}
+.v51-sum.inv .sub{color:inherit;opacity:.78}
+.v51-group-head{display:flex;align-items:center;gap:10px;padding:0 2px;
+ margin-bottom:12px}
+.v51-group-head h2{font-size:20px;font-weight:900;letter-spacing:-.02em}
+.v51-group-head .cnt{flex:none;min-width:28px;height:28px;padding:0 9px;
+ border-radius:999px;background:var(--inv);color:var(--inv-ink);
+ font-size:13px;font-weight:900;display:grid;place-items:center}
+.v51-group-head .tot{flex:none;margin-left:auto;font-size:16px;font-weight:900;
+ font-variant-numeric:tabular-nums}
+.v51-sale{display:flex;align-items:center;gap:13px;width:100%;text-align:left;
+ padding:16px 18px;min-height:82px;color:var(--ink)}
+.v51-sale+.v51-sale{border-top:1px solid var(--line)}
+.v51-sale .ic{flex:none;width:44px;height:44px;border-radius:15px;display:grid;
+ place-items:center;border:1px solid var(--line2);background:var(--glass2);
+ color:var(--ink)}
+.v51-sale .ic svg{width:21px;height:21px}
+.v51-sale .grow{flex:1;min-width:0}
+.v51-sale .grow b{display:block;font-size:15px;font-weight:800;line-height:1.35;
+ overflow-wrap:break-word}
+.v51-sale .grow>span{display:block;font-size:13px;font-weight:600;
+ color:var(--muted);line-height:1.45;margin-top:2px;overflow-wrap:break-word}
+.v51-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.v51-chip{border:1px solid var(--line2);border-radius:999px;padding:3px 9px;
+ font-size:11.5px;font-weight:800;color:var(--muted);white-space:nowrap}
+.v51-sale .amt{flex:none;font-size:16px;font-weight:900;
+ font-variant-numeric:tabular-nums}
+.v51-more{padding:13px 18px;border-top:1px solid var(--line);font-size:13px;
+ font-weight:700;color:var(--muted);line-height:1.5}
+/* fin de journee terminee : checklist conservee + push coupees */
+.quiet51{border:1px solid var(--line2);border-radius:24px;padding:20px;
+ margin-top:14px;background:linear-gradient(155deg,var(--inv) 55%,var(--faint) 150%);
+ color:var(--inv-ink);box-shadow:0 20px 44px var(--glow)}
+.quiet51 b{display:block;font-size:19px;font-weight:900;line-height:1.3}
+.quiet51 span{display:block;font-size:14px;font-weight:700;opacity:.85;
+ line-height:1.55;margin-top:6px}
+.dayend-done-check{display:flex;align-items:flex-start;gap:14px;width:100%;
+ text-align:left;padding:17px 18px;min-height:64px;color:var(--ink)}
+.dayend-done-check+.dayend-done-check{border-top:1px solid var(--line)}
+.dayend-done-check .grow{flex:1;min-width:0}
+.dayend-done-check b{display:block;font-size:15.5px;font-weight:900;line-height:1.35}
+.dayend-done-check span{display:block;font-size:13px;font-weight:600;
+ color:var(--muted);line-height:1.45;margin-top:2px}
+@media(max-width:380px){
+ .v51-summary{gap:8px}
+ .v51-sum{padding:13px 11px;min-height:98px}
+ .v51-sum .amt{font-size:17px}
+ .v51-sale{padding:15px 14px}
+}
+</style>
+<script>
+/* ===== v51 : trois corrections demandees par Killian =====
+   1) SESSION : a chaque ouverture du superadmin / de la PWA, on
+      verifie GET /api/admin/status (credentials:'include') AVANT
+      tout affichage du mot de passe, sans dependre du test
+      /api/health (un demarrage lent du serveur faisait echouer le
+      test, la page montrait le mot de passe et la connexion locale
+      ne creait aucun cookie : redemande a chaque fermeture).
+      200 = entree directe, l'ecran mot de passe n'apparait jamais.
+      Il n'apparait que si le serveur repond 401 (nouvel appareil ou
+      deconnexion reelle). Coupure reseau / serveur qui demarre :
+      ecran « verification » + nouvel essai automatique, jamais le
+      mot de passe. L'ancien verrou local « deconnecte sur cet
+      appareil » qui bloquait definitivement la verification est
+      efface : seul le serveur decide. La connexion envoie toujours
+      le mot de passe au serveur (POST /api/admin/login) des qu'un
+      backend repond ; repli local uniquement si la route n'existe
+      pas (apercu sans serveur, 404).
+   2) FIN DE JOURNEE persistante : « J'ai fini, je deconnecte »
+      envoie POST /api/day-end {tomorrow, checklist:{ca,relances,
+      admin}} et attend la confirmation serveur avant d'afficher
+      termine (avant : etat en memoire seulement, perdu a la
+      fermeture, et envoi local si le test backend avait echoue).
+      A la reouverture, dayEndAck / dayEndChecklist /
+      pushQuietUntil sont relus depuis GET /api/admin/status :
+      si dayEndAck = aujourd'hui, ecran « Journee terminee » avec
+      la checklist cochee conservee, notifications coupees
+      jusqu'au prochain jour travaille a 10h (dimanche exclu)
+      affiche, bouton « Rouvrir la journee ». La session admin
+      reste connectee : fermer l'app ne redemande rien.
+   3) ONGLET VENTES PWA reorganise et stable : panneau CA mois /
+      annee en haut, resume Aujourd'hui / Cette semaine / Total,
+      ventes groupees Aujourd'hui / Cette semaine / Avant en
+      cartes detaillees (client, produit, moyen, date, montant),
+      detail du total, gestion. Aucune animation d'entree, aucune
+      transition, hauteurs fixes, barre basse sans transform :
+      rien ne bouge au scroll. */
+var dayEnd51={ack:'',checklist:null,pushQuietUntil:'',tomorrow:'',
+ loaded:false,lastFetch:0,reopenBusy:false,error:''};
+
+function api51(path,method,body,timeoutMs){
+ if(!/^https?:$/.test(location.protocol)||typeof fetch!=='function')
+  return Promise.resolve({status:0,ok:false,data:null,network:true});
+ var ctrl=null,timer=null;
+ var opts={method:method||'GET',credentials:'include',
+  cache:'no-store',headers:{'Accept':'application/json'}};
+ if(body!==undefined){
+  opts.headers['Content-Type']='application/json';
+  opts.body=JSON.stringify(body);
+ }
+ if(typeof AbortController!=='undefined'){
+  ctrl=new AbortController();opts.signal=ctrl.signal;
+  timer=setTimeout(function(){try{ctrl.abort();}catch(e){}},
+   timeoutMs||9000);
+ }
+ return fetch(path,opts).then(function(res){
+  if(timer)clearTimeout(timer);
+  return res.text().then(function(text){
+   var data=null;
+   if(text){try{data=JSON.parse(text);}catch(e){data=null;}}
+   return{status:res.status,ok:res.ok,data:data,network:false};
+  });
+ }).catch(function(){
+  if(timer)clearTimeout(timer);
+  return{status:0,ok:false,data:null,network:true};
+ });
+}
+
+/* ---------- fin de journee : etat serveur ---------- */
+function nextQuiet51(from){
+ var d=new Date(from||new Date());
+ d.setDate(d.getDate()+1);
+ while(d.getDay()===0)d.setDate(d.getDate()+1); /* dimanche exclu */
+ d.setHours(10,0,0,0);
+ return d;
+}
+function quietDate51(){
+ var t=dayEnd51.pushQuietUntil
+  ?Date.parse(dayEnd51.pushQuietUntil):NaN;
+ if(t&&!isNaN(t))return new Date(t);
+ return nextQuiet51();
+}
+function quietLabel51(){
+ var d=quietDate51();
+ var label=d.toLocaleDateString(LANG==='en'?'en-GB':'fr-FR',
+  {weekday:'long',day:'numeric',month:'long'});
+ label=label.charAt(0).toUpperCase()+label.slice(1);
+ var h=d.getHours();
+ return label+(LANG==='en'
+  ?' at '+(h===10?'10am':h+':00')
+  :' à '+h+'h');
+}
+function dayEndFields51(data){
+ if(!data||typeof data!=='object')return null;
+ var roots=[data,data.status,data.data,data.dayEnd,data.state];
+ for(var i=0;i<roots.length;i++){
+  var r=roots[i];
+  if(r&&typeof r==='object'
+     &&(r.dayEndAck!==undefined||r.dayEndChecklist!==undefined
+        ||r.pushQuietUntil!==undefined))
+   return r;
+ }
+ return null;
+}
+function normalizeChecklist51(raw){
+ if(!raw)return null;
+ if(Array.isArray(raw))
+  return{ca:raw.indexOf('ca')>=0,
+   relances:raw.indexOf('relances')>=0,
+   admin:raw.indexOf('admin')>=0};
+ if(typeof raw==='object')
+  return{ca:!!raw.ca,relances:!!raw.relances,admin:!!raw.admin};
+ return null;
+}
+function applyDayEnd51(data){
+ var f=dayEndFields51(data);
+ if(!f)return false;
+ var today=planTodayIso();
+ var ack=f.dayEndAck;
+ if(ack&&typeof ack==='object')ack=ack.date||ack.day||ack.ack||'';
+ if(ack===true)ack=today;
+ ack=ack?String(ack).slice(0,10):'';
+ var checklist=normalizeChecklist51(f.dayEndChecklist);
+ if(f.pushQuietUntil!==undefined)
+  dayEnd51.pushQuietUntil=f.pushQuietUntil
+   ?String(f.pushQuietUntil):'';
+ if(f.dayEndChecklist&&typeof f.dayEndChecklist==='object'
+    &&!Array.isArray(f.dayEndChecklist)
+    &&f.dayEndChecklist.tomorrow)
+  dayEnd51.tomorrow=String(f.dayEndChecklist.tomorrow);
+ if(f.dayEndTomorrow)dayEnd51.tomorrow=String(f.dayEndTomorrow);
+ dayEnd51.ack=ack;
+ dayEnd51.checklist=checklist;
+ dayEnd51.loaded=true;
+ if(ack===today){
+  dayEnd49.doneDate=today;
+  dayEnd49.checks=checklist||{ca:true,relances:true,admin:true};
+  if(dayEnd51.tomorrow)dayEnd49.tomorrow=dayEnd51.tomorrow;
+ }else if(dayEnd49.doneDate&&dayEnd49.doneDate!==today){
+  /* nouveau jour : la checklist d'hier ne bloque pas aujourd'hui */
+  dayEnd49.doneDate='';
+  dayEnd49.checks={ca:false,relances:false,admin:false};
+  dayEnd49.tomorrow='';dayEnd51.tomorrow='';
+  dayEnd51.pushQuietUntil='';
+ }
+ if(document.body.classList.contains('pwa-app')
+    &&typeof syncPwaApp45==='function'){
+  pwaSig45='';
+  syncPwaApp45();
+ }
+ return true;
+}
+function refreshDayEnd51(force){
+ if(!adminAuthed)return Promise.resolve(false);
+ var now=Date.now();
+ if(!force&&now-dayEnd51.lastFetch<10000)
+  return Promise.resolve(false);
+ dayEnd51.lastFetch=now;
+ return api51('/api/admin/status','GET',undefined,9000)
+  .then(function(result){
+   if(result.ok){
+    if(typeof backendState!=='undefined')
+     backendState.present=true;
+    return applyDayEnd51(result.data);
+   }
+   if(result.status===401||result.status===403){
+    /* session reellement terminee cote serveur : seul cas ou le
+       mot de passe est redemande */
+    if(typeof lockAdmin48==='function')lockAdmin48();
+   }
+   return false;
+  });
+}
+
+/* ---------- 1) session : statut d'abord, mot de passe si 401 --- */
+function statusAuthed51(result){
+ var data=result.data||{};
+ if(!result.ok||!data||typeof data!=='object')return false;
+ if(data.authed===false||data.admin===false
+    ||data.authenticated===false)return false;
+ return data.ok===true||data.authed===true||data.admin===true
+  ||data.authenticated===true||!!dayEndFields51(data);
+}
+function sessionUi51(checking){
+ document.body.classList.toggle('session-check51',!!checking);
+ if(typeof syncAdminCheckUi48==='function')syncAdminCheckUi48();
+}
+function checkAdminSession48(opts){
+ opts=opts||{};
+ if(adminAuthed){refreshDayEnd51();return Promise.resolve(true);}
+ /* l'ancien verrou local ne doit plus jamais bloquer la
+    verification : seul le serveur (401) montre le mot de passe */
+ if(typeof setOptOut48==='function')setOptOut48(false);
+ if(adminCheck48.busy&&adminCheck48.promise)
+  return adminCheck48.promise;
+ adminCheck48.busy=true;
+ sessionUi51(true);
+ var passwordInput=$('adminPassword');
+ if(passwordInput&&document.activeElement===passwordInput)
+  passwordInput.blur();
+ var delays=[1500,3000,5000];
+ function attempt(n){
+  return api51('/api/admin/status','GET',undefined,9000)
+   .then(function(result){
+    adminCheck48.lastAt=Date.now();
+    if(statusAuthed51(result)){
+     adminCheck48.lastResult='ok';
+     if(typeof backendState!=='undefined'){
+      backendState.present=true;backendState.checked=true;
+     }
+     /* fin de journee relue avant meme l'entree : l'accueil app
+        affiche directement « Journee terminee » si c'est le cas */
+     applyDayEnd51(result.data);
+     return enterAdmin48().then(function(){
+      applyDayEnd51(result.data);
+      refreshDayEnd51(true);
+      return true;
+     });
+    }
+    if(result.status===401||result.status===403
+       ||result.status===404){
+     /* 401 : pas de session sur cet appareil, mot de passe.
+        404 : aucun backend (apercu), mot de passe local. */
+     adminCheck48.lastResult='none';
+     return false;
+    }
+    /* reseau / serveur qui demarre : on garde l'ecran de
+       verification et on reessaie, sans montrer le mot de passe */
+    adminCheck48.lastResult='error';
+    if(n<delays.length)
+     return new Promise(function(resolve){
+      setTimeout(function(){resolve(attempt(n+1));},delays[n]);
+     });
+    setTimeout(function(){
+     if(!adminAuthed&&adminView48())
+      checkAdminSession48({force:true});
+    },8000);
+    return false;
+   });
+ }
+ adminCheck48.promise=attempt(0).then(function(ok){
+  adminCheck48.busy=false;adminCheck48.promise=null;
+  sessionUi51(false);
+  if(typeof syncAdminGateNote==='function')syncAdminGateNote();
+  if(!ok&&adminView48()&&adminCheck48.lastResult==='error')
+   toast(L('Connexion au serveur impossible pour le moment : ta session n’est pas perdue, nouvel essai automatique. Ne retape pas ton mot de passe tout de suite.',
+           'Cannot reach the server right now: your session is not lost, automatic retry in progress. Do not re-enter your password just yet.'));
+  return ok;
+ },function(){
+  adminCheck48.busy=false;adminCheck48.promise=null;
+  adminCheck48.lastResult='error';
+  sessionUi51(false);
+  return false;
+ });
+ return adminCheck48.promise;
+}
+/* connexion manuelle : toujours le serveur d'abord, pour que le
+   cookie de session existe vraiment sur cet appareil */
+var _adminLoginLocal51=(typeof _adminLogin17==='function')
+ ?_adminLogin17:null;
+adminLogin=function(e){
+ e.preventDefault();
+ if(adminBusy)return Promise.resolve(false);
+ var candidates=(typeof captureCandidates48==='function')
+  ?captureCandidates48():null;
+ var passwordEl=$('adminPassword');
+ var password=passwordEl?passwordEl.value:'';
+ if(!password)return Promise.resolve(false);
+ if(!/^https?:$/.test(location.protocol)){
+  if(_adminLoginLocal51)return _adminLoginLocal51(e);
+  return Promise.resolve(false);
+ }
+ adminBusy=true;
+ var btn=$('adminLoginBtn'),err=$('adminLoginError');
+ if(btn){btn.disabled=true;btn.style.opacity='.55';
+  btn.textContent=L('Connexion au serveur…','Connecting to the server…');}
+ if(err)err.style.display='none';
+ return api51('/api/admin/login','POST',{password:password},12000)
+  .then(function(result){
+   adminBusy=false;
+   if(btn){btn.disabled=false;btn.style.opacity='';}
+   if(typeof syncAdminGateNote==='function')syncAdminGateNote();
+   if(result.ok&&(!result.data||result.data.ok!==false)){
+    if(typeof backendState!=='undefined'){
+     backendState.present=true;backendState.checked=true;
+    }
+    if(typeof setOptOut48==='function')setOptOut48(false);
+    adminCheck48.lastResult='ok';
+    adminAuthed=true;
+    if(typeof adminServer!=='undefined'){
+     adminServer.authed=true;adminServer.error='';
+    }
+    if(passwordEl)passwordEl.value='';
+    if(err)err.style.display='none';
+    syncAdminGate();renderAll();
+    toast(L('Bienvenue dans le superadmin. Sur cet appareil, tu n’auras plus à retaper ton mot de passe.',
+            'Welcome to the super admin. On this device, you will not have to re-enter your password.'));
+    applyDayEnd51(result.data);
+    refreshDayEnd51(true);
+    var chain=Promise.resolve();
+    if(typeof reloadAdminState41==='function')
+     chain=chain.then(function(){return reloadAdminState41();});
+    if(candidates&&typeof migrate48==='function')
+     chain=chain.then(function(){return migrate48(candidates);});
+    chain.then(function(){
+     if(typeof fetchAdminStatus==='function')fetchAdminStatus();
+     if(typeof fetchQuotes28==='function')fetchQuotes28(true);
+     renderAll();refreshDayEnd51(true);
+    });
+    return true;
+   }
+   if(result.status===404&&_adminLoginLocal51){
+    /* aucun backend sur cette adresse (apercu) : protection locale */
+    return _adminLoginLocal51(e);
+   }
+   var msg;
+   if(result.status===401||result.status===403)
+    msg=L('Mot de passe incorrect. Réessaie.',
+          'Incorrect password. Try again.');
+   else if(result.status===429)
+    msg=L('Trop de tentatives. Attends un instant puis réessaie.',
+          'Too many attempts. Wait a moment, then try again.');
+   else
+    msg=L('Connexion au serveur impossible ('
+      +(result.network?'réseau':'erreur '+result.status)
+      +') : réessaie dans un instant. Aucune session locale n’a été créée, pour ne pas te redemander ton mot de passe à chaque fermeture.',
+      'Cannot reach the server ('
+      +(result.network?'network':'error '+result.status)
+      +'): try again in a moment. No local session was created, so you will not be asked for your password at every close.');
+   if(err){err.textContent=msg;err.style.display='block';}
+   if(passwordEl)passwordEl.select();
+   return false;
+  });
+};
+/* entree par session retrouvee : relire aussi la fin de journee */
+var _enterAdmin51=enterAdmin48;
+enterAdmin48=function(){
+ return _enterAdmin51().then(function(r){
+  refreshDayEnd51(true);
+  return r;
+ });
+};
+/* deconnexion reelle : le serveur ferme le cookie, le prochain
+   controle repondra 401 et seulement la le mot de passe revient */
+var _adminLogout51=adminLogout;
+adminLogout=function(){
+ _adminLogout51();
+ if(typeof setOptOut48==='function')setOptOut48(false);
+ dayEnd51.ack='';dayEnd51.checklist=null;
+ dayEnd51.pushQuietUntil='';dayEnd51.tomorrow='';
+ dayEnd51.loaded=false;dayEnd51.error='';
+ dayEnd49.doneDate='';
+ dayEnd49.checks={ca:false,relances:false,admin:false};
+ dayEnd49.tomorrow='';
+};
+
+/* ---------- 2) fin de journee persistante ---------- */
+function finishDayEnd51(tomorrow,checks,localOnly){
+ dayEnd49.busy=false;dayEnd49.error='';
+ dayEnd49.doneDate=planTodayIso();
+ dayEnd49.checks={ca:!!checks.ca,relances:!!checks.relances,
+  admin:!!checks.admin};
+ dayEnd51.ack=planTodayIso();
+ dayEnd51.checklist=dayEnd49.checks;
+ dayEnd51.tomorrow=tomorrow;
+ dayEnd49.tomorrow=tomorrow;
+ if(!dayEnd51.pushQuietUntil)
+  dayEnd51.pushQuietUntil=nextQuiet51().toISOString();
+ if(localOnly&&tomorrow){
+  var nd=nextWorkday49();
+  var iso=nd.getFullYear()+'-'
+   +String(nd.getMonth()+1).padStart(2,'0')+'-'
+   +String(nd.getDate()).padStart(2,'0');
+  PLANNING.push({id:'plan-'+Date.now().toString(36)
+    +Math.random().toString(36).slice(2,7),
+   title:L('À reprendre — reste de la journée précédente',
+           'Pick up — left over from the previous day'),
+   description:tomorrow,deadline:iso,client:'',done:false,
+   status:'todo',type:'livraison',amount:'',contact:'',
+   notifyTime:'11:00',notifyChannels:['push','email']});
+  scheduleSiteSave();
+ }
+ pwaSig45='';syncPwaApp45(true);
+ toast(L('Journée terminée et enregistrée ✓ Notifications push coupées jusqu’à '
+   +quietLabel51().toLowerCase()
+   +' (dimanche exclu). Tu peux fermer l’application : ta session reste connectée, aucun mot de passe à retaper, et ta checklist reste cochée.',
+   'Day done and saved ✓ Push notifications off until '
+   +quietLabel51().toLowerCase()
+   +' (Sunday excluded). You can close the app: your session stays signed in, no password to re-enter, and your checklist stays ticked.'));
+}
+submitDayEnd49=function(){
+ if(dayEnd49.busy)return;
+ var tomorrow=String(dayEnd49.tomorrow||'').trim();
+ var checks={ca:!!dayEnd49.checks.ca,
+  relances:!!dayEnd49.checks.relances,
+  admin:!!dayEnd49.checks.admin};
+ dayEnd49.busy=true;dayEnd49.error='';dayEnd51.error='';
+ pwaSig45='';syncPwaApp45(true);
+ if(!/^https?:$/.test(location.protocol)){
+  finishDayEnd51(tomorrow,checks,true);return;
+ }
+ api51('/api/day-end','POST',
+  {tomorrow:tomorrow,checklist:checks},12000)
+  .then(function(result){
+   if(result.ok&&(!result.data||result.data.ok!==false)){
+    if(typeof backendState!=='undefined')
+     backendState.present=true;
+    /* le serveur fait foi : ack, checklist et pushQuietUntil
+       relus dans sa reponse quand il les renvoie */
+    var hadFields=applyDayEnd51(result.data);
+    if(!hadFields||dayEnd51.ack!==planTodayIso()){
+     dayEnd51.pushQuietUntil='';
+     finishDayEnd51(tomorrow,checks,false);
+    }else{
+     dayEnd49.busy=false;
+     finishDayEnd51(tomorrow,
+      dayEnd51.checklist||checks,false);
+    }
+    refreshDayEnd51(true);
+    return;
+   }
+   if(result.status===404){
+    /* aucun backend sur cette adresse (apercu) : local seulement */
+    finishDayEnd51(tomorrow,checks,true);
+    return;
+   }
+   dayEnd49.busy=false;
+   if(result.status===401||result.status===403){
+    dayEnd49.error=L('Session admin expirée côté serveur : reconnecte-toi, ta checklist cochée est conservée ici et tu pourras valider sans tout recocher.',
+                     'Admin session expired on the server: sign in again, your ticked checklist is kept here and you can validate without re-ticking everything.');
+    pwaSig45='';syncPwaApp45(true);
+    if(typeof lockAdmin48==='function')lockAdmin48();
+    return;
+   }
+   dayEnd49.error=L('Validation non confirmée par le serveur ('
+    +(result.network?'connexion coupée':'erreur '+result.status)
+    +') : ta journée n’est pas encore clôturée et les notifications continuent. Ta checklist reste cochée, réessaie dans un instant.',
+    'Validation not confirmed by the server ('
+    +(result.network?'connection lost':'error '+result.status)
+    +'): your day is not closed yet and notifications keep coming. Your checklist stays ticked, try again in a moment.');
+   pwaSig45='';syncPwaApp45(true);
+  });
+};
+function reopenDayEnd51(){
+ if(dayEnd51.reopenBusy)return;
+ dayEnd51.reopenBusy=true;dayEnd51.error='';
+ pwaSig45='';syncPwaApp45(true);
+ function done(){
+  dayEnd51.reopenBusy=false;
+  dayEnd51.ack='';dayEnd51.pushQuietUntil='';
+  dayEnd49.doneDate='';
+  /* checklist conservee telle quelle : tu ajustes, tu revalides */
+  pwaSig45='';syncPwaApp45(true);
+  toast(L('Journée rouverte : les notifications reprennent. Ta checklist est conservée, revalide avec « J’ai fini, je déconnecte » quand tu as vraiment terminé.',
+          'Day reopened: notifications are back on. Your checklist is kept, validate again with “I’m done, disconnecting” when you are truly finished.'));
+ }
+ function fail(status){
+  dayEnd51.reopenBusy=false;
+  dayEnd51.error=L('Réouverture non confirmée par le serveur ('
+   +(status?'erreur '+status:'connexion coupée')
+   +') : ta journée reste clôturée et les notifications restent coupées jusqu’à '
+   +quietLabel51().toLowerCase()+'. Réessaie dans un instant.',
+   'Reopening not confirmed by the server ('
+   +(status?'error '+status:'connection lost')
+   +'): your day stays closed and notifications stay off until '
+   +quietLabel51().toLowerCase()+'. Try again in a moment.');
+  pwaSig45='';syncPwaApp45(true);
+ }
+ if(!/^https?:$/.test(location.protocol)){done();return;}
+ api51('/api/day-end/reopen','POST',{},12000)
+  .then(function(result){
+   if(result.ok){applyDayEnd51(result.data);done();return;}
+   if(result.status===404||result.status===405){
+    return api51('/api/day-end','DELETE',undefined,12000)
+     .then(function(r2){
+      if(r2.ok){applyDayEnd51(r2.data);done();return;}
+      if((r2.status===404||r2.status===405)
+         &&(typeof backendState==='undefined'
+            ||!backendState.present)){done();return;}
+      fail(r2.status);
+     });
+   }
+   fail(result.status);
+  });
+}
+function dayEndDoneHtml51(d){
+ var checks=dayEnd49.checks;
+ function row(key,title,sub){
+  return '<div class="dayend-done-check">'
+   +'<span class="dayend-box" style="'
+   +(checks[key]
+     ?'background:var(--inv);border-color:var(--inv);color:var(--inv-ink)'
+     :'')+'">'+pwaIcon45('check')+'</span>'
+   +'<span class="grow"><b>'+esc(title)+'</b><span>'
+   +esc(sub)+'</span></span></div>';
+ }
+ var tomorrow=String(dayEnd51.tomorrow||dayEnd49.tomorrow||'').trim();
+ return pwaHead45(d)
+  +'<div class="pwa-screen-title"><h1>'
+  +L('Journée terminée','Day done')+'</h1><p>'
+  +L('Checklist validée et enregistrée sur le serveur : même si tu fermes complètement l’application, tu retrouveras cet écran, tout coché.',
+     'Checklist validated and saved on the server: even if you fully close the app, you will find this screen again, everything ticked.')
+  +'</p></div>'
+  +dayEndHoursHtml49()
+  +'<div class="quiet51"><b>✓ '
+  +L('Notifications push coupées jusqu’à ','Push notifications off until ')
+  +esc(quietLabel51())+'</b><span>'
+  +L('Plus aucun push STOP, plus de relance ce soir. Les notifications reprennent le prochain jour travaillé à 10h, jamais le dimanche. Ta session admin reste connectée sur cet appareil : aucun mot de passe à retaper à la réouverture, pas besoin de « Déconnexion admin ».',
+     'No more STOP pushes, no follow-up tonight. Notifications resume on the next working day at 10am, never on Sunday. Your admin session stays signed in on this device: no password to re-enter when you reopen, no need for “Admin sign out”.')
+  +'</span></div>'
+  +'<div class="pwa-sec"><div class="pwa-sec-head"><h2>'
+  +L('Ton récap validé','Your validated recap')+'</h2></div>'
+  +'<div class="pwa-list">'
+  +row('ca',L('CA du jour vérifié, virements listés',
+              'Today’s revenue checked, transfers listed'),
+       checks.ca?L('Fait ✓','Done ✓'):L('Non coché','Not ticked'))
+  +row('relances',L('Relances traitées ou reportées',
+                    'Follow-ups handled or postponed'),
+       checks.relances?L('Fait ✓','Done ✓'):L('Non coché','Not ticked'))
+  +row('admin',L('Admin à jour','Admin up to date'),
+       checks.admin?L('Fait ✓','Done ✓'):L('Non coché','Not ticked'))
+  +'</div></div>'
+  +(tomorrow
+    ?'<div class="pwa-sec"><div class="pwa-sec-head"><h2>'
+     +L('Ce qui reste pour ','What is left for ')
+     +esc(nextWorkdayLabel49().toLowerCase())+'</h2></div>'
+     +'<div class="pwa-list"><div class="v51-more" style="border-top:0">'
+     +esc(tomorrow)+'</div></div></div>'
+    :'')
+  +(dayEnd51.error
+    ?'<p class="pwa-note" style="color:#d92d20;font-weight:800">'
+     +esc(dayEnd51.error)+'</p>':'')
+  +'<div class="pwa-stack" style="margin-top:18px">'
+  +'<button type="button" class="pwa-bigbtn" '
+  +'onclick="pwaAppGo45(\'home\')">'
+  +L('Retour à l’accueil','Back to home')+'</button>'
+  +'<button type="button" class="pwa-ghostbtn" '
+  +(dayEnd51.reopenBusy?'disabled ':'')
+  +'onclick="reopenDayEnd51()">'
+  +(dayEnd51.reopenBusy
+    ?L('Réouverture en cours…','Reopening…')
+    :L('Rouvrir la journée','Reopen the day'))
+  +'</button></div>';
+}
+var _dayEndHtml51=dayEndHtml49;
+dayEndHtml49=function(d){
+ if(dayEndState49()==='done')return dayEndDoneHtml51(d);
+ return _dayEndHtml51(d);
+};
+var _dayEndCard51=dayEndCardHtml49;
+dayEndCardHtml49=function(){
+ if(dayEndState49()!=='done')return _dayEndCard51();
+ return '<button type="button" class="dayend-card done" '
+  +'onclick="pwaAppGo45(\'dayend\')" aria-label="'
+  +L('Ouvrir l’écran Journée terminée','Open the Day done screen')+'">'
+  +'<span class="dayend-top"><span class="dayend-ic">'
+  +pwaIcon45('moon')+'</span><span><b>✓ '
+  +L('Journée terminée','Day done')+'</b><span>'
+  +L('Checklist enregistrée, notifications push coupées jusqu’à '
+     +quietLabel51().toLowerCase()
+     +' (dimanche exclu). Ferme l’application tranquille : session conservée, aucun mot de passe à retaper.',
+     'Checklist saved, push notifications off until '
+     +quietLabel51().toLowerCase()
+     +' (Sunday excluded). Close the app in peace: session kept, no password to re-enter.')
+  +'</span></span>'
+  +'<span class="dayend-chev">'+pwaIcon45('chev')+'</span></span>'
+  +dayEndHoursHtml49()+'</button>';
+};
+
+/* ---------- 3) onglet Ventes PWA : organise et stable ---------- */
+function ventesGroup51(sales){
+ var today=planTodayIso();
+ var now=new Date();
+ var monday=new Date(now.getFullYear(),now.getMonth(),
+  now.getDate()-((now.getDay()+6)%7));
+ var mondayIso=monday.getFullYear()+'-'
+  +String(monday.getMonth()+1).padStart(2,'0')+'-'
+  +String(monday.getDate()).padStart(2,'0');
+ var groups={today:[],week:[],before:[]};
+ sales.forEach(function(s){
+  if(s.iso&&s.iso===today)groups.today.push(s);
+  else if(s.iso&&s.iso>=mondayIso&&s.iso<today)groups.week.push(s);
+  else groups.before.push(s);
+ });
+ return groups;
+}
+function ventesSaleCard51(s){
+ var title=s.client||s.label;
+ var sub=s.client?s.label:'';
+ return '<div class="v51-sale"><span class="ic">'
+  +pwaIcon45(s.icon)+'</span>'
+  +'<span class="grow"><b>'+esc(title)+'</b>'
+  +(sub?'<span>'+esc(sub)+'</span>':'')
+  +'<span class="v51-chips"><span class="v51-chip">'
+  +esc(s.method)+'</span><span class="v51-chip">'
+  +(s.iso?esc(pwaFmtDay45(s.iso))
+        :L('Sans date précise','No precise date'))
+  +'</span></span></span>'
+  +'<span class="amt">+'+money(s.amount)+'</span></div>';
+}
+function ventesGroupHtml51(title,list,emptyTxt){
+ var total=list.reduce(function(a,s){return a+(+s.amount||0);},0);
+ var shown=list.slice(0,20);
+ return '<div class="pwa-sec"><div class="v51-group-head"><h2>'
+  +esc(title)+'</h2><span class="cnt">'+list.length+'</span>'
+  +'<span class="tot">'+money(total)+'</span></div>'
+  +'<div class="pwa-list">'
+  +(list.length?shown.map(ventesSaleCard51).join('')
+    :'<div class="pwa-empty"><span class="ic">'+pwaIcon45('chart')
+     +'</span><b>'+esc(emptyTxt)+'</b></div>')
+  +(list.length>shown.length
+    ?'<div class="v51-more">+'+(list.length-shown.length)+' '
+     +L('vente(s) plus ancienne(s) : retrouve-les dans Commandes et Paiements ci-dessous.',
+        'older sale(s): find them under Orders and Payments below.')
+     +'</div>':'')
+  +'</div></div>';
+}
+pwaVentesHtml45=function(d){
+ var t=d.rev.total;
+ var groups=ventesGroup51(d.sales);
+ var weekAll=groups.today.concat(groups.week);
+ function sum(list){
+  return list.reduce(function(a,s){return a+(+s.amount||0);},0);
+ }
+ function row(icon,label,sub,section,count,red){
+  return '<button type="button" class="pwa-row" onclick="pwaOpenSection45(\''
+   +section+'\',\'ventes\')"><span class="ic">'+pwaIcon45(icon)+'</span>'
+   +'<span class="grow"><b>'+label+'</b><span>'+sub+'</span></span>'
+   +(count?'<span class="count'+(red?' red':'')+'">'+count+'</span>':'')
+   +'<span class="chev">'+pwaIcon45('chev')+'</span></button>';
+ }
+ return '<div class="ventes51">'
+  +pwaHead45(d)
+  +'<div class="pwa-screen-title"><h1>'+L('Ventes','Sales')+'</h1><p>'
+  +L('Ton chiffre d’affaires confirmé, organisé : le CA par mois et par année en haut, puis chaque vente à sa date.',
+     'Your confirmed revenue, organized: revenue by month and year at the top, then every sale at its date.')
+  +'</p></div>'
+  /* CA mois / annee integre proprement en haut */
+  +(typeof caPanelHtml50==='function'
+    ?'<div class="pwa-ca50">'+caPanelHtml50('pwa')+'</div>'
+    :pwaCaCard45(d))
+  +'<div class="v51-summary">'
+  +'<div class="v51-sum inv"><span class="lbl">'
+  +L('Aujourd’hui','Today')+'</span><span class="amt">'
+  +money(sum(groups.today))+'</span><span class="sub">'
+  +groups.today.length+' '+L('vente(s) / virement(s)','sale(s) / transfer(s)')
+  +'</span></div>'
+  +'<div class="v51-sum"><span class="lbl">'
+  +L('Cette semaine','This week')+'</span><span class="amt">'
+  +money(sum(weekAll))+'</span><span class="sub">'
+  +weekAll.length+' '+L('vente(s) / virement(s)','sale(s) / transfer(s)')
+  +'</span></div>'
+  +'<div class="v51-sum"><span class="lbl">'
+  +L('Total confirmé','Confirmed total')+'</span><span class="amt">'
+  +money(d.rev.totalSum)+'</span><span class="sub">'
+  +L('Depuis le début','All time')
+  +(d.rev.undated?' · '+d.rev.undated+' '
+    +L('sans date','undated'):'')
+  +'</span></div></div>'
+  +'<div class="pwa-sec"><div class="pwa-sec-head"><h2>'
+  +L('Détail du total confirmé','Confirmed total breakdown')
+  +'</h2></div><div class="pwa-list">'
+  +'<div class="pwa-row"><span class="ic">'+pwaIcon45('robot')
+  +'</span><span class="grow"><b>'+L('Robots','Robots')
+  +'</b></span><span class="amt">'+money(t.robots)+'</span></div>'
+  +'<div class="pwa-row"><span class="ic">'+pwaIcon45('link')
+  +'</span><span class="grow"><b>'
+  +L('Services (liens de paiement)','Services (payment links)')
+  +'</b></span><span class="amt">'+money(t.services)+'</span></div>'
+  +'<div class="pwa-row"><span class="ic">'+pwaIcon45('doc')
+  +'</span><span class="grow"><b>'+L('Devis','Quotes')
+  +'</b></span><span class="amt">'+money(t.devis)+'</span></div>'
+  +'<div class="pwa-row"><span class="ic">'+pwaIcon45('swap')
+  +'</span><span class="grow"><b>'
+  +L('Virements manuels','Manual transfers')
+  +'</b></span><span class="amt">'+money(t.manuels)+'</span></div>'
+  +'</div></div>'
+  +ventesGroupHtml51(L('Aujourd’hui','Today'),groups.today,
+    L('Aucune vente aujourd’hui pour le moment.',
+      'No sale today yet.'))
+  +ventesGroupHtml51(
+    L('Cette semaine — avant aujourd’hui','This week — before today'),
+    groups.week,
+    L('Rien d’autre cette semaine pour le moment.',
+      'Nothing else this week yet.'))
+  +ventesGroupHtml51(L('Avant','Before'),groups.before,
+    L('Aucune vente plus ancienne.',
+      'No older sale.'))
+  +'<div class="pwa-sec"><div class="pwa-sec-head"><h2>'
+  +L('Gérer','Manage')+'</h2></div><div class="pwa-list">'
+  +row('bag',L('Commandes','Orders'),
+       d.ordersTotal+' '+L('commande(s)','order(s)'),'a-orders',
+       d.ordersPending||'',!!d.ordersPending)
+  +row('card',L('Paiements','Payments'),
+       d.paymentsPending?d.paymentsPending+' '
+        +L('en attente de confirmation','awaiting confirmation')
+        :L('Carte bancaire et crypto','Card and crypto'),
+       'a-payments',d.paymentsPending||'',!!d.paymentsPending)
+  +row('swap',L('Virements manuels','Manual transfers'),
+       L('Lister un paiement reçu hors site','List an off-site payment'),
+       'a-manual','',false)
+  +row('link',L('Liens de paiement','Payment links'),
+       (typeof PAY_LINKS!=='undefined'?PAY_LINKS.length:0)+' '
+        +L('lien(s) créé(s)','link(s) created'),'a-paylinks','',false)
+  +'</div>'
+  +'<div class="pwa-stack"><button type="button" class="pwa-bigbtn" '
+  +'onclick="pwaQuick45(\'virement\')">'+pwaIcon45('plus')
+  +L('Virement reçu','Transfer received')+'</button></div></div>'
+  +'</div>';
+};
+/* aucune animation d'entree sur Ventes / Fin de journee */
+var _pwaRenderApp51=pwaRenderApp45;
+pwaRenderApp45=function(force){
+ _pwaRenderApp51(force);
+ var app=$('pwaApp');
+ if(app)app.classList.toggle('noanim51',
+  pwaScreen45==='ventes'||pwaScreen45==='dayend');
+};
+/* libelle clair : verrouiller = mot de passe redemande, a ne pas
+   confondre avec la fin de journee */
+function lockLabel51(html){
+ return html
+  .replace(/Déconnexion admin/g,
+   'Verrouiller l’admin — mot de passe redemandé')
+  .replace(/Admin sign out/g,
+   'Lock admin — password asked again');
+}
+if(typeof pwaPlusHtml45==='function'){
+ var _pwaPlusHtml51=pwaPlusHtml45;
+ pwaPlusHtml45=function(d){return lockLabel51(_pwaPlusHtml51(d));};
+}
+if(typeof pwaHomeHtml45==='function'){
+ var _pwaHomeHtml51=pwaHomeHtml45;
+ pwaHomeHtml45=function(d){return lockLabel51(_pwaHomeHtml51(d));};
+}
+
+/* retour au premier plan / reseau : session et fin de journee
+   relues, sans jamais redemander le mot de passe si le serveur
+   reconnait encore cet appareil */
+document.addEventListener('visibilitychange',function(){
+ if(document.visibilityState!=='visible')return;
+ if(adminAuthed){refreshDayEnd51();return;}
+ if(adminView48())checkAdminSession48({force:true});
+});
+window.addEventListener('pageshow',function(){
+ if(adminAuthed){refreshDayEnd51();return;}
+ if(adminView48())checkAdminSession48({force:true});
+});
+window.addEventListener('online',function(){
+ if(adminAuthed){refreshDayEnd51(true);return;}
+ if(adminView48())checkAdminSession48({force:true});
+});
+
+/* init v51 : PWA installee = superadmin direct, session verifiee
+   avant tout affichage du mot de passe */
+if(typeof setOptOut48==='function')setOptOut48(false);
+if(typeof pwaStandalone==='function'&&pwaStandalone()
+   &&typeof curView!=='undefined'
+   &&curView!=='superadmin'&&curView!=='admin')
+ go('superadmin');
+if(!adminAuthed&&adminView48())
+ checkAdminSession48({force:true});
+else if(adminAuthed)
+ refreshDayEnd51(true);
+if(document.body.classList.contains('pwa-app')
+   &&typeof syncPwaApp45==='function'){
+ pwaSig45='';
+ syncPwaApp45();
+}
+if(LANG==='en')applyLang();
+</script>
 </body>
 </html>
