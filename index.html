@@ -1911,6 +1911,8 @@ header{top:calc(14px + env(safe-area-inset-top,0px));margin-top:calc(14px + env(
       <div class="field"><label for="checkoutEmail">E-mail du compte client</label><input id="checkoutEmail" type="email" autocomplete="email" placeholder="ton@email.fr"></div>
      </div>
      <div id="checkoutConnected" hidden></div>
+     <div class="field" style="margin-top:11px"><label for="checkoutContact">Pseudo Telegram ou WhatsApp *</label><input id="checkoutContact" type="text" autocomplete="off" aria-required="true" placeholder="@tonpseudo ou +33 6 12 34 56 78"></div>
+     <p class="small muted" style="margin-top:8px">Obligatoire : il nous permet de te retrouver et de te répondre vite après ton achat.</p>
     </div>
     <p class="small" style="font-weight:700;margin-bottom:2px">Moyen de paiement</p>
     <div class="paygrid" role="radiogroup" aria-label="Moyen de paiement" style="grid-template-columns:1fr">
@@ -2490,8 +2492,8 @@ function renderAdmin(){
    +'<button class="x" onclick="deleteQuote(\''+q.id+'\')" aria-label="'+L('Supprimer','Delete')+'">✕</button></div>';
  }).join(''):emptyBox('Aucune demande de devis.','No quote requests.');
  if($('adminOrders'))$('adminOrders').innerHTML=DB.orders.map(function(o){
-  return '<div class="rowline"><div class="grow"><b>'+esc(o.items.map(function(i){return i.name+' ('+(i.mode==='rent'?L('location','rental'):L('achat','purchase'))+')';}).join(', '))+'</b>'
-   +'<div class="small muted">'+o.id+' · '+esc(o.client)+' · '+esc(o.mail)+' · '+money(o.total)+' · '+esc(o.pay)+' · '+o.date+'</div></div>'
+  return '<div class="rowline"><div class="grow"><b>'+esc(o.items.map(function(i){return i.name+' ('+(i.mode==='rent'?L('location','rental'):i.mode==='service'?L('service','service'):i.quoteId?L('devis','quote'):L('achat','purchase'))+')';}).join(', '))+'</b>'
+   +'<div class="small muted">'+o.id+' · '+esc(o.client)+' · '+esc(o.mail)+(o.contact?' · Telegram/WhatsApp : '+esc(o.contact):'')+' · '+money(o.total)+' · '+esc(o.pay)+' · '+o.date+'</div></div>'
    +statusSelect(OSTATUS,o.status,"setOrderStatus('"+o.id+"',this.value)")+'</div>';
  }).join('');
  if($('adminClients'))$('adminClients').innerHTML=DB.clients.map(function(c,i){
@@ -3039,18 +3041,43 @@ function renderPaymentsAdmin(){
  if(!$('adminPayments'))return;
  $('adminPayments').innerHTML=DB.payments.length?DB.payments.map(function(p){
   return '<div class="rowline"><div class="grow"><b>'+(p.provider==='now'?'Crypto':L('Carte bancaire','Bank card'))+' · '+money(p.amount)+'</b>'
-   +'<div class="small muted">'+p.id+' · '+p.orderId+' · '+esc(p.client)+' · '+esc(p.mail)+' · '+esc(p.asset)+' · '+p.date+'</div></div>'
+   +'<div class="small muted">'+p.id+' · '+p.orderId+' · '+esc(p.client)+' · '+esc(p.mail)+(p.contact?' · Telegram/WhatsApp : '+esc(p.contact):'')+' · '+esc(p.asset)+' · '+p.date+'</div></div>'
    +statusSelect(PSTATUS,p.status,"setPaymentStatus('"+p.id+"',this.value)")+'</div>';
  }).join(''):emptyBox('Aucun paiement pour le moment.','No payments yet.');
 }
 var _renderAdmin=renderAdmin;
 renderAdmin=function(){
  _renderAdmin();
- var revenue=DB.payments.filter(function(p){return p.status==='confirmed';}).reduce(function(a,p){return a+p.amount;},0);
+ /* CA confirmé : robots + services (liens de paiement) + devis.
+    Paiements confirmés, plus commandes payées/actives sans paiement
+    rattaché (jamais de double comptage). */
+ var revBy={robots:0,services:0,devis:0};
+ function revKind(items,pay){
+  items=items||[];
+  if(items.some(function(i){return i.serviceId||i.mode==='service';})
+     ||(pay&&pay.serviceId))return 'services';
+  if(items.some(function(i){return i.quoteId;})
+     ||(pay&&pay.quoteId))return 'devis';
+  return 'robots';
+ }
+ DB.payments.filter(function(p){return p.status==='confirmed';})
+  .forEach(function(p){
+   var o=orderById(p.orderId);
+   revBy[revKind(o?o.items:null,p)]+=Number(p.amount)||0;
+  });
+ DB.orders.filter(function(o){
+   return (o.status==='paid'||o.status==='active')
+    &&!DB.payments.some(function(p){return p.orderId===o.id;});
+  }).forEach(function(o){revBy[revKind(o.items,null)]+=Number(o.total)||0;});
+ var revenue=revBy.robots+revBy.services+revBy.devis;
  if($('adminKpis')){
   $('adminKpis').classList.add('admin-kpis');
   $('adminKpis').innerHTML=
-   '<div class="kpi glass"><span>'+L('Revenu confirmé','Confirmed revenue')+'</span><b>'+money(revenue)+'</b></div>'
+   '<div class="kpi glass"><span>'+L('Chiffre d’affaires confirmé','Confirmed revenue')+'</span><b>'+money(revenue)+'</b>'
+  +'<div class="small muted" style="margin-top:6px;line-height:1.55">'
+  +L('Robots','Robots')+' : '+money(revBy.robots)+'<br>'
+  +L('Services (liens de paiement)','Services (payment links)')+' : '+money(revBy.services)+'<br>'
+  +L('Devis','Quotes')+' : '+money(revBy.devis)+'</div></div>'
   +'<div class="kpi glass"><span>'+L('Paiements en attente','Pending payments')+'</span><b>'+DB.payments.filter(function(p){return p.status==='pending';}).length+'</b></div>'
   +'<div class="kpi glass"><span>'+L('Devis à traiter','Quotes to handle')+'</span><b>'+DB.quotes.filter(function(q){return q.status==='new'||q.status==='inprogress';}).length+'</b></div>'
   +'<div class="kpi glass"><span>'+L('Commandes','Orders')+'</span><b>'+DB.orders.length+'</b></div>'
@@ -4582,15 +4609,17 @@ checkout=function(){
  }
  if(!name)name=firstNameOf('',email);
  ensureAccount(email,name,'purchase');
+ var contact=(($('checkoutContact')||{}).value||'').trim();
+ if(typeof rememberClientContact==='function')rememberClientContact(email,contact);
  var items=cart.map(function(i){var p=PRODUCTS.filter(function(x){return x.id===i.id;})[0];
   return{id:p.id,name:p.name,mode:i.mode,price:i.mode==='rent'?p.rent:p.buy};});
  var total=items.reduce(function(a,i){return a+i.price;},0);
  var provider=payMethod==='crypto'?'now':'whop';
- var order={id:'CMD-'+(323+DB.orders.length),client:name,mail:email,items:items,total:total,
+ var order={id:'CMD-'+(323+DB.orders.length),client:name,mail:email,contact:contact,items:items,total:total,
   pay:provider==='now'?'Crypto':L('Carte bancaire','Bank card'),status:'pending',
   date:L('Aujourd’hui','Today'),mine:clientSession.email===email};
  DB.orders.unshift(order);
- var payment={id:'PAY-'+(504+DB.payments.length),orderId:order.id,client:name,mail:email,provider:provider,
+ var payment={id:'PAY-'+(504+DB.payments.length),orderId:order.id,client:name,mail:email,contact:contact,provider:provider,
   amount:total,status:'pending',asset:provider==='now'?currentCrypto:'Carte',date:order.date};
  DB.payments.unshift(payment);
  cart=[];renderCart();closeAll();renderAll();
@@ -6550,6 +6579,7 @@ function renderAdminClients16(){
   var date=(a&&a.createdAt)||c.createdAt||'';
   return '<div class="rowline"><div class="grow" style="min-width:min(240px,100%)"><b>'+esc(c.name)+'</b>'
    +'<div class="small muted">'+esc(c.mail)+' · '+esc(LANG==='en'&&c.planEn?c.planEn:c.plan)+'</div>'
+   +((c.contact||(a&&a.contact))?'<div class="small muted">Telegram/WhatsApp : '+esc(c.contact||a.contact)+'</div>':'')
    +'<div class="small muted">'+L('Source : ','Source: ')+esc(sourceLabel(src))
    +(a&&a.lastSource?' + '+esc(sourceLabel(a.lastSource)):'')
    +' · '+(date?L('Compte créé le ','Account created ')+fmtLicDate(date):L('Compte de démonstration','Demo account'))+'</div></div>'
@@ -6678,6 +6708,7 @@ function parseServerUser(data){
  return{email:email,
   name:String(u.prenom||u.firstName||u.name||u.nom||data.prenom||data.name||'').trim(),
   created:!!(data.created||data.isNew||data.newAccount||u.created||u.isNew),
+  contact:String(u.contact||u.telegram||u.whatsapp||data.contact||'').trim(),
   source:u.source||data.source||''};
 }
 function authRequestError(result){
@@ -6743,6 +6774,8 @@ function detectBackend(){
     var account=ensureAccount(user.email,user.name,user.source||'login');
     clientSession.email=user.email;
     clientSession.name=user.name||(account?account.name:'');
+    if(user.contact){clientSession.contact=user.contact;
+     if(account)account.contact=user.contact;}
     syncMine();renderAll();
    }
    return backendState;
@@ -7181,10 +7214,12 @@ function serverAccountsHtml(status){
   var name=String(a.prenom||a.firstName||a.name||a.nom||'').trim();
   var date=fmtServerDate(a.createdAt||a.created_at||a.date||a.created);
   var src=a.source||a.origine||'';
+  var aContact=String(a.contact||a.telegram||a.whatsapp||'').trim();
   var known=['signup','purchase','quote','login','admin','demo','email'];
   return '<div class="mail-log-row"><div class="grow"><b>'+esc(name||email||'—')+'</b>'
    +'<div class="mail-log-meta">'+esc(email)
    +(src?' · '+esc(known.indexOf(src)>-1?sourceLabel(src):src):'')
+   +(aContact?' · Telegram/WhatsApp : '+esc(aContact):'')
    +(date?' · '+L('Compte créé le ','Account created ')+esc(date):'')+'</div></div>'
    +'<span class="status"><i></i> '+L('Serveur','Server')+'</span></div>';
  }).join('')+'</div>'
@@ -8211,24 +8246,26 @@ function startRealCheckout(provider,email,name){
  var price=i.mode==='rent'?p.rent:p.buy;
  if(!name)name=firstNameOf('',email);
  ensureAccount(email,name,'purchase');
+ var contact=(($('checkoutContact')||{}).value||clientSession.contact||'').trim();
+ if(typeof rememberClientContact==='function')rememberClientContact(email,contact);
  var btn=$('checkoutBtn');
  if(btn){btn.disabled=true;
   btn.textContent=L('Création du paiement…','Creating checkout…');}
  apiCall('/api/checkout','POST',
-  {robot:p.name,robotId:p.id,plan:plan,price:price,email:email,provider:provider},
+  {robot:p.name,robotId:p.id,plan:plan,price:price,email:email,provider:provider,contact:contact},
   15000).then(function(result){
   if(btn){btn.disabled=false;setPay(payMethod);}
   var d=result.data||{};
   var url=d.payment_url||d.paymentUrl||d.checkout_url||d.checkoutUrl||d.url||'';
   if(result.ok&&/^https:\/\//i.test(String(url))){
-   var order={id:'CMD-'+(323+DB.orders.length),client:name,mail:email,
+   var order={id:'CMD-'+(323+DB.orders.length),client:name,mail:email,contact:contact,
     items:[{id:p.id,name:p.name,mode:i.mode,price:price}],total:price,
     pay:provider==='nowpayments'?'Crypto':L('Carte bancaire','Bank card'),
     status:'pending',date:L('Aujourd’hui','Today'),
     mine:clientSession.email===email,real:true};
    DB.orders.unshift(order);
    DB.payments.unshift({id:'PAY-'+(504+DB.payments.length),orderId:order.id,
-    client:name,mail:email,provider:provider==='nowpayments'?'now':'whop',
+    client:name,mail:email,contact:contact,provider:provider==='nowpayments'?'now':'whop',
     amount:price,status:'pending',
     asset:provider==='nowpayments'?'Crypto':'Carte',
     date:order.date,real:true,paymentUrl:String(url)});
@@ -8335,6 +8372,9 @@ function syncCheckoutAccount(){
   /* les champs restent dans le DOM (masqués) : le paiement lit le compte connecté */
   if($('checkoutEmail'))$('checkoutEmail').value=email;
   if($('checkoutName')&&clientSession.name)$('checkoutName').value=clientSession.name;
+  var knownContact=clientSession.contact||((accountFor(email)||{}).contact||'');
+  if($('checkoutContact')&&knownContact&&!$('checkoutContact').value.trim())
+   $('checkoutContact').value=knownContact;
   var name=(clientSession.name||'').trim();
   var initial=(firstNameOf(name,email).charAt(0)||'@').toUpperCase();
   conn.innerHTML='<div class="checkout-connected">'
@@ -9304,25 +9344,28 @@ function markQuoteItemsPaid28(items){
 function startQuoteRealCheckout28(provider,email,name,item){
  if(!name)name=firstNameOf('',email);
  ensureAccount(email,name,'purchase');
+ var contact=(($('checkoutContact')||{}).value||clientSession.contact||'').trim();
+ if(typeof rememberClientContact==='function')rememberClientContact(email,contact);
  var btn=$('checkoutBtn');
  if(btn){btn.disabled=true;
   btn.textContent=L('Création du paiement…','Creating checkout…');}
  apiCall('/api/checkout','POST',
   {robot:item.name,robotId:item.id,plan:'lifetime',price:item.price,
-   email:email,provider:provider,quoteId:item.quoteId},
+   email:email,provider:provider,quoteId:item.quoteId,contact:contact},
   15000).then(function(result){
   if(btn){btn.disabled=false;setPay(payMethod);}
   var d=result.data||{};
   var url=d.payment_url||d.paymentUrl||d.checkout_url||d.checkoutUrl||d.url||'';
   if(result.ok&&/^https:\/\//i.test(String(url))){
-   var order={id:'CMD-'+(323+DB.orders.length),client:name,mail:email,
+   var order={id:'CMD-'+(323+DB.orders.length),client:name,mail:email,contact:contact,
     items:[item],total:item.price,
     pay:provider==='nowpayments'?'Crypto':L('Carte bancaire','Bank card'),
     status:'pending',date:L('Aujourd’hui','Today'),
     mine:clientSession.email===email,real:true};
    DB.orders.unshift(order);
    DB.payments.unshift({id:'PAY-'+(504+DB.payments.length),orderId:order.id,
-    client:name,mail:email,provider:provider==='nowpayments'?'now':'whop',
+    client:name,mail:email,contact:contact,quoteId:item.quoteId,
+    provider:provider==='nowpayments'?'now':'whop',
     amount:item.price,status:'pending',
     asset:provider==='nowpayments'?'Crypto':'Carte',
     date:order.date,real:true,paymentUrl:String(url)});
@@ -9400,16 +9443,20 @@ checkout=function(){
       'The payment server is not detected here (preview): this flow is a simulation. On edgefx.fr, real payment of your accepted quote starts automatically, by card or crypto.');
   if(!name)name=firstNameOf('',email);
   ensureAccount(email,name,'purchase');
+  var contact=(($('checkoutContact')||{}).value||clientSession.contact||'').trim();
+  if(typeof rememberClientContact==='function')rememberClientContact(email,contact);
   var items=quoteCheckoutItems28();
   var total=items.reduce(function(a,i){return a+i.price;},0);
-  var order={id:'CMD-'+(323+DB.orders.length),client:name,mail:email,
+  var order={id:'CMD-'+(323+DB.orders.length),client:name,mail:email,contact:contact,
    items:items,total:total,
    pay:provider==='nowpayments'?'Crypto':L('Carte bancaire','Bank card'),
    status:'pending',date:L('Aujourd’hui','Today'),
    mine:clientSession.email===email};
   DB.orders.unshift(order);
   var payment={id:'PAY-'+(504+DB.payments.length),orderId:order.id,
-   client:name,mail:email,provider:provider==='nowpayments'?'now':'whop',
+   client:name,mail:email,contact:contact,
+   quoteId:(items.filter(function(i){return i.quoteId;})[0]||{}).quoteId||'',
+   provider:provider==='nowpayments'?'now':'whop',
    amount:total,status:'pending',
    asset:provider==='nowpayments'?currentCrypto:'Carte',date:order.date};
   DB.payments.unshift(payment);
@@ -10634,6 +10681,7 @@ function renderPayerPage(){
  var box=$('payerBox');if(!box)return;
  var prevName=($('svcName')||{}).value;
  var prevEmail=($('svcEmail')||{}).value;
+ var prevContact=($('svcContact')||{}).value;
  if(!siteState.loadSettled){
   box.innerHTML='<div class="pagehead"><span class="k">EDGEFX</span>'
    +'<h1>'+L('Chargement du service…','Loading the service…')+'</h1></div>'
@@ -10659,6 +10707,9 @@ function renderPayerPage(){
  }
  var name=prevName!=null?prevName:(clientSession.name||'');
  var email=prevEmail!=null?prevEmail:(clientSession.email||'');
+ var contact=prevContact!=null?prevContact
+  :(clientSession.contact
+    ||((accountFor(clientSession.email)||{}).contact||''));
  var alreadyPaid=myServiceOrders(link.id).length>0;
  box.innerHTML='<div class="pagehead" style="padding-bottom:26px">'
   +'<span class="k">'+L('Service sur mesure EDGEFX',
@@ -10722,6 +10773,15 @@ function renderPayerPage(){
   +L('E-mail du compte client','Client account email')
   +'</label><input id="svcEmail" type="email" autocomplete="email" required value="'
   +esc(email)+'" placeholder="ton@email.fr"></div>'
+  +'<div class="field"><label for="svcContact">'
+  +L('Pseudo Telegram ou WhatsApp *','Telegram username or WhatsApp *')
+  +'</label><input id="svcContact" type="text" autocomplete="off" required aria-required="true" value="'
+  +esc(contact)+'" placeholder="'
+  +L('@tonpseudo ou +33 6 12 34 56 78','@yourusername or +33 6 12 34 56 78')
+  +'"><p class="small muted" style="margin-top:8px">'
+  +L('Obligatoire : il nous permet de te retrouver et de te répondre vite après ton achat.',
+      'Required: it lets us find you and reply fast after your purchase.')
+  +'</p></div>'
   +'<div><p class="small" style="font-weight:700;margin-bottom:8px">'
   +L('Moyen de paiement','Payment method')+'</p>'
   +'<div class="paygrid" role="radiogroup" aria-label="'
@@ -10758,15 +10818,17 @@ function serviceOrderItem(link){
  return{id:'service:'+link.id,name:link.title,mode:'service',
   price:link.price,serviceId:link.id};
 }
-function startServiceRealCheckout(provider,email,name,link){
+function startServiceRealCheckout(provider,email,name,link,contact){
  if(!name)name=firstNameOf('',email);
  ensureAccount(email,name,'purchase');
+ contact=String(contact||'').trim();
+ if(typeof rememberClientContact==='function')rememberClientContact(email,contact);
  var btn=$('svcPayBtn');
  if(btn){btn.disabled=true;
   btn.textContent=L('Création du paiement…','Creating checkout…');}
  apiCall('/api/checkout','POST',
   {robot:link.title,robotId:'service:'+link.id,plan:'lifetime',
-   price:link.price,email:email,provider:provider,
+   price:link.price,email:email,provider:provider,contact:contact,
    serviceId:link.id,title:link.title,description:link.desc,
    deliveryDate:link.delivery},
   15000).then(function(result){
@@ -10775,7 +10837,7 @@ function startServiceRealCheckout(provider,email,name,link){
    ||d.checkoutUrl||d.url||'';
   if(result.ok&&/^https:\/\//i.test(String(url))){
    var item=serviceOrderItem(link);
-   var order={id:'CMD-'+(323+DB.orders.length),client:name,mail:email,
+   var order={id:'CMD-'+(323+DB.orders.length),client:name,mail:email,contact:contact,
     items:[item],total:link.price,
     pay:provider==='nowpayments'?'Crypto'
      :L('Carte bancaire','Bank card'),
@@ -10783,7 +10845,8 @@ function startServiceRealCheckout(provider,email,name,link){
     mine:clientSession.email===email,real:true};
    DB.orders.unshift(order);
    DB.payments.unshift({id:'PAY-'+(504+DB.payments.length),
-    orderId:order.id,client:name,mail:email,
+    orderId:order.id,client:name,mail:email,contact:contact,
+    serviceId:link.id,
     provider:provider==='nowpayments'?'now':'whop',
     amount:link.price,status:'pending',
     asset:provider==='nowpayments'?'Crypto':'Carte',
@@ -10831,6 +10894,14 @@ function payServiceLink(e){
   var inp=$('svcEmail');if(inp)inp.focus();
   return;
  }
+ var contact=(($('svcContact')||{}).value||'').trim();
+ if(!contact){
+  toast(L('Indique ton pseudo Telegram ou ton WhatsApp : c’est obligatoire pour payer, pour qu’on puisse te retrouver et te répondre vite.',
+          'Enter your Telegram username or WhatsApp: it is required to pay, so we can find you and reply fast.'));
+  var cinp=$('svcContact');
+  if(cinp){cinp.focus();cinp.scrollIntoView({behavior:'smooth',block:'center'});}
+  return;
+ }
  if(!name)name=firstNameOf('',email);
  var provider=svcPayMethod==='crypto'?'nowpayments':'whop';
  var btn=$('svcPayBtn');
@@ -10841,7 +10912,7 @@ function payServiceLink(e){
   svcPayBusy=false;
   var configured=provider==='whop'?h.whop:h.nowpayments;
   if(h.present&&configured){
-   startServiceRealCheckout(provider,email,name,link);
+   startServiceRealCheckout(provider,email,name,link,contact);
    return;
   }
   simPayNote=h.present
@@ -10854,15 +10925,16 @@ function payServiceLink(e){
    :L('Le serveur de paiement n’est pas détecté ici (aperçu) : ce parcours est une simulation. Sur edgefx.fr, le paiement réel de ce service démarre automatiquement, par carte bancaire ou en crypto.',
       'The payment server is not detected here (preview): this flow is a simulation. On edgefx.fr, real payment for this service starts automatically, by card or crypto.');
   ensureAccount(email,name,'purchase');
+  if(typeof rememberClientContact==='function')rememberClientContact(email,contact);
   var item=serviceOrderItem(link);
-  var order={id:'CMD-'+(323+DB.orders.length),client:name,mail:email,
+  var order={id:'CMD-'+(323+DB.orders.length),client:name,mail:email,contact:contact,
    items:[item],total:link.price,
    pay:provider==='nowpayments'?'Crypto':L('Carte bancaire','Bank card'),
    status:'pending',date:L('Aujourd’hui','Today'),
    mine:clientSession.email===email};
   DB.orders.unshift(order);
   var payment={id:'PAY-'+(504+DB.payments.length),orderId:order.id,
-   client:name,mail:email,
+   client:name,mail:email,contact:contact,serviceId:link.id,
    provider:provider==='nowpayments'?'now':'whop',
    amount:link.price,status:'pending',
    asset:provider==='nowpayments'?currentCrypto:'Carte',
@@ -11772,6 +11844,58 @@ composeCardHtml=function(){
   composeAttachmentsField35()+'<div id="composeResult">');
 };
 if(typeof buildComposer==='function')buildComposer();
+</script>
+
+<script>
+/* ===== v38 : contact Telegram/WhatsApp obligatoire au paiement + CA par type =====
+   - Lien de paiement (#/payer/<id>) et panier (robot ou devis accepte) :
+     champ obligatoire « Pseudo Telegram ou WhatsApp », transmis au serveur
+     dans le champ contact de POST /api/checkout, et conserve sur la
+     commande, le paiement et la fiche client du superadmin.
+   - Chiffre d'affaires du superadmin : robots + services (liens de
+     paiement) + devis, avec le detail par type (voir le rendu KPI). */
+function rememberClientContact(email,contact){
+ contact=String(contact||'').trim();
+ if(!contact)return;
+ email=normEmail(email);
+ var a=accountFor(email);if(a)a.contact=contact;
+ var c=DB.clients.filter(function(x){return normEmail(x.mail)===email;})[0];
+ if(c)c.contact=contact;
+ if(clientSession.email===email)clientSession.contact=contact;
+}
+/* panier : contact obligatoire avant tout parcours (reel ou simulation),
+   robot comme devis. Si le client connecte a deja un contact connu, il est
+   pre-rempli et accepte tel quel. */
+var _checkout38=checkout;
+checkout=function(){
+ if(cart.length){
+  var inp=$('checkoutContact');
+  var contact=inp?inp.value.trim():'';
+  if(!contact&&clientSession.email){
+   contact=clientSession.contact
+    ||((accountFor(clientSession.email)||{}).contact||'');
+   if(contact&&inp)inp.value=contact;
+  }
+  if(!contact){
+   toast(L('Indique ton pseudo Telegram ou ton WhatsApp : c’est obligatoire pour payer, pour qu’on puisse te retrouver et te répondre vite.',
+           'Enter your Telegram username or WhatsApp: it is required to pay, so we can find you and reply fast.'));
+   if(inp){inp.focus();inp.scrollIntoView({behavior:'smooth',block:'center'});}
+   return;
+  }
+ }
+ _checkout38();
+};
+/* traductions du champ contact du panier (HTML statique) */
+Object.assign(I18N,{
+ "Pseudo Telegram ou WhatsApp *":"Telegram username or WhatsApp *",
+ "Obligatoire : il nous permet de te retrouver et de te répondre vite après ton achat.":
+  "Required: it lets us find you and reply fast after your purchase."
+});
+Object.assign(I18N_ATTR,{
+ "@tonpseudo ou +33 6 12 34 56 78":"@yourusername or +33 6 12 34 56 78"
+});
+if(LANG==='en')applyLang();
+if(typeof syncCheckoutAccount==='function')syncCheckoutAccount();
 </script>
 </body>
 </html>
