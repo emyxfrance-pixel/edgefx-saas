@@ -29,6 +29,10 @@ const orders = new Map(); const whopPlans = new Map();
 const STATE_FILE = path.join(__dirname, 'state.json');
 let siteState = null;
 const QUOTES_FILE = path.join(__dirname, 'quotes.json');
+const REVIEWS_FILE = path.join(__dirname, 'reviews.json');
+let reviews = [];
+try { reviews = JSON.parse(fs.readFileSync(REVIEWS_FILE, 'utf8')); } catch (e) {}
+function saveReviews() { try { fs.writeFileSync(REVIEWS_FILE, JSON.stringify(reviews)); } catch (e) {} }
 let quotes = [];
 try { quotes = JSON.parse(fs.readFileSync(QUOTES_FILE, 'utf8')); } catch(e) {}
 function saveQuotes(){ fs.writeFile(QUOTES_FILE, JSON.stringify(quotes), ()=>{}); }
@@ -206,6 +210,26 @@ const server = http.createServer(async (req, res) => {
     if (raw.length > 8000000) return json(res, 413, {error:'état trop volumineux'});
     try { siteState = JSON.parse(raw); } catch(e) { return json(res, 400, {error:'JSON invalide'}); }
     fs.writeFile(STATE_FILE, JSON.stringify(siteState), ()=>{});
+    return json(res, 200, {ok:true});
+  }
+
+  if (p === '/api/reviews' && req.method === 'GET') return json(res, 200, {reviews});
+  if (p === '/api/reviews' && req.method === 'POST') {
+    const sess = sessions.get(cookies(req).edgefx_session);
+    if (!sess) return json(res, 401, {error:'connexion requise'});
+    const b = await readBody(req);
+    const review = {id:'rev_'+crypto.randomBytes(6).toString('hex'), email:sess.email,
+      name:String(b.name||'').slice(0,80), product:String(b.product||'').slice(0,160),
+      kind:String(b.kind||'service').slice(0,40),
+      rating:Math.max(1,Math.min(5,parseInt(b.rating,10)||5)),
+      text:String(b.text||'').slice(0,2000), date:new Date().toISOString()};
+    if (!review.product || !review.text) return json(res, 400, {error:'avis incomplet'});
+    reviews.unshift(review); saveReviews();
+    return json(res, 200, {ok:true, review});
+  }
+  if (p.startsWith('/api/reviews/') && req.method === 'DELETE') {
+    if (!adminSessions.has(cookies(req).edgefx_admin)) return json(res, 401, {error:'admin requis'});
+    reviews = reviews.filter(r=>r.id!==p.split('/')[3]); saveReviews();
     return json(res, 200, {ok:true});
   }
 

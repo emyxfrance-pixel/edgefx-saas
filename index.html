@@ -1100,6 +1100,7 @@ header{top:calc(14px + env(safe-area-inset-top,0px));margin-top:calc(14px + env(
    <a href="#/code" data-go="code">Service de codage</a>
    <a href="#/provider" data-go="provider">Service prestataires</a>
    <a href="#/quote" data-go="quote">Devis</a>
+   <a href="#/reviews" data-go="reviews">Avis</a>
   </nav>
   <div class="langswitch" role="group" aria-label="Langue / Language"><button type="button" class="langbtn on" data-lang="fr" onclick="setLang('fr')">FR</button><button type="button" class="langbtn" data-lang="en" onclick="setLang('en')">EN</button></div>
   <button class="iconbtn cartbtn" onclick="toggleCart(true)" aria-label="Ouvrir le panier"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 7h15l-1.5 9h-12z"/><path d="M6 7L5 3H2"/><circle cx="9" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/></svg><span id="cartCount" class="mono"></span></button>
@@ -1113,6 +1114,7 @@ header{top:calc(14px + env(safe-area-inset-top,0px));margin-top:calc(14px + env(
   <a href="#/code" data-go="code">Service de codage sur mesure <span>→</span></a>
   <a href="#/provider" data-go="provider">Service pour prestataires <span>→</span></a>
   <a href="#/quote" data-go="quote">Demander un devis <span>→</span></a>
+  <a href="#/reviews" data-go="reviews">Avis clients <span>→</span></a>
   <a href="#/client" data-go="client">Espace client <span>→</span></a>
  </div>
 </header>
@@ -1123,6 +1125,7 @@ header{top:calc(14px + env(safe-area-inset-top,0px));margin-top:calc(14px + env(
  <a href="#/market" data-go="market"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 8V4M8 4h8"/><circle cx="9" cy="13.5" r="1" fill="currentColor"/><circle cx="15" cy="13.5" r="1" fill="currentColor"/></svg>Robots</a>
  <a href="#/code" data-go="code"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></svg>Codage</a>
  <a href="#/provider" data-go="provider"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/></svg>Prestataires</a>
+ <a href="#/reviews" data-go="reviews"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg>Avis</a>
  <a href="#/client" data-go="client"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c1.4-3.2 4-4.8 7-4.8s5.6 1.6 7 4.8"/></svg>Espace client</a>
 </nav>
 <main>
@@ -1656,6 +1659,16 @@ header{top:calc(14px + env(safe-area-inset-top,0px));margin-top:calc(14px + env(
  </div>
 </div>
 
+<!-- ============ AVIS CLIENTS (robots + services) ============ -->
+<div class="view" id="view-reviews">
+ <div class="wrap" data-dyn id="reviewsBox"></div>
+</div>
+
+<!-- ============ PAIEMENT SERVICE SUR MESURE (#/payer/<id>) ============ -->
+<div class="view" id="view-payer">
+ <div class="wrap" data-dyn id="payerBox"></div>
+</div>
+
 <!-- ============ ESPACE CLIENT ============ -->
 <div class="view" id="view-client">
  <div class="wrap">
@@ -1768,7 +1781,7 @@ header{top:calc(14px + env(safe-area-inset-top,0px));margin-top:calc(14px + env(
     <button data-tab="a-projects" role="tab" aria-selected="false" onclick="tab(this)"><span class="ic">⌘</span> Projets de codage</button>
     <button data-tab="a-providers" role="tab" aria-selected="false" onclick="tab(this)"><span class="ic">✈</span> Prestataires IB</button>
     <button data-tab="a-licences" role="tab" aria-selected="false" onclick="tab(this)"><span class="ic">⚿</span> Licences MT4/MT5</button>
-    <button data-tab="a-reviews" role="tab" aria-selected="false" onclick="tab(this)"><span class="ic">★</span> Avis robots</button>
+    <button data-tab="a-reviews" role="tab" aria-selected="false" onclick="tab(this)"><span class="ic">★</span> Avis clients</button>
     <button data-tab="a-payments" role="tab" aria-selected="false" onclick="tab(this)"><span class="ic">€</span> Paiements</button>
     <button data-tab="a-tickets" role="tab" aria-selected="false" onclick="tab(this)"><span class="ic">✉</span> Tickets</button>
     <button data-tab="a-emails" role="tab" aria-selected="false" onclick="tab(this)"><span class="ic">@</span> Emails &amp; domaine</button>
@@ -1835,7 +1848,7 @@ header{top:calc(14px + env(safe-area-inset-top,0px));margin-top:calc(14px + env(
         </div>
       </div>
     </div>
-    <div class="tabpane" id="a-reviews" hidden><div class="card glass"><h3 class="adm-h">Avis des robots</h3><p class="small muted" style="margin-bottom:8px">Modération des avis clients : seuls les avis de clients ayant acheté ou loué le robot concerné peuvent être publiés, et ils apparaissent ici dès leur publication.</p><div id="adminReviews" data-dyn></div></div></div>
+    <div class="tabpane" id="a-reviews" hidden><div class="card glass"><h3 class="adm-h">Avis clients (robots et services)</h3><p class="small muted" style="margin-bottom:8px">Modération des avis clients : seuls les avis de clients ayant acheté ou loué le robot, ou payé le service concerné, peuvent être publiés. Ils apparaissent ici et dans la page Avis dès leur publication.</p><div id="adminReviews" data-dyn></div></div></div>
     <div class="tabpane" id="a-payments" hidden>
       <div id="payConfigCards" data-dyn></div>
       <div class="card glass" style="margin-top:18px"><h3 class="adm-h">Paiements Whop et NOWPayments</h3><div id="adminPayments" data-dyn></div></div>
@@ -1987,6 +2000,7 @@ header{top:calc(14px + env(safe-area-inset-top,0px));margin-top:calc(14px + env(
     <a href="#/code" data-go="code">Service de codage</a>
     <a href="#/provider" data-go="provider">Service prestataires</a>
     <a href="#/quote" data-go="quote">Devis</a>
+    <a href="#/reviews" data-go="reviews">Avis</a>
     <a href="#/client" data-go="client">Espace client</a>
    </nav>
   </div>
@@ -10217,5 +10231,963 @@ renderLegal();
  .tk2-arrow,.tk2-arrow .tip-ring{animation:none}
 }
 </style>
+<style>
+/* ===== v33 : liens de paiement services + page Avis ===== */
+/* app bar mobile : 6 onglets (Avis ajouté), libellés courts lisibles */
+@media(max-width:860px){
+ .tabbar{grid-template-columns:repeat(6,1fr);gap:2px}
+ .tabbar a{font-size:9.5px;letter-spacing:-.02em;padding:4px 0}
+ .tabbar a svg{width:21px;height:21px}
+}
+@media(max-width:380px){.tabbar a{font-size:9px}}
+/* page publique de paiement d'un service sur mesure */
+.pl-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:20px;align-items:start;padding-bottom:70px}
+.pl-price{font-size:clamp(34px,5vw,46px);font-weight:800;letter-spacing:-.03em;line-height:1.05}
+.pl-desc{white-space:pre-line;color:var(--ink2);line-height:1.65;overflow-wrap:anywhere}
+.pl-meta{display:grid;gap:12px;margin-top:22px}
+.pl-meta>div{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);background:var(--glass);border-radius:16px;padding:14px 16px}
+.pl-meta .ic{flex:none;width:36px;height:36px;border-radius:11px;background:var(--inv);color:var(--inv-ink);display:grid;place-items:center;font-weight:800}
+.pl-meta b{display:block;font-size:14.5px}
+.pl-meta span{display:block;color:var(--muted);font-size:13.5px;line-height:1.5;margin-top:2px;overflow-wrap:anywhere}
+.pl-paid{border:1px solid var(--line2);background:var(--glass2);border-radius:16px;padding:15px 17px;margin-bottom:18px}
+/* page Avis */
+.rev-hero{display:flex;gap:28px;align-items:center;flex-wrap:wrap;margin-bottom:22px}
+.rev-avg{font-size:58px;font-weight:800;letter-spacing:-.04em;line-height:1}
+.rev-cards{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding-bottom:26px}
+.rev-card{border-radius:20px;padding:21px}
+.rev-card .rhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.rev-card .rhead b{font-size:15.5px}
+.rev-card p{color:var(--ink2);font-size:14.5px;line-height:1.6;margin-top:9px;overflow-wrap:anywhere}
+/* avis service dans l'espace client */
+.svc-review{border:1px solid var(--line);background:var(--glass);border-radius:18px;padding:18px;margin-top:14px}
+/* superadmin : liens de paiement */
+.pl-url{display:flex;gap:8px;flex-wrap:wrap;margin-top:11px;flex-basis:100%}
+.pl-url input{flex:1;min-width:200px;padding:11px 13px;border-radius:11px;border:1px solid var(--line);background:var(--glass);color:var(--ink);outline:0;min-height:44px;font-family:var(--mono);font-size:12.5px}
+.pl-check{display:flex;gap:10px;align-items:center;font-weight:700;font-size:14px;min-height:44px;cursor:pointer}
+.pl-check input{width:20px;height:20px;accent-color:var(--ink)}
+@media(max-width:900px){.pl-grid{grid-template-columns:1fr}}
+@media(max-width:760px){.rev-cards{grid-template-columns:1fr}.rev-avg{font-size:46px}}
+</style>
+<script>
+/* ===== v33 : liens de paiement pour services particuliers + page Avis
+   - Superadmin -> onglet « Liens de paiement » : titre, description, prix,
+     date de livraison estimée, support Telegram, actif/masqué. Les liens
+     sont inclus dans l'état sauvegardé du site (comme les robots) :
+     le lien partagé fonctionne chez le client, sur le serveur comme
+     dans le navigateur sans backend.
+   - Page publique #/payer/<id> : titre, description, prix, livraison
+     estimée, support Telegram, paiement par le même checkout existant
+     (carte bancaire Whop / crypto NOWPayments via /api/checkout quand
+     configuré côté serveur, sinon simulation clairement étiquetée).
+   - Après achat, le client laisse son avis sur le service depuis son
+     espace client (Achats & paiements), badge « Achat vérifié ».
+   - Nouvelle page Avis / Reviews : tous les avis clients (robots +
+     services sur mesure), note moyenne, filtres, état vide honnête.
+     Onglet dans l'app bar mobile (6 onglets), menu PC, menu mobile
+     et footer. */
+Object.assign(I18N,{
+ "Avis":"Reviews","Avis clients":"Client reviews",
+ "Avis clients (robots et services)":"Client reviews (robots and services)",
+ "Modération des avis clients : seuls les avis de clients ayant acheté ou loué le robot, ou payé le service concerné, peuvent être publiés. Ils apparaissent ici et dans la page Avis dès leur publication.":
+  "Client review moderation: only reviews from clients who bought or rented the robot, or paid for the service, can be published. They appear here and on the Reviews page as soon as they are posted."
+});
+['reviews','payer'].forEach(function(v){if(VIEWS.indexOf(v)<0)VIEWS.push(v);});
+TITLES.reviews='Avis clients — EDGEFX';TITLES_EN.reviews='Client Reviews — EDGEFX';
+TITLES.payer='Paiement du service — EDGEFX';TITLES_EN.payer='Service checkout — EDGEFX';
+
+var PAY_LINKS=[];
+var curPayLinkId=null,svcPayMethod='whop',svcPayBusy=false,revFilter='all';
+var svcRating={},editingPayLinkId=null;
+var payLinkDraft={title:'',desc:'',price:'',delivery:'',telegram:'https://t.me/edgefxsav',active:true};
+
+function normalizePayLink(raw){
+ if(!raw||typeof raw!=='object'||!raw.id||!raw.title)return null;
+ var price=parseFloat(raw.price);
+ return{id:String(raw.id).replace(/[^a-zA-Z0-9_-]/g,''),
+  title:String(raw.title).slice(0,140),
+  desc:strOr(raw.desc).slice(0,2000),
+  price:isFinite(price)&&price>0?Math.round(price*100)/100:0,
+  delivery:/^\d{4}-\d{2}-\d{2}$/.test(strOr(raw.delivery))?raw.delivery:'',
+  telegram:/^https:\/\//.test(strOr(raw.telegram))?raw.telegram:'',
+  active:raw.active!==false,
+  createdAt:strOr(raw.createdAt)};
+}
+function payLinkById(id){
+ return PAY_LINKS.filter(function(l){return l.id===id;})[0]||null;
+}
+function payLinkUrl(id){
+ var domain='edgefx.fr';
+ try{
+  if(typeof emailConfig!=='undefined'&&emailConfig.domain)
+   domain=String(emailConfig.domain).replace(/^https?:\/\//,'')
+    .replace(/\/.*$/,'')||domain;
+ }catch(e){}
+ return 'https://'+domain+'/#/payer/'+id;
+}
+function fmtDelivery(iso){
+ if(!iso)return L('À confirmer ensemble sur Telegram',
+                   'To confirm together on Telegram');
+ var p=String(iso).split('-');
+ if(p.length!==3)return iso;
+ return LANG==='en'?p[1]+'/'+p[2]+'/'+p[0]:p[2]+'/'+p[1]+'/'+p[0];
+}
+function telegramOf(link){
+ return (link&&link.telegram)||supportLink('telegram')
+  ||'https://t.me/edgefxsav';
+}
+
+/* --- état sauvegardé : liens de paiement + avis services inclus --- */
+publicReviews=function(list){
+ return (Array.isArray(list)?list:[]).filter(function(r){
+  return r&&typeof r==='object'&&r.id&&(r.robotId||r.serviceId)&&!r.demo;
+ }).map(function(r){
+  return{id:String(r.id),robotId:strOr(r.robotId),
+   serviceId:strOr(r.serviceId),serviceTitle:strOr(r.serviceTitle),
+   name:strOr(r.name),
+   rating:Math.min(5,Math.max(1,numOr(r.rating,5))),
+   text:strOr(r.text),textEn:strOr(r.textEn),date:strOr(r.date),
+   verified:!!r.verified};
+ });
+};
+var _collectSiteState33=collectSiteState;
+collectSiteState=function(){
+ var state=_collectSiteState33();
+ state.payLinks=cloneJson(PAY_LINKS,[]);
+ return state;
+};
+var _applySiteState33=applySiteState;
+applySiteState=function(state,source){
+ if(state&&typeof state==='object'&&Array.isArray(state.products)){
+  var seen={},links=[];
+  (Array.isArray(state.payLinks)?state.payLinks:[]).forEach(function(raw){
+   var l=normalizePayLink(cloneJson(raw,null));
+   if(l&&l.id&&l.price>0&&!seen[l.id]){seen[l.id]=1;links.push(l);}
+  });
+  PAY_LINKS=links;
+ }
+ var r=_applySiteState33(state,source);
+ renderPayLinksAdmin();renderReviewsPage();
+ if(curView==='payer')renderPayerPage();
+ return r;
+};
+var _finishSiteStateLoad33=finishSiteStateLoad;
+finishSiteStateLoad=function(){
+ _finishSiteStateLoad33();
+ renderPayLinksAdmin();renderReviewsPage();
+ if(curView==='payer')renderPayerPage();
+};
+
+/* --- un service payé ne génère pas de licence robot --- */
+var _modeLabel33=modeLabel;
+modeLabel=function(mode){
+ if(mode==='service')
+  return L('Service sur mesure · paiement unique',
+           'Custom service · one-off payment');
+ return _modeLabel33(mode);
+};
+var _generateLicences33=generateLicencesForOrder;
+generateLicencesForOrder=function(order){
+ if(!order)return [];
+ var keep=order.items;
+ order.items=keep.filter(function(i){return !i.serviceId;});
+ var created=_generateLicences33(order);
+ order.items=keep;
+ return created;
+};
+
+/* ================= superadmin : liens de paiement ================= */
+function injectPayLinksAdmin(){
+ var aside=document.querySelector('#view-admin .side');
+ var shell=document.querySelector('#view-admin .shell');
+ if(!aside||!shell||$('a-paylinks'))return;
+ var btn=document.createElement('button');
+ btn.setAttribute('data-tab','a-paylinks');
+ btn.setAttribute('role','tab');
+ btn.setAttribute('aria-selected','false');
+ btn.innerHTML='<span class="ic">⛓</span> <span id="payLinksTabLbl"></span>';
+ btn.onclick=function(){tab(btn);};
+ var paymentsBtn=aside.querySelector('[data-tab="a-payments"]');
+ aside.insertBefore(btn,paymentsBtn||null);
+ var pane=document.createElement('div');
+ pane.className='tabpane';pane.id='a-paylinks';pane.hidden=true;
+ pane.innerHTML='<div class="card glass" data-dyn id="payLinksAdmin"></div>';
+ shell.children[1].appendChild(pane);
+}
+function syncPayLinksTabLabel(){
+ var el=$('payLinksTabLbl');
+ if(el)el.textContent=L('Liens de paiement','Payment links');
+}
+function plDraft(field,value){payLinkDraft[field]=value;}
+function renderPayLinksAdmin(){
+ var box=$('payLinksAdmin');if(!box)return;
+ var d=payLinkDraft;
+ var list=PAY_LINKS.length?PAY_LINKS.map(function(l){
+  return '<div class="rowline"><div class="grow"><b>'+esc(l.title)+'</b> '
+   +statusPill({active:['Actif','Active'],paused:['Masqué','Hidden']},
+               l.active?'active':'paused')
+   +'<div class="small muted"><b style="color:var(--ink)">'+money(l.price)
+   +'</b> · '+L('Livraison estimée','Estimated delivery')+' : '
+   +fmtDelivery(l.delivery)
+   +(l.telegram?' · Telegram : '+esc(l.telegram):'')+'</div>'
+   +(l.desc?'<div class="small muted">'+esc(l.desc)+'</div>':'')
+   +'</div>'
+   +'<button class="btn solid sm" type="button" onclick="copyPayLink(\''
+   +l.id+'\')">'+L('Copier le lien','Copy link')+'</button>'
+   +'<button class="btn ghost sm" type="button" onclick="openPayLink(\''
+   +l.id+'\')">'+L('Aperçu client','Client preview')+'</button>'
+   +'<button class="btn ghost sm" type="button" onclick="editPayLink(\''
+   +l.id+'\')">'+L('Modifier','Edit')+'</button>'
+   +'<button class="btn ghost sm" type="button" onclick="togglePayLink(\''
+   +l.id+'\')">'+(l.active?L('Masquer','Hide'):L('Activer','Activate'))
+   +'</button>'
+   +'<button class="x" type="button" onclick="deletePayLink(\''+l.id
+   +'\')" aria-label="'+L('Supprimer le lien','Delete link')+'">✕</button>'
+   +'<div class="pl-url"><input readonly value="'+esc(payLinkUrl(l.id))
+   +'" aria-label="'+L('Lien de paiement à partager','Payment link to share')
+   +'" onclick="this.select()">'
+   +'<button class="btn ghost sm" type="button" onclick="copyPayLink(\''
+   +l.id+'\')">'+L('Copier','Copy')+'</button></div>'
+   +'</div>';
+ }).join('')
+  :emptyBox('Aucun lien de paiement pour le moment. Crée le premier ci-dessus : il sera sauvegardé automatiquement et partageable à ton client.',
+            'No payment link yet. Create the first one above: it will be saved automatically and ready to share with your client.');
+ box.innerHTML='<h3 class="adm-h">'
+  +L('Liens de paiement — services particuliers',
+     'Payment links — custom services')+'</h3>'
+  +'<p class="small muted" style="margin-bottom:16px">'
+  +L('Pour un devis particulier ou un service tiers (application mobile, projet sur mesure…) : crée un lien avec son titre, sa description, son prix, sa date de livraison estimée et le support Telegram. Envoie le lien à ton client : il paie sur le site par carte bancaire ou en crypto, avec le même checkout que les robots, puis il peut laisser son avis depuis son espace client. Les liens sont sauvegardés automatiquement, comme les robots.',
+     'For a specific quote or a third-party service (mobile app, custom project…): create a link with its title, description, price, estimated delivery date and Telegram support. Send the link to your client: they pay on the site by card or crypto, with the same checkout as the robots, then they can leave a review from their client area. Links are saved automatically, just like robots.')
+  +'</p>'
+  +'<form class="form" onsubmit="submitPayLink(event)">'
+  +'<div class="f2">'
+  +'<div class="field"><label for="plTitle">'
+  +L('Titre du produit / service','Product / service title')
+  +'</label><input id="plTitle" required maxlength="140" value="'
+  +esc(d.title)+'" placeholder="'
+  +L('Ex. Application mobile white label — pack complet',
+       'E.g. White-label mobile app — full pack')
+  +'" oninput="plDraft(\'title\',this.value)"></div>'
+  +'<div class="field"><label for="plPrice">'
+  +L('Prix (€, paiement unique)','Price (€, one-off payment)')
+  +'</label><input id="plPrice" type="number" min="0" step="0.01" required value="'
+  +esc(d.price)+'" placeholder="499,99" oninput="plDraft(\'price\',this.value)"></div>'
+  +'</div>'
+  +'<div class="field"><label for="plDesc">'
+  +L('Description','Description')
+  +'</label><textarea id="plDesc" maxlength="2000" placeholder="'
+  +L('Ce que le client reçoit, ce qui est inclus, les étapes…',
+       'What the client gets, what is included, the steps…')
+  +'" oninput="plDraft(\'desc\',this.value)">'+esc(d.desc)+'</textarea></div>'
+  +'<div class="f2">'
+  +'<div class="field"><label for="plDelivery">'
+  +L('Date de livraison estimée','Estimated delivery date')
+  +'</label><input id="plDelivery" type="date" value="'+esc(d.delivery)
+  +'" onchange="plDraft(\'delivery\',this.value)"></div>'
+  +'<div class="field"><label for="plTelegram">'
+  +L('Support Telegram','Telegram support')
+  +'</label><input id="plTelegram" value="'+esc(d.telegram)
+  +'" placeholder="https://t.me/edgefxsav" oninput="plDraft(\'telegram\',this.value)"></div>'
+  +'</div>'
+  +'<label class="pl-check"><input type="checkbox" '
+  +(d.active?'checked ':'')
+  +'onchange="plDraft(\'active\',this.checked)"> '
+  +L('Lien actif (le client peut payer)','Active link (client can pay)')
+  +'</label>'
+  +'<div style="display:flex;gap:10px;flex-wrap:wrap">'
+  +'<button class="btn solid sm" type="submit">'
+  +(editingPayLinkId
+    ?L('Enregistrer les modifications','Save changes')
+    :L('Créer le lien de paiement','Create payment link'))
+  +'</button>'
+  +(editingPayLinkId
+    ?'<button class="btn ghost sm" type="button" onclick="newPayLink()">'
+     +L('Nouveau lien','New link')+'</button>':'')
+  +'</div></form>'
+  +'<h3 class="adm-h" style="margin-top:28px">'
+  +L('Tes liens de paiement','Your payment links')+'</h3>'
+  +list;
+}
+function submitPayLink(e){
+ e.preventDefault();
+ var title=String(payLinkDraft.title||'').trim();
+ var price=parseFloat(String(payLinkDraft.price).replace(',','.'));
+ if(!title||!(price>0)){
+  toast(L('Indique un titre et un prix supérieur à 0 €.',
+          'Enter a title and a price above €0.'));
+  return;
+ }
+ var telegram=String(payLinkDraft.telegram||'').trim();
+ if(telegram&&!/^https:\/\//.test(telegram))
+  telegram='https://t.me/'+telegram.replace(/^@/,'');
+ var data={title:title,desc:String(payLinkDraft.desc||'').trim(),
+  price:Math.round(price*100)/100,
+  delivery:/^\d{4}-\d{2}-\d{2}$/.test(payLinkDraft.delivery||'')
+   ?payLinkDraft.delivery:'',
+  telegram:telegram,active:!!payLinkDraft.active};
+ if(editingPayLinkId&&payLinkById(editingPayLinkId)){
+  var l=payLinkById(editingPayLinkId);
+  Object.keys(data).forEach(function(k){l[k]=data[k];});
+  toast(L('Lien de paiement mis à jour et sauvegardé.',
+          'Payment link updated and saved.'));
+ }else{
+  var id='svc-'+Date.now().toString(36)
+   +Math.random().toString(36).slice(2,7);
+  PAY_LINKS.unshift(Object.assign({id:id,createdAt:isoDay(0)},data));
+  editingPayLinkId=id;
+  toast(L('Lien de paiement créé et sauvegardé : copie-le ci-dessous et envoie-le à ton client.',
+          'Payment link created and saved: copy it below and send it to your client.'));
+ }
+ scheduleSiteSave();
+ renderPayLinksAdmin();
+}
+function editPayLink(id){
+ var l=payLinkById(id);if(!l)return;
+ editingPayLinkId=id;
+ payLinkDraft={title:l.title,desc:l.desc,price:String(l.price),
+  delivery:l.delivery,telegram:l.telegram,active:l.active};
+ renderPayLinksAdmin();
+ var el=$('plTitle');
+ if(el){el.focus();el.scrollIntoView({behavior:'smooth',block:'center'});}
+}
+function newPayLink(){
+ editingPayLinkId=null;
+ payLinkDraft={title:'',desc:'',price:'',delivery:'',
+  telegram:'https://t.me/edgefxsav',active:true};
+ renderPayLinksAdmin();
+ var el=$('plTitle');if(el)el.focus();
+}
+function togglePayLink(id){
+ var l=payLinkById(id);if(!l)return;
+ l.active=!l.active;
+ if(editingPayLinkId===id)payLinkDraft.active=l.active;
+ scheduleSiteSave();renderPayLinksAdmin();
+ toast(l.active
+  ?L('Lien activé : le client peut payer.','Link activated: the client can pay.')
+  :L('Lien masqué : la page de paiement affiche « indisponible ».',
+     'Link hidden: the payment page shows “unavailable”.'));
+}
+function deletePayLink(id){
+ PAY_LINKS=PAY_LINKS.filter(function(l){return l.id!==id;});
+ if(editingPayLinkId===id){
+  editingPayLinkId=null;
+  payLinkDraft={title:'',desc:'',price:'',delivery:'',
+   telegram:'https://t.me/edgefxsav',active:true};
+ }
+ scheduleSiteSave();renderPayLinksAdmin();
+ toast(L('Lien de paiement supprimé.','Payment link deleted.'));
+}
+function copyPayLink(id){
+ copyText12(payLinkUrl(id),
+  L('Lien de paiement copié : envoie-le à ton client.',
+    'Payment link copied: send it to your client.'));
+}
+function openPayLink(id){
+ curPayLinkId=id;
+ var h='#/payer/'+id;
+ if(location.hash===h)go('payer');else location.hash=h;
+}
+</script>
+<script>
+/* ===== v33 (suite) : page publique #/payer/<id> + avis ===== */
+function myServiceOrders(serviceId){
+ return DB.orders.filter(function(o){
+  return o.mine&&(o.status==='paid'||o.status==='active')
+   &&o.items.some(function(i){return i.serviceId===serviceId;});
+ });
+}
+function myPaidServices(){
+ var seen={},out=[];
+ DB.orders.filter(function(o){
+  return o.mine&&(o.status==='paid'||o.status==='active');
+ }).forEach(function(o){
+  o.items.forEach(function(i){
+   if(i.serviceId&&!seen[i.serviceId]){
+    seen[i.serviceId]=1;out.push(i);
+   }
+  });
+ });
+ return out;
+}
+function ownServiceReview(serviceId){
+ return DB.reviews.filter(function(r){
+  return r.serviceId===serviceId&&r.mine;
+ })[0]||null;
+}
+function setSvcPay(m){
+ svcPayMethod=m;
+ var w=$('svcPayWhop'),c=$('svcPayCrypto'),btn=$('svcPayBtn');
+ var link=payLinkById(curPayLinkId);
+ if(w){w.classList.toggle('on',m==='whop');
+  w.setAttribute('aria-checked',m==='whop'?'true':'false');}
+ if(c){c.classList.toggle('on',m==='crypto');
+  c.setAttribute('aria-checked',m==='crypto'?'true':'false');}
+ if(btn&&link)btn.textContent=m==='crypto'
+  ?L('Payer ','Pay ')+money(link.price)+L(' en crypto',' with crypto')
+  :L('Payer ','Pay ')+money(link.price)
+   +L(' par carte bancaire',' by card');
+}
+function renderPayerPage(){
+ var box=$('payerBox');if(!box)return;
+ var prevName=($('svcName')||{}).value;
+ var prevEmail=($('svcEmail')||{}).value;
+ if(!siteState.loadSettled){
+  box.innerHTML='<div class="pagehead"><span class="k">EDGEFX</span>'
+   +'<h1>'+L('Chargement du service…','Loading the service…')+'</h1></div>'
+   +'<div class="empty glass" role="status">'
+   +L('Un instant, on récupère ton lien de paiement.',
+      'One moment, we are loading your payment link.')+'</div>';
+  return;
+ }
+ var link=payLinkById(curPayLinkId);
+ if(!link||!link.active){
+  box.innerHTML='<div class="pagehead"><span class="k">EDGEFX</span>'
+   +'<h1>'+L('Ce lien de paiement est indisponible.',
+             'This payment link is unavailable.')+'</h1>'
+   +'<p>'+L('Le lien a peut-être été masqué ou remplacé. Écris au support Telegram : on te renvoie le bon lien tout de suite.',
+            'The link may have been hidden or replaced. Message Telegram support: we will send you the right link right away.')
+   +'</p></div>'
+   +'<div style="display:flex;gap:10px;flex-wrap:wrap;padding-bottom:70px">'
+   +'<a class="btn solid" href="'+esc(telegramOf(link))
+   +'" target="_blank" rel="noopener">Support Telegram</a>'
+   +'<button class="btn ghost" type="button" onclick="go(\'home\')">'
+   +L('Retour à l’accueil','Back to home')+'</button></div>';
+  return;
+ }
+ var name=prevName!=null?prevName:(clientSession.name||'');
+ var email=prevEmail!=null?prevEmail:(clientSession.email||'');
+ var alreadyPaid=myServiceOrders(link.id).length>0;
+ box.innerHTML='<div class="pagehead" style="padding-bottom:26px">'
+  +'<span class="k">'+L('Service sur mesure EDGEFX',
+                        'EDGEFX custom service')+'</span>'
+  +'<h1>'+esc(link.title)+'</h1>'
+  +'<p>'+L('Paiement unique, par carte bancaire ou en crypto. Ton compte client est créé automatiquement avec ton e-mail : tu y suivras ton service et tu pourras laisser ton avis après l’achat.',
+           'One-off payment, by card or crypto. Your client account is created automatically with your email: you will track your service there and can leave your review after purchase.')
+  +'</p></div>'
+  +'<div class="pl-grid">'
+  +'<section class="card glass" aria-label="'
+  +L('Détail du service','Service details')+'">'
+  +'<span class="tag">'+L('Paiement unique','One-off payment')+'</span>'
+  +'<div class="pl-price" style="margin-top:14px">'+money(link.price)+'</div>'
+  +(link.desc?'<p class="pl-desc" style="margin-top:16px">'
+    +esc(link.desc)+'</p>':'')
+  +'<div class="pl-meta">'
+  +'<div><span class="ic" aria-hidden="true">◷</span><div><b>'
+  +L('Livraison estimée','Estimated delivery')+'</b><span>'
+  +fmtDelivery(link.delivery)+'</span></div></div>'
+  +'<div><span class="ic" aria-hidden="true">✈</span><div><b>'
+  +'Support Telegram</b><span>'
+  +L('Une question avant ou après le paiement ? Écris-nous, on te répond en direct.',
+      'A question before or after payment? Message us, we reply directly.')
+  +'</span></div></div>'
+  +'<div><span class="ic" aria-hidden="true">★</span><div><b>'
+  +L('Ton avis après l’achat','Your review after purchase')+'</b><span>'
+  +L('Depuis ton espace client, avec le badge « Achat vérifié » dans la page Avis.',
+      'From your client area, with the “Verified purchase” badge on the Reviews page.')
+  +'</span></div></div>'
+  +'</div>'
+  +'<a class="btn ghost" style="margin-top:20px" href="'
+  +esc(telegramOf(link))+'" target="_blank" rel="noopener">'
+  +L('Écrire au support Telegram','Message Telegram support')+'</a>'
+  +'</section>'
+  +'<aside class="card glass" aria-label="'
+  +L('Paiement','Checkout')+'">'
+  +(alreadyPaid
+    ?'<div class="pl-paid"><b>'
+     +L('Tu as déjà payé ce service.','You already paid for this service.')
+     +'</b><div class="small muted" style="margin-top:5px">'
+     +L('Retrouve-le dans ton espace client, et laisse ton avis quand tu veux.',
+        'Find it in your client area, and leave your review whenever you like.')
+     +'</div><button class="btn solid sm" type="button" style="margin-top:12px" onclick="goClientTab(\'c-orders\')">'
+     +L('Ouvrir mon espace client','Open my client area')+'</button></div>'
+    :'')
+  +'<h3 style="font-size:19px;margin-bottom:6px">'
+  +L('Payer ce service','Pay for this service')+'</h3>'
+  +'<p class="small muted" style="margin-bottom:16px">'
+  +(clientSession.email
+    ?L('Connecté : ','Signed in: ')+esc(clientSession.email)
+     +L(' — ton service sera rattaché à ce compte.',
+        ' — your service will be linked to this account.')
+    :L('Ton compte client sera créé avec cet e-mail, sans mot de passe : connexion par code reçu par e-mail.',
+       'Your client account will be created with this email, no password: sign in with a code received by email.'))
+  +'</p>'
+  +'<form class="form" onsubmit="payServiceLink(event)">'
+  +'<div class="field"><label for="svcName">'+L('Nom','Name')
+  +'</label><input id="svcName" type="text" autocomplete="name" value="'
+  +esc(name)+'" placeholder="'+L('Ton nom','Your name')+'"></div>'
+  +'<div class="field"><label for="svcEmail">'
+  +L('E-mail du compte client','Client account email')
+  +'</label><input id="svcEmail" type="email" autocomplete="email" required value="'
+  +esc(email)+'" placeholder="ton@email.fr"></div>'
+  +'<div><p class="small" style="font-weight:700;margin-bottom:8px">'
+  +L('Moyen de paiement','Payment method')+'</p>'
+  +'<div class="paygrid" role="radiogroup" aria-label="'
+  +L('Moyen de paiement','Payment method')
+  +'" style="grid-template-columns:1fr">'
+  +'<button type="button" class="payopt'+(svcPayMethod==='whop'?' on':'')
+  +'" id="svcPayWhop" role="radio" aria-checked="'
+  +(svcPayMethod==='whop'?'true':'false')
+  +'" onclick="setSvcPay(\'whop\')"><span class="pic">▭</span><span><b>'
+  +L('Carte bancaire','Bank card')+'</b><span>'
+  +L('Paiement sécurisé par carte','Secure card payment')
+  +'</span></span></button>'
+  +'<button type="button" class="payopt'+(svcPayMethod==='crypto'?' on':'')
+  +'" id="svcPayCrypto" role="radio" aria-checked="'
+  +(svcPayMethod==='crypto'?'true':'false')
+  +'" onclick="setSvcPay(\'crypto\')"><span class="pic">₿</span><span><b>'
+  +'Crypto</b><span>'+L('Crypto : BTC, ETH ou USDT',
+                        'Crypto: BTC, ETH or USDT')
+  +'</span></span></button>'
+  +'</div></div>'
+  +'<button class="btn solid" id="svcPayBtn" type="submit" style="width:100%">'
+  +(svcPayMethod==='crypto'
+    ?L('Payer ','Pay ')+money(link.price)+L(' en crypto',' with crypto')
+    :L('Payer ','Pay ')+money(link.price)
+     +L(' par carte bancaire',' by card'))
+  +'</button>'
+  +'<p class="small muted" style="text-align:center">'
+  +L('Livraison estimée : ','Estimated delivery: ')
+  +fmtDelivery(link.delivery)+' · '
+  +L('Support Telegram en direct','Direct Telegram support')+'</p>'
+  +'</form></aside></div>';
+}
+function serviceOrderItem(link){
+ return{id:'service:'+link.id,name:link.title,mode:'service',
+  price:link.price,serviceId:link.id};
+}
+function startServiceRealCheckout(provider,email,name,link){
+ if(!name)name=firstNameOf('',email);
+ ensureAccount(email,name,'purchase');
+ var btn=$('svcPayBtn');
+ if(btn){btn.disabled=true;
+  btn.textContent=L('Création du paiement…','Creating checkout…');}
+ apiCall('/api/checkout','POST',
+  {robot:link.title,robotId:'service:'+link.id,plan:'lifetime',
+   price:link.price,email:email,provider:provider,
+   serviceId:link.id,title:link.title,description:link.desc,
+   deliveryDate:link.delivery},
+  15000).then(function(result){
+  var d=result.data||{};
+  var url=d.payment_url||d.paymentUrl||d.checkout_url
+   ||d.checkoutUrl||d.url||'';
+  if(result.ok&&/^https:\/\//i.test(String(url))){
+   var item=serviceOrderItem(link);
+   var order={id:'CMD-'+(323+DB.orders.length),client:name,mail:email,
+    items:[item],total:link.price,
+    pay:provider==='nowpayments'?'Crypto'
+     :L('Carte bancaire','Bank card'),
+    status:'pending',date:L('Aujourd’hui','Today'),
+    mine:clientSession.email===email,real:true};
+   DB.orders.unshift(order);
+   DB.payments.unshift({id:'PAY-'+(504+DB.payments.length),
+    orderId:order.id,client:name,mail:email,
+    provider:provider==='nowpayments'?'now':'whop',
+    amount:link.price,status:'pending',
+    asset:provider==='nowpayments'?'Crypto':'Carte',
+    date:order.date,real:true,paymentUrl:String(url)});
+   renderAll();go('checkout');
+   if($('checkoutFlow'))$('checkoutFlow').innerHTML=
+    '<div style="text-align:center;padding:22px 6px">'
+    +'<span class="tag">'+(provider==='nowpayments'?'Crypto'
+      :L('Carte bancaire','Bank card'))+'</span>'
+    +'<h3 style="font-size:26px;margin:14px 0 8px">'
+    +L('Redirection vers le paiement sécurisé…',
+       'Redirecting to secure checkout…')+'</h3>'
+    +'<p class="muted">'+esc(link.title)+' · '+money(link.price)+'<br>'
+    +L('Livraison estimée : ','Estimated delivery: ')
+    +fmtDelivery(link.delivery)+'<br>'
+    +L('Après confirmation du paiement, ton service démarre : suivi dans ton espace client, et tu pourras y laisser ton avis.',
+       'After payment confirmation, your service starts: tracking in your client area, where you can leave your review.')
+    +'</p><a class="btn solid" style="margin-top:22px" href="'
+    +esc(String(url))+'">'
+    +L('Ouvrir la page de paiement','Open the checkout page')
+    +'</a></div>';
+   setTimeout(function(){window.location.assign(String(url));},400);
+   return;
+  }
+  if(btn)btn.disabled=false;
+  renderPayerPage();
+  toast(L('Le paiement réel n’a pas pu démarrer (erreur '+result.status+'). Réessaie dans un instant, ou contacte le support Telegram.',
+          'Real checkout could not start (error '+result.status+'). Try again in a moment, or contact Telegram support.'));
+ });
+}
+function payServiceLink(e){
+ e.preventDefault();
+ if(svcPayBusy)return;
+ var link=payLinkById(curPayLinkId);
+ if(!link||!link.active){
+  toast(L('Ce lien de paiement est indisponible.',
+          'This payment link is unavailable.'));
+  renderPayerPage();return;
+ }
+ var email=normEmail(($('svcEmail')||{}).value||clientSession.email);
+ var name=(($('svcName')||{}).value||clientSession.name||'').trim();
+ if(!validEmail(email)){
+  toast(L('Indique l’e-mail de ton compte client : ton service y sera rattaché.',
+          'Enter your client account email: your service will be linked to it.'));
+  var inp=$('svcEmail');if(inp)inp.focus();
+  return;
+ }
+ if(!name)name=firstNameOf('',email);
+ var provider=svcPayMethod==='crypto'?'nowpayments':'whop';
+ var btn=$('svcPayBtn');
+ svcPayBusy=true;
+ if(btn){btn.disabled=true;
+  btn.textContent=L('Connexion au paiement…','Connecting to checkout…');}
+ fetchPayHealth(true).then(function(h){
+  svcPayBusy=false;
+  var configured=provider==='whop'?h.whop:h.nowpayments;
+  if(h.present&&configured){
+   startServiceRealCheckout(provider,email,name,link);
+   return;
+  }
+  simPayNote=h.present
+   ?L((provider==='whop'
+        ?L('Le paiement par carte bancaire','Card payment')
+        :L('Le paiement en crypto','Crypto payment'))
+      +' n’est pas encore configuré côté serveur : ce parcours est une simulation, aucune carte ni crypto ne sera débitée.',
+      (provider==='whop'?'Card payment':'Crypto payment')
+      +' is not configured on the server yet: this flow is a simulation, no card or crypto will be charged.')
+   :L('Le serveur de paiement n’est pas détecté ici (aperçu) : ce parcours est une simulation. Sur edgefx.fr, le paiement réel de ce service démarre automatiquement, par carte bancaire ou en crypto.',
+      'The payment server is not detected here (preview): this flow is a simulation. On edgefx.fr, real payment for this service starts automatically, by card or crypto.');
+  ensureAccount(email,name,'purchase');
+  var item=serviceOrderItem(link);
+  var order={id:'CMD-'+(323+DB.orders.length),client:name,mail:email,
+   items:[item],total:link.price,
+   pay:provider==='nowpayments'?'Crypto':L('Carte bancaire','Bank card'),
+   status:'pending',date:L('Aujourd’hui','Today'),
+   mine:clientSession.email===email};
+  DB.orders.unshift(order);
+  var payment={id:'PAY-'+(504+DB.payments.length),orderId:order.id,
+   client:name,mail:email,
+   provider:provider==='nowpayments'?'now':'whop',
+   amount:link.price,status:'pending',
+   asset:provider==='nowpayments'?currentCrypto:'Carte',
+   date:order.date};
+  DB.payments.unshift(payment);
+  renderAll();
+  openPaymentFlow(payment.id);
+  addSimPayNote();
+ }).catch(function(){
+  svcPayBusy=false;renderPayerPage();
+ });
+}
+function goServiceReview(email){
+ if(clientSession.email
+    &&normEmail(clientSession.email)===normEmail(email))
+  goClientTab('c-orders');
+ else openClientLogin(email,'c-orders',true);
+}
+var _validatePayment33=validatePayment;
+validatePayment=function(paymentId){
+ var p=paymentById(paymentId);
+ var order=p?orderById(p.orderId):null;
+ _validatePayment33(paymentId);
+ if(!order||!$('checkoutFlow'))return;
+ var item=order.items.filter(function(i){return i.serviceId;})[0];
+ if(!item)return;
+ var box=$('checkoutFlow').firstElementChild;
+ if(!box)return;
+ box.innerHTML=box.innerHTML
+  .replace('Licence active dans ton espace client, commande confirmée dans le superadmin.',
+           'Commande confirmée : ton service démarre, le suivi se fait dans ton espace client.')
+  .replace('Licence active in your client area, order confirmed in the super admin.',
+           'Order confirmed: your service starts, tracking happens in your client area.')
+  .replace('Compte créé automatiquement avec l’e-mail du paiement, licence rattachée à cette adresse.',
+           'Compte créé automatiquement avec l’e-mail du paiement, ton service y est rattaché.')
+  .replace('Account created automatically with the payment email, licence linked to this address.',
+           'Account created automatically with the payment email, your service is linked to it.');
+ if(box.querySelector('#servicePaidBox'))return;
+ var link=payLinkById(item.serviceId);
+ box.insertAdjacentHTML('beforeend',
+  '<div class="account-box" id="servicePaidBox">'
+  +'<b>'+L('Ton service : ','Your service: ')+esc(item.name)+'</b>'
+  +'<p class="small muted" style="margin:7px 0 13px">'
+  +(link&&link.delivery
+    ?L('Livraison estimée : ','Estimated delivery: ')
+     +fmtDelivery(link.delivery)+'. ':'')
+  +L('Une question ? Écris au support Telegram. Et dès que tu le souhaites, laisse ton avis sur ce service depuis ton espace client (Achats & paiements) : il apparaîtra dans la page Avis avec le badge « Achat vérifié ».',
+     'Any question? Message Telegram support. And whenever you like, leave your review of this service from your client area (Purchases & payments): it will appear on the Reviews page with the “Verified purchase” badge.')
+  +'</p><div style="display:flex;gap:10px;flex-wrap:wrap">'
+  +'<button class="btn solid sm" type="button" onclick="goServiceReview(\''
+  +esc(normEmail(order.mail))+'\')">'
+  +L('Donner mon avis','Leave my review')+'</button>'
+  +'<a class="btn ghost sm" href="'+esc(telegramOf(link))
+  +'" target="_blank" rel="noopener">Support Telegram</a>'
+  +'</div></div>');
+};
+
+/* --- espace client : avis sur les services payés --- */
+function setServiceRating(serviceId,n){
+ svcRating[serviceId]=n;
+ var box=$('svcStars-'+serviceId);
+ if(box)box.querySelectorAll('button').forEach(function(b,i){
+  b.classList.toggle('on',i<n);
+ });
+}
+function submitServiceReview(e,serviceId){
+ e.preventDefault();
+ if(!myServiceOrders(serviceId).length){
+  toast(L('Avis réservé aux clients ayant payé ce service.',
+          'Reviews are reserved for clients who paid for this service.'));
+  return;
+ }
+ var ta=$('svcReviewText-'+serviceId);
+ var text=ta?ta.value.trim():'';if(!text)return;
+ var item=myPaidServices().filter(function(i){
+  return i.serviceId===serviceId;
+ })[0];
+ var title=item?item.name
+  :((payLinkById(serviceId)||{}).title||L('Service sur mesure',
+                                          'Custom service'));
+ var mine=ownServiceReview(serviceId);
+ if(mine){
+  mine.rating=svcRating[serviceId]||mine.rating;
+  mine.text=text;mine.textEn='';mine.date=isoDay(0);
+  mine.serviceTitle=title;
+ }else{
+  DB.reviews.unshift({id:'AV-'+Date.now(),robotId:'',
+   serviceId:serviceId,serviceTitle:title,
+   name:clientSession.name
+    ||firstNameOf('',clientSession.email)||'Client',
+   mail:clientSession.email,rating:svcRating[serviceId]||5,
+   text:text,textEn:'',date:isoDay(0),
+   verified:true,demo:false,mine:true});
+ }
+ if(!backendState.present||adminAuthed)scheduleSiteSave();
+ renderAll();
+ toast(L('Merci ! Ton avis est publié dans la page Avis.',
+         'Thank you! Your review is published on the Reviews page.'));
+}
+function renderClientServiceReviews(){
+ var pane=$('c-orders');if(!pane)return;
+ var old=$('clientServiceReviews');if(old)old.remove();
+ var services=myPaidServices();
+ if(!services.length)return;
+ pane.insertAdjacentHTML('beforeend',
+  '<div class="card glass" id="clientServiceReviews" style="margin-top:18px">'
+  +'<h3 style="font-size:18px;margin-bottom:6px">'
+  +L('Mes services sur mesure & avis','My custom services & reviews')
+  +'</h3><p class="small muted">'
+  +L('Après ton achat, donne ton avis : il est publié dans la page Avis avec le badge « Achat vérifié », comme pour les robots.',
+     'After your purchase, leave your review: it is published on the Reviews page with the “Verified purchase” badge, just like robot reviews.')
+  +'</p>'
+  +services.map(function(item){
+    var link=payLinkById(item.serviceId);
+    var mine=ownServiceReview(item.serviceId);
+    if(mine&&svcRating[item.serviceId]==null)
+     svcRating[item.serviceId]=mine.rating;
+    var rating=svcRating[item.serviceId]||5;
+    return '<div class="svc-review"><b>'+esc(item.name)+'</b>'
+     +(link&&link.delivery
+       ?' <span class="tag">'+L('Livraison estimée','Estimated delivery')
+        +' · '+fmtDelivery(link.delivery)+'</span>':'')
+     +'<form class="form" style="margin-top:14px" onsubmit="submitServiceReview(event,\''
+     +esc(item.serviceId)+'\')">'
+     +'<div class="field"><label>'
+     +(mine?L('Ton avis (modifiable)','Your review (editable)')
+           :L('Donne ton avis — achat vérifié',
+              'Leave your review — verified purchase'))
+     +'</label><div class="star-input" id="svcStars-'
+     +esc(item.serviceId)+'" role="radiogroup" aria-label="'
+     +L('Ta note','Your rating')+'">'
+     +[1,2,3,4,5].map(function(n){
+        return '<button type="button" class="'
+         +(n<=rating?'on':'')
+         +'" onclick="setServiceRating(\''+esc(item.serviceId)
+         +'\','+n+')" aria-label="'+n+' / 5">★</button>';
+       }).join('')
+     +'</div></div>'
+     +'<div class="field"><label for="svcReviewText-'
+     +esc(item.serviceId)+'">'
+     +L('Ton retour d’expérience','Your experience')
+     +'</label><textarea id="svcReviewText-'+esc(item.serviceId)
+     +'" required maxlength="600" placeholder="'
+     +L('Communication, délais, résultat final…',
+        'Communication, timelines, final result…')
+     +'">'+esc(mine?mine.text:'')+'</textarea></div>'
+     +'<button class="btn solid sm" type="submit" style="justify-self:start">'
+     +(mine?L('Mettre à jour mon avis','Update my review')
+           :L('Publier mon avis','Publish my review'))
+     +'</button></form></div>';
+   }).join('')
+  +'</div>');
+}
+var _renderClient33=renderClient;
+renderClient=function(){
+ _renderClient33();
+ renderClientServiceReviews();
+};
+
+/* ================= page Avis / Reviews ================= */
+function reviewKind(r){return r.serviceId?'service':'robot';}
+function reviewTitle(r){
+ if(r.serviceId)
+  return r.serviceTitle||L('Service sur mesure','Custom service');
+ var p=prodById(r.robotId);
+ return p?p.name:(r.robotId||L('Robot','Robot'));
+}
+function setRevFilter(f){revFilter=f;renderReviewsPage();}
+function renderReviewsPage(){
+ var box=$('reviewsBox');if(!box)return;
+ var all=DB.reviews.filter(function(r){return !r.demo;});
+ var robots=all.filter(function(r){return reviewKind(r)==='robot';});
+ var services=all.filter(function(r){return reviewKind(r)==='service';});
+ var avg=all.length
+  ?all.reduce(function(a,r){return a+r.rating;},0)/all.length:0;
+ var list=all.filter(function(r){
+  return revFilter==='all'||reviewKind(r)===revFilter;
+ });
+ var filters=[['all',L('Tous les avis','All reviews'),all.length],
+  ['robot',L('Robots','Robots'),robots.length],
+  ['service',L('Services sur mesure','Custom services'),services.length]];
+ box.innerHTML='<div class="pagehead" style="padding-bottom:26px">'
+  +'<span class="k">'+L('Avis clients','Client reviews')+'</span>'
+  +'<h1>'+L('Ce que les clients en disent.',
+            'What clients say.')+'</h1>'
+  +'<p>'+L('Tous les avis des clients EDGEFX, robots et services sur mesure confondus. Chaque avis vient d’un achat ou d’une location vérifiée : seuls les clients du robot ou du service peuvent publier.',
+           'All EDGEFX client reviews, robots and custom services together. Every review comes from a verified purchase or rental: only clients of the robot or service can post.')
+  +'</p></div>'
+  +'<section class="card glass rev-hero" aria-label="'
+  +L('Note moyenne','Average rating')+'">'
+  +'<div class="rev-avg">'+(all.length?avgTxt(avg):'—')+'</div>'
+  +'<div>'+(all.length?starsHtml(avg):'')
+  +'<div class="small muted" style="margin-top:7px">'
+  +(all.length
+    ?avgTxt(avg)+' / 5 · '+all.length+' '
+     +L(all.length>1?'avis clients':'avis client',
+        all.length>1?'client reviews':'client review')
+     +' · '+robots.length+' '+L('robots','robots')
+     +' · '+services.length+' '
+     +L(services.length>1?'services sur mesure':'service sur mesure',
+        services.length>1?'custom services':'custom service')
+    :L('Aucun avis publié pour le moment.',
+       'No reviews published yet.'))
+  +'</div></div></section>'
+  +'<div class="filters" role="group" aria-label="'
+  +L('Filtrer les avis','Filter reviews')+'">'
+  +filters.map(function(f){
+    return '<button type="button" class="'
+     +(revFilter===f[0]?'on':'')
+     +'" onclick="setRevFilter(\''+f[0]+'\')">'
+     +f[1]+' ('+f[2]+')</button>';
+   }).join('')
+  +'</div>'
+  +(list.length
+    ?'<div class="rev-cards">'+list.map(function(r){
+       return '<article class="rev-card glass">'
+        +'<div class="rhead"><b>'+esc(r.name)+'</b>'
+        +starsHtml(r.rating)
+        +(r.verified?'<span class="verified">✓ '
+          +L('Achat vérifié','Verified purchase')+'</span>':'')
+        +'</div>'
+        +'<div style="margin-top:10px"><span class="tag">'
+        +esc(reviewTitle(r))+'</span> <span class="tag">'
+        +(reviewKind(r)==='service'
+          ?L('Service sur mesure','Custom service')
+          :L('Robot','Robot'))
+        +'</span>'
+        +(r.date?' <span class="small muted">'
+          +fmtLicDate(r.date)+'</span>':'')
+        +'</div>'
+        +'<p>'+esc(LANG==='en'&&r.textEn?r.textEn:r.text)+'</p>'
+        +'</article>';
+      }).join('')+'</div>'
+    :'<div class="empty glass" style="margin-bottom:26px"><b style="color:var(--ink)">'
+     +(all.length
+       ?L('Aucun avis dans cette catégorie pour le moment.',
+          'No reviews in this category yet.')
+       :L('Aucun avis pour le moment.',
+          'No reviews yet.'))
+     +'</b><br>'
+     +L('Les premiers clients pourront partager leur retour ici après leur achat, leur location ou leur service sur mesure.',
+        'The first clients will be able to share their feedback here after their purchase, rental or custom service.')
+     +'</div>')
+  +'<div style="display:flex;gap:10px;flex-wrap:wrap;padding-bottom:70px">'
+  +'<button class="btn solid" type="button" onclick="go(\'market\')">'
+  +L('Voir les robots','Browse robots')+'</button>'
+  +'<button class="btn ghost" type="button" onclick="go(\'quote\')">'
+  +L('Demander un devis','Request a quote')+'</button></div>';
+}
+
+/* --- superadmin : modération avis robots + services --- */
+renderReviewsAdmin=function(){
+ if(!$('adminReviews'))return;
+ $('adminReviews').innerHTML=DB.reviews.length
+  ?DB.reviews.map(function(r){
+    return '<div class="rowline"><div class="grow"><b>'
+     +esc(reviewTitle(r))+'</b> <span class="tag">'
+     +(reviewKind(r)==='service'
+       ?L('Service sur mesure','Custom service'):L('Robot','Robot'))
+     +'</span> '+starsHtml(r.rating)
+     +' '+(r.verified?'<span class="verified">✓ '
+       +L('Achat vérifié','Verified purchase')+'</span>':'')
+     +(r.demo?' <span class="demo">'+L('Démo','Demo')+'</span>':'')
+     +'<div class="small muted">'+esc(r.name)
+     +(r.date?' · '+fmtLicDate(r.date):'')+'</div>'
+     +'<div class="small" style="color:var(--ink2)">'
+     +esc(LANG==='en'&&r.textEn?r.textEn:r.text)+'</div></div>'
+     +(r.serviceId
+       ?'<button class="btn ghost sm" type="button" onclick="openPayLink(\''
+        +esc(r.serviceId)+'\')">'+L('Voir le lien','View link')+'</button>'
+       :'<button class="btn ghost sm" type="button" onclick="openProduct(\''
+        +esc(r.robotId)+'\')">'+L('Voir la fiche','View page')+'</button>')
+     +'<button class="x" type="button" onclick="deleteReview(\''
+     +esc(r.id)+'\')" aria-label="'
+     +L('Supprimer l’avis','Delete review')+'">✕</button></div>';
+   }).join('')
+  :emptyBox('Aucun avis pour le moment.','No reviews yet.');
+};
+
+/* --- branchements rendus / navigation / langue --- */
+var _renderAdmin33=renderAdmin;
+renderAdmin=function(){
+ _renderAdmin33();
+ renderPayLinksAdmin();
+};
+var _renderAll33=renderAll;
+renderAll=function(){
+ _renderAll33();
+ renderReviewsPage();
+ if(curView==='payer')renderPayerPage();
+};
+var _setLang33=setLang;
+setLang=function(l){
+ _setLang33(l);
+ syncPayLinksTabLabel();
+ renderPayLinksAdmin();
+ renderReviewsPage();
+ if(curView==='payer')renderPayerPage();
+};
+var _go33=go;
+go=function(v){
+ var h=location.hash||'';
+ if(h.indexOf('#/payer/')===0){
+  try{curPayLinkId=decodeURIComponent(h.slice(8));}
+  catch(e){curPayLinkId=h.slice(8);}
+  curPayLinkId=String(curPayLinkId).replace(/[^a-zA-Z0-9_-]/g,'');
+  if(v==='payer'||v==='home')v='payer';
+  else{try{location.hash='#/'+v;}catch(e){}}
+ }
+ _go33(v);
+ if(curView==='reviews')renderReviewsPage();
+ if(curView==='payer'){
+  renderPayerPage();
+  var link=payLinkById(curPayLinkId);
+  if(link)document.title=link.title+' — EDGEFX';
+ }
+};
+
+/* init v33 */
+injectPayLinksAdmin();
+syncPayLinksTabLabel();
+renderPayLinksAdmin();
+renderReviewsPage();
+if(LANG==='en')applyLang();
+(function(){
+ var h=location.hash||'';
+ if(h.indexOf('#/payer/')===0)go('payer');
+ else if(h==='#/reviews')go('reviews');
+})();
+</script>
 </body>
 </html>
