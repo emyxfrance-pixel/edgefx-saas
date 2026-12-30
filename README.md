@@ -6,7 +6,6 @@ Prototype interactif de la plateforme EDGEFX : marketplace de robots MT5, servic
 - Thèmes clair (gris premium) et sombre
 - Espace client et superadmin (lien direct `#/superadmin`)
 - Parcours de paiement simulés Whop Payments et NOWPayments
-- Mode test guidé intégré au prototype
 
 ## Déploiement Render
 

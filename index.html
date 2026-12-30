@@ -619,34 +619,6 @@ body.preview-mobile .testmode-panel{left:50%;transform:translateX(-50%);bottom:c
 </head>
 <body>
 <div class="bgfx" aria-hidden="true"><div class="orb a"></div><div class="orb b"></div><div class="orb c"></div></div>
-<!-- ===== Barre prototype unique : Mode test + aperçu, a retirer avant deploiement ===== -->
-<div class="preview-bar" id="protoDock" role="group" aria-label="Outils du prototype">
- <button type="button" class="testmode-btn" id="testModeBtn" aria-expanded="false" aria-controls="testPanel">
-  <span aria-hidden="true">✓</span><span id="testModeLbl">Mode test</span><span class="tm-count" id="testModeCount">0/13</span>
- </button>
- <span class="preview-label" id="previewLabel">Aperçu</span>
- <div class="preview-seg preview-device" role="group" aria-label="Format d’aperçu">
-  <button type="button" id="pvDesktop" class="on" aria-pressed="true">Desktop</button>
-  <button type="button" id="pvMobile" aria-pressed="false">Mobile</button>
- </div>
- <div class="preview-seg" role="group" aria-label="Thème d’aperçu">
-  <button type="button" id="pvLight" class="on" aria-pressed="true">☀ Clair</button>
-  <button type="button" id="pvDark" aria-pressed="false">☾ Sombre</button>
- </div>
-</div>
-<section class="testmode-panel" id="testPanel" hidden aria-label="Mode test du prototype">
- <div class="tm-head">
-  <div><span class="demo" id="tmTag">Prototype uniquement</span>
-  <h2 id="tmTitle">Teste tout, étape par étape</h2>
-  <p class="small muted" id="tmIntro">Clique « Tester » sur chaque ligne : le prototype t’amène au bon endroit, pré-rempli avec des données de démonstration. La coche se remplit quand le parcours est terminé.</p></div>
-  <button type="button" class="x" id="tmClose" aria-label="Fermer le mode test">✕</button>
- </div>
- <div class="tm-progress" aria-hidden="true"><i id="tmBar" style="width:0%"></i></div>
- <p class="small muted" id="tmProgressTxt"></p>
- <div id="tmList"></div>
- <p class="small muted" style="margin-top:14px" id="tmFoot">Données démo déjà en place : client Alex Martin, devis, commandes Whop/NOWPayments, tickets, prestataires. Ce panneau sera retiré avant le déploiement.</p>
- <button type="button" class="btn ghost sm" style="margin-top:10px" id="tmReset">Recommencer les tests</button>
-</section>
 <div id="appShell">
 
 <header>
@@ -2298,16 +2270,7 @@ if(VIEWS.indexOf('superadmin')<0)VIEWS.push('superadmin');
 TITLES.superadmin='Superadmin — EDGEFX';TITLES_EN.superadmin='Super Admin — EDGEFX';
 
 /* --- aperçu Desktop / Mobile et Clair / Sombre --- */
-function syncPreviewBar(){
- var dark=document.documentElement.getAttribute('data-theme')==='dark';
- $('previewLabel').textContent=L('Aperçu','Preview');
- $('pvDesktop').classList.toggle('on',previewMode==='desktop');$('pvDesktop').setAttribute('aria-pressed',previewMode==='desktop');
- $('pvMobile').classList.toggle('on',previewMode==='mobile');$('pvMobile').setAttribute('aria-pressed',previewMode==='mobile');
- $('pvLight').classList.toggle('on',!dark);$('pvLight').setAttribute('aria-pressed',!dark);
- $('pvLight').textContent='☀ '+L('Clair','Light');
- $('pvDark').classList.toggle('on',dark);$('pvDark').setAttribute('aria-pressed',dark);
- $('pvDark').textContent='☾ '+L('Sombre','Dark');
-}
+function syncPreviewBar(){}
 function setPreview(mode){
  if(window.innerWidth<=640)mode='desktop'; /* vrai mobile : affichage natif, aucun cadre */
  previewMode=(mode==='mobile')?'mobile':'desktop';
@@ -2682,145 +2645,6 @@ renderAll();syncPreviewBar();
 </script>
 
 <script>
-/* ===== v11 : Mode test prototype (checklist guidee, a retirer avant deploiement) ===== */
-var TESTS=[
- {id:'home',fr:'Accueil : les 3 services',en:'Home: the 3 services',
-  hfr:'Ton parcours, puis Marketplace / Codage / Prestataires.',hen:'Your story, then Marketplace / Coding / Providers.'},
- {id:'mobile',fr:'Aperçu Mobile 390 px',en:'Mobile preview 390 px',
-  hfr:'Le site dans un cadre téléphone, entièrement navigable.',hen:'The site in a phone frame, fully navigable.'},
- {id:'dark',fr:'Mode Sombre',en:'Dark mode',
-  hfr:'Bascule tout le site en sombre (Clair pour revenir).',hen:'Switches the whole site to dark (Light to go back).'},
- {id:'market',fr:'Marketplace + fiche robot + backtest',en:'Marketplace + robot sheet + backtest',
-  hfr:'Ouvre la fiche Burst Gold : paire, paramètres, backtest démo.',hen:'Opens the Burst Gold sheet: pair, settings, demo backtest.'},
- {id:'code',fr:'Service de codage : prototypes white label',en:'Coding service: white-label prototypes',
-  hfr:'Application type EdgeFX, EA sur mesure, plateforme, API MT5…',hen:'EdgeFX-style app, custom EA, platform, MT5 API…'},
- {id:'provider',fr:'Service prestataires : IB / 99,99 €',en:'Provider service: IB / €99.99',
-  hfr:'Support Telegram, IB et campagnes en une seule offre.',hen:'Telegram support, IB and campaigns in one offer.'},
- {id:'whop',fr:'Achat + paiement Whop Payments',en:'Purchase + Whop Payments checkout',
-  hfr:'Achat Burst Gold pré-rempli : clique « Payer avec Whop Payments », carte démo déjà saisie, licence ensuite dans l’espace client.',hen:'Burst Gold purchase pre-filled: click “Pay with Whop Payments”, demo card already entered, licence then in the client area.'},
- {id:'now',fr:'Location + paiement NOWPayments crypto',en:'Rental + NOWPayments crypto checkout',
-  hfr:'Location AURA pré-remplie : BTC/ETH/USDT, QR démo, confirmation simulée, commande dans le superadmin.',hen:'AURA rental pre-filled: BTC/ETH/USDT, demo QR, simulated confirmation, order in the super admin.'},
- {id:'quoteCode',fr:'Devis codage (pré-rempli démo)',en:'Coding quote (demo pre-filled)',
-  hfr:'Formulaire prêt : clique « Envoyer », puis retrouve-le côté client et admin.',hen:'Form ready: click “Send”, then find it on client and admin sides.'},
- {id:'quoteProv',fr:'Devis prestataires (pré-rempli démo)',en:'Provider quote (demo pre-filled)',
-  hfr:'Demande sous IB prête à envoyer en un clic.',hen:'Under-IB request ready to send in one click.'},
- {id:'client',fr:'Espace client',en:'Client area',
-  hfr:'Devis, achats et paiements, robots, projet, tickets démo.',hen:'Quotes, purchases and payments, robots, project, demo tickets.'},
- {id:'admin',fr:'Superadmin (mot de passe prototype)',en:'Super admin (prototype password)',
-  hfr:'Lien direct prototype : saisis le mot de passe communiqué dans le chat, puis « Se connecter ».',hen:'Prototype direct link: enter the password given in chat, then “Sign in”.'},
- {id:'lang',fr:'Français / English',en:'English / Français',
-  hfr:'Bascule la langue de tout le site.',hen:'Switches the language of the whole site.'}
-];
-var testDone={};
-function markTest(id){if(!testDone[id]){testDone[id]=true;renderTests();}}
-function renderTests(){
- var n=TESTS.filter(function(t){return testDone[t.id];}).length;
- $('testModeCount').textContent=n+'/'+TESTS.length;
- $('testModeLbl').textContent=L('Mode test','Test mode');
- $('tmTag').textContent=L('Prototype uniquement','Prototype only');
- $('tmTitle').textContent=L('Teste tout, étape par étape','Test everything, step by step');
- $('tmIntro').textContent=L('Clique « Tester » sur chaque ligne : le prototype t’amène au bon endroit, pré-rempli avec des données de démonstration. La coche se remplit quand le parcours est terminé.',
-   'Click “Test” on each line: the prototype takes you to the right place, pre-filled with demo data. The tick fills in when the journey is done.');
- $('tmBar').style.width=Math.round(n/TESTS.length*100)+'%';
- $('tmProgressTxt').textContent=n===TESTS.length
-  ?L('Tout est testé. Bravo !','Everything tested. Well done!')
-  :n+' / '+TESTS.length+L(' parcours terminés',' journeys done');
- $('tmFoot').textContent=L('Données démo déjà en place : client Alex Martin, devis, commandes Whop/NOWPayments, tickets, prestataires. Ce panneau sera retiré avant le déploiement.',
-   'Demo data already in place: client Alex Martin, quotes, Whop/NOWPayments orders, tickets, providers. This panel will be removed before deployment.');
- $('tmReset').textContent=L('Recommencer les tests','Restart the tests');
- $('tmList').innerHTML=TESTS.map(function(t){
-  return '<div class="tm-item'+(testDone[t.id]?' done':'')+'">'
-   +'<button type="button" class="tm-check" data-test-check="'+t.id+'" aria-label="'
-   +L('Marquer comme fait / à refaire','Mark done / to redo')+'">✓</button>'
-   +'<div class="tm-body"><b>'+esc(L(t.fr,t.en))+'</b><p>'+esc(L(t.hfr,t.hen))+'</p></div>'
-   +'<button type="button" class="tm-go" data-test-go="'+t.id+'">'+L('Tester','Test')+' →</button></div>';
- }).join('');
-}
-function toggleTestDone(id){testDone[id]=!testDone[id];renderTests();}
-function resetTests(){testDone={};renderTests();toast(L('Checklist remise à zéro.','Checklist reset.'));}
-function toggleTestPanel(force){
- var p=$('testPanel'),open=(force===undefined)?p.hidden:force;
- p.hidden=!open;$('testModeBtn').setAttribute('aria-expanded',open?'true':'false');
- if(open)renderTests();
-}
-function prepCart(method){
- cart=[method==='crypto'?{id:'aura',mode:'rent'}:{id:'burst-gold',mode:'buy'}];
- renderCart();setPay(method);toggleCart(true);
-}
-function prefillQuote(kind){
- if(!$('qName').value.trim())$('qName').value='Alex Martin';
- if(!$('qMail').value.trim())$('qMail').value='alex@exemple.fr';
- if(kind==='code'){$('qBrand').value='NovaTrading';
-  $('qMsg').value=L('Je veux cette application à ma marque pour mes clients.','I want this app under my brand for my clients.');}
- else{$('qBrand').value='';
-  $('qMsg').value=L('Canal Telegram de 4 200 membres, je veux passer sous votre IB.','Telegram channel with 4,200 members, I want to move under your IB.');}
-}
-function runTest(id){
- toggleTestPanel(false);closeAll();
- if(id==='home'){go('home');markTest('home');
-  setTimeout(function(){var el=document.querySelector('.choices');
-   if(el)el.scrollIntoView({behavior:'smooth',block:'center'});},80);}
- else if(id==='mobile'){
-  if(window.innerWidth<=640){markTest('mobile');
-   toast(L('Tu es déjà sur mobile : c’est la vraie version mobile du site.','You are already on mobile: this is the real mobile version.'));}
-  else setPreview('mobile');}
- else if(id==='dark'){setThemeMode('dark');
-  toast(L('Mode sombre activé. « Clair » dans la barre d’aperçu pour revenir.','Dark mode on. Use “Light” in the preview bar to go back.'));}
- else if(id==='market'){go('market');setTimeout(function(){openProduct('burst-gold');},60);}
- else if(id==='code'){go('code');markTest('code');}
- else if(id==='provider'){go('provider');markTest('provider');}
- else if(id==='whop'){prepCart('whop');
-  toast(L('Panier prêt : clique « Payer avec Whop Payments ».','Cart ready: click “Pay with Whop Payments”.'));}
- else if(id==='now'){prepCart('crypto');
-  toast(L('Panier prêt : clique « Payer en crypto avec NOWPayments ».','Cart ready: click “Pay in crypto with NOWPayments”.'));}
- else if(id==='quoteCode'){quoteFor('Application mobile white label');prefillQuote('code');
-  toast(L('Devis codage pré-rempli (démo) : clique « Envoyer ma demande ».','Coding quote pre-filled (demo): click “Send my request”.'));}
- else if(id==='quoteProv'){quoteFor('Service prestataire — sous IB (gratuit)');prefillQuote('prov');
-  toast(L('Devis prestataires pré-rempli (démo) : clique « Envoyer ma demande ».','Provider quote pre-filled (demo): click “Send my request”.'));}
- else if(id==='client'){goClientTab('c-quotes');}
- else if(id==='admin'){go('superadmin');
-  if(adminAuthed){markTest('admin');toast(L('Tu es déjà connecté au superadmin.','You are already signed in to the super admin.'));}
-  else{var i=$('adminPassword');if(i)i.focus();
-   toast(L('Saisis le mot de passe prototype communiqué dans le chat.','Enter the prototype password given in chat.'));}}
- else if(id==='lang'){setLang(LANG==='fr'?'en':'fr');}
-}
-/* coches automatiques quand le parcours est reellement fait */
-var _goT=go;go=function(v){_goT(v);
- if(v==='home')markTest('home');else if(v==='code')markTest('code');
- else if(v==='provider')markTest('provider');else if(v==='client')markTest('client');};
-var _setPreviewT=setPreview;setPreview=function(m){_setPreviewT(m);
- if(previewMode==='mobile')markTest('mobile');};
-var _setThemeModeT=setThemeMode;setThemeMode=function(m){_setThemeModeT(m);
- if(m==='dark')markTest('dark');};
-var _toggleThemeT=toggleTheme;toggleTheme=function(){_toggleThemeT();
- if(document.documentElement.getAttribute('data-theme')==='dark')markTest('dark');};
-var _openProductT=openProduct;openProduct=function(id){_openProductT(id);markTest('market');};
-var _confirmPaymentT=confirmPayment;confirmPayment=function(pid){
- var p=paymentById(pid);_confirmPaymentT(pid);
- if(p)markTest(p.provider==='now'?'now':'whop');};
-var _submitQuoteT=submitQuote;submitQuote=function(e){var svc=quoteService;_submitQuoteT(e);
- markTest(svc==='Service prestataire'?'quoteProv':'quoteCode');};
-var _adminLoginT=adminLogin;adminLogin=function(e){_adminLoginT(e);
- if(adminAuthed)markTest('admin');};
-var _setLangT=setLang;setLang=function(l){_setLangT(l);markTest('lang');renderTests();};
-document.addEventListener('keydown',function(e){
- if(e.key==='Escape'&&!$('testPanel').hidden)toggleTestPanel(false);});
-/* Ecouteurs directs (aucun onclick inline) pour toute la barre flottante :
-   Mode test, aperçu Desktop/Mobile, Clair/Sombre, panneau et checklist. */
-$('testModeBtn').addEventListener('click',function(){toggleTestPanel();});
-$('tmClose').addEventListener('click',function(){toggleTestPanel(false);});
-$('tmReset').addEventListener('click',function(){resetTests();});
-$('pvDesktop').addEventListener('click',function(){setPreview('desktop');});
-$('pvMobile').addEventListener('click',function(){setPreview('mobile');});
-$('pvLight').addEventListener('click',function(){setThemeMode('light');});
-$('pvDark').addEventListener('click',function(){setThemeMode('dark');});
-$('tmList').addEventListener('click',function(e){
- var goBtn=e.target.closest?e.target.closest('[data-test-go]'):null;
- if(goBtn){runTest(goBtn.getAttribute('data-test-go'));return;}
- var chkBtn=e.target.closest?e.target.closest('[data-test-check]'):null;
- if(chkBtn)toggleTestDone(chkBtn.getAttribute('data-test-check'));
-});
-renderTests();
 </script>
 </body>
 </html>
