@@ -37,6 +37,7 @@ let quotes = [];
 try { quotes = JSON.parse(fs.readFileSync(QUOTES_FILE, 'utf8')); } catch(e) {}
 function saveQuotes(){ fs.writeFile(QUOTES_FILE, JSON.stringify(quotes), ()=>{}); }
 try { siteState = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8')); } catch(e) {}
+if (!siteState) { try { siteState = JSON.parse(fs.readFileSync(path.join(__dirname, 'state-seed.json'), 'utf8')); } catch(e) {} }
 const readRaw = (req) => new Promise((ok)=>{let d='';req.on('data',c=>d+=c);req.on('end',()=>ok(d));});
 const sortObj=(o)=>Array.isArray(o)?o.map(sortObj):(o&&typeof o==='object'?Object.keys(o).sort().reduce((r,k)=>(r[k]=sortObj(o[k]),r),{}):o);
 function makeLicense(order){const part=()=>crypto.randomBytes(2).toString('hex').toUpperCase();order.license=`EDGEFX-${part()}-${part()}-${part()}`;order.expiresAt=order.plan==='monthly'?new Date(Date.now()+30*24*3600*1000).toISOString():null;order.status='paid';if(order.email)sendBrevo(order.email,'Ton robot EDGEFX est prêt',emailHtml('Paiement confirmé',`Merci ! Ton robot <b>${order.robot}</b> (${order.plan==='monthly'?'location 1 mois':'achat à vie'}) est actif.<br><br>Ta clé de licence : <b>${order.license}</b>${order.expiresAt?`<br>Valable jusqu'au ${new Date(order.expiresAt).toLocaleDateString('fr-FR')}`:'<br>Licence à vie.'}`,null)).catch(()=>{});}
