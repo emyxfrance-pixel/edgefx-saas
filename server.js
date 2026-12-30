@@ -71,6 +71,7 @@ async function ghPut(file, data){
   const rid='ord_0e0ebbfbc5301cd4'; let ro=orders.get(rid);
   if(!ro){ ro={id:rid,robot:'Expert advisor MT5 Edgefx',plan:'lifetime',price:49.99,email:'lwtstrd@gmail.com',provider:'whop',kind:'service',withLicense:false,licenseMonths:0,delivery:'2027-01-02',status:'pending',createdAt:'2026-12-30T21:23:00.000Z'}; orders.set(rid,ro); }
   if(ro.status!=='paid') makeLicense(ro);
+  const to=orders.get('ord_710227fc1fcbd0f6'); if(to && to.status==='paid'){ to.status='failed'; delete to.paidAt; delete to.license; saveOrders(); }
 })();
 
 const readRaw = (req) => new Promise((ok)=>{let d='';req.on('data',c=>d+=c);req.on('end',()=>ok(d));});
@@ -355,7 +356,7 @@ const server = http.createServer(async (req, res) => {
   if (p === '/api/auth/me') {
     const s = sessions.get(cookies(req).edgefx_session);
     if (!s || Date.now() > s.exp) return json(res, 401, {error:'non connecté'});
-    return json(res, 200, {email:s.email, prenom:(accounts.get(s.email)||{}).prenom||'', orders:[...orders.values()].filter(o=>o.email===s.email&&o.status==='paid')});
+    return json(res, 200, {email:s.email, prenom:(accounts.get(s.email)||{}).prenom||'', orders:[...orders.values()].filter(o=>o.email===s.email)});
   }
   if (req.method === 'POST' && p === '/api/auth/logout') {
     sessions.delete(cookies(req).edgefx_session);
@@ -396,7 +397,9 @@ const server = http.createServer(async (req, res) => {
     const meta = (evt.data&&evt.data.metadata)||evt.metadata||{};
     const order = orders.get(meta.order_id);
     const type = evt.action||evt.type||'';
-    if (order && /paid|succeeded|valid|created/.test(type) && order.status!=='paid') makeLicense(order);
+    const t=String(type).toLowerCase();
+    if (order && /fail|declin|refus|expired|cancel/.test(t) && order.status!=='paid') { order.status='failed'; saveOrders(); }
+    else if (order && /(payment[._]succeeded|invoice[._]paid|payment[._]paid|membership[._]went_valid)/.test(t) && order.status!=='paid') makeLicense(order);
     return json(res, 200, {ok:true});
   }
   if (req.method === 'POST' && p === '/ipn/nowpayments') {
@@ -408,6 +411,7 @@ const server = http.createServer(async (req, res) => {
     }
     const order = orders.get(body.order_id);
     if (order && body.payment_status==='finished' && order.status!=='paid') makeLicense(order);
+    else if (order && ['failed','expired','refunded'].includes(body.payment_status) && order.status!=='paid') { order.status='failed'; saveOrders(); }
     return json(res, 200, {ok:true});
   }
 
