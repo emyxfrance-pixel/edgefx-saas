@@ -1059,6 +1059,34 @@ header{top:calc(14px + env(safe-area-inset-top,0px));margin-top:calc(14px + env(
  .code-digit{height:58px;font-size:25px}
 }
 </style>
+<style>
+/* ===== pages legales + identite footer ===== */
+.legal-id{display:grid;grid-template-columns:1.4fr 1fr 1fr 1.2fr 1.2fr;gap:12px;margin-top:32px}
+.legal-id div{border:1px solid var(--line);background:var(--glass);border-radius:16px;padding:14px 16px;min-width:0}
+.legal-id span{display:block;font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.legal-id b{font-size:14.5px;line-height:1.4;overflow-wrap:anywhere}
+.legal-nav{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.legal-nav a{padding:10px 15px;border-radius:99px;border:1px solid var(--line2);background:var(--glass);color:var(--ink2);font-weight:700;font-size:13px;min-height:44px;display:inline-flex;align-items:center;transition:background .2s,color .2s}
+.legal-nav a:hover,.legal-nav a.on{background:var(--inv);color:var(--inv-ink);border-color:var(--inv)}
+.legal-doc{max-width:860px;margin:0 auto;padding-bottom:80px}
+.legal-doc .card{padding:30px}
+.legal-doc h2{font-size:20px;margin:28px 0 10px}
+.legal-doc h2:first-child{margin-top:0}
+.legal-doc p,.legal-doc li{color:var(--ink2);font-size:15px;line-height:1.75}
+.legal-doc p+p{margin-top:10px}
+.legal-doc ul{margin:8px 0 0;padding-left:20px;display:grid;gap:6px}
+.legal-doc a{font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.legal-cross{display:flex;gap:8px;flex-wrap:wrap;margin-top:22px}
+@media(max-width:900px){.legal-id{grid-template-columns:1fr 1fr}.legal-id div:first-child{grid-column:span 2}}
+@media(max-width:640px){
+ .legal-id{gap:9px;margin-top:26px}
+ .legal-id div{padding:12px 13px;border-radius:14px}
+ .legal-id b{font-size:13.5px}
+ .legal-nav a{flex:1 1 46%;justify-content:center;text-align:center;padding:10px 8px}
+ .legal-doc .card{padding:22px 19px}
+ .legal-doc h2{font-size:18px}
+}
+</style>
 </head>
 <body>
 <div class="bgfx" aria-hidden="true"><div class="orb a"></div><div class="orb b"></div><div class="orb c"></div></div>
@@ -1935,6 +1963,11 @@ header{top:calc(14px + env(safe-area-inset-top,0px));margin-top:calc(14px + env(
   <p class="tk2-risk">Le trading comporte un risque de perte en capital. Aucun robot ne garantit de résultats. Teste toujours en compte démo avant le réel.</p>
  </div>
 </div>
+<div class="view legal-view" id="view-mentions-legales"><div class="wrap" data-dyn="1" id="legal-mentions-legales"></div></div>
+<div class="view legal-view" id="view-cgu"><div class="wrap" data-dyn="1" id="legal-cgu"></div></div>
+<div class="view legal-view" id="view-cgv"><div class="wrap" data-dyn="1" id="legal-cgv"></div></div>
+<div class="view legal-view" id="view-confidentialite"><div class="wrap" data-dyn="1" id="legal-confidentialite"></div></div>
+<div class="view legal-view" id="view-risques"><div class="wrap" data-dyn="1" id="legal-risques"></div></div>
 </main>
 
 <footer>
@@ -1957,6 +1990,21 @@ header{top:calc(14px + env(safe-area-inset-top,0px));margin-top:calc(14px + env(
     <a href="#/client" data-go="client">Espace client</a>
    </nav>
   </div>
+
+  <div class="legal-id" aria-label="Informations légales">
+   <div><span>Siège social</span><b>Siège et établissement principal</b></div>
+   <div><span>Nom commercial</span><b>EDGE</b></div>
+   <div><span>SIREN</span><b class="mono">882 566 763</b></div>
+   <div><span>SIRET</span><b class="mono">882 566 763 00026</b></div>
+   <div><span>Forme juridique</span><b>Entreprise individuelle</b></div>
+  </div>
+  <nav class="legal-nav" aria-label="Pages légales">
+   <a href="#/mentions-legales" data-go="mentions-legales">Mentions légales</a>
+   <a href="#/cgu" data-go="cgu">Conditions générales d’utilisation</a>
+   <a href="#/cgv" data-go="cgv">Conditions générales de vente</a>
+   <a href="#/confidentialite" data-go="confidentialite">Politique de confidentialité</a>
+   <a href="#/risques" data-go="risques">Avertissement sur les risques</a>
+  </nav>
   <div class="risk"><b style="color:var(--ink2)">Avertissement risque.</b> Le trading comporte un risque de perte en capital. Les robots, stratégies et performances passées présentés sur cette page ne garantissent aucun résultat futur. Ne trade jamais avec de l'argent que tu ne peux pas te permettre de perdre, et teste toute stratégie en compte démo avant de l'utiliser en réel. Paiement par carte bancaire ou en crypto.</div>
  </div>
 </footer>
@@ -9795,5 +9843,335 @@ if(/^#\/?tiktok$/.test(location.hash||'')&&tkShouldRedirect29()){
 if(LANG==='en')applyLang();
 </script>
 
+<script>
+/* ===== v30 : identite legale footer + pages legales FR/EN ===== */
+Object.assign(I18N,{
+ "Siège social":"Registered office","Siège et établissement principal":"Head office and main establishment",
+ "Nom commercial":"Trading name","Forme juridique":"Legal form","Entreprise individuelle":"Sole proprietorship (entreprise individuelle)",
+ "Mentions légales":"Legal notice","Conditions générales d’utilisation":"Terms of use",
+ "Conditions générales de vente":"Terms of sale","Politique de confidentialité":"Privacy policy",
+ "Avertissement sur les risques":"Risk warning"
+});
+var LEGAL_VIEWS=['mentions-legales','cgu','cgv','confidentialite','risques'];
+LEGAL_VIEWS.forEach(function(v){if(VIEWS.indexOf(v)<0)VIEWS.push(v);});
+TITLES['mentions-legales']='Mentions légales — EDGEFX';
+TITLES.cgu='Conditions générales d’utilisation — EDGEFX';
+TITLES.cgv='Conditions générales de vente — EDGEFX';
+TITLES.confidentialite='Politique de confidentialité — EDGEFX';
+TITLES.risques='Avertissement sur les risques — EDGEFX';
+TITLES_EN['mentions-legales']='Legal notice — EDGEFX';
+TITLES_EN.cgu='Terms of use — EDGEFX';
+TITLES_EN.cgv='Terms of sale — EDGEFX';
+TITLES_EN.confidentialite='Privacy policy — EDGEFX';
+TITLES_EN.risques='Risk warning — EDGEFX';
+
+var LEGAL_CONTACT_FR='Contact : e-mail <a href="mailto:contact@edgefx.fr">contact@edgefx.fr</a> · Telegram <a href="https://t.me/edgefxsav" target="_blank" rel="noopener">t.me/edgefxsav</a> · WhatsApp <a href="https://wa.me/33773333588" target="_blank" rel="noopener">+33 7 73 33 35 88</a>.';
+var LEGAL_CONTACT_EN='Contact: email <a href="mailto:contact@edgefx.fr">contact@edgefx.fr</a> · Telegram <a href="https://t.me/edgefxsav" target="_blank" rel="noopener">t.me/edgefxsav</a> · WhatsApp <a href="https://wa.me/33773333588" target="_blank" rel="noopener">+33 7 73 33 35 88</a>.';
+
+var LEGAL={
+'mentions-legales':{
+ fr:{k:'EDGEFX · Informations légales',t:'Mentions légales',intro:'Dernière mise à jour : 30 décembre 2026. Le site EDGEFX est édité par l’entreprise individuelle EDGE.',s:[
+  ['Éditeur du site',[
+   '• Nom commercial : EDGE',
+   '• Forme juridique : entreprise individuelle',
+   '• Siège social : siège et établissement principal',
+   '• SIREN : 882 566 763',
+   '• SIRET : 882 566 763 00026',
+   '• Responsable de la publication : EDGE, entreprise individuelle',
+   LEGAL_CONTACT_FR]],
+  ['Activité',[
+   'EDGEFX propose des produits et services digitaux liés au trading : robots de trading (Expert Advisors) pour MetaTrader 4 et MetaTrader 5 en location mensuelle ou en achat, licences d’utilisation, services de codage sur mesure (application mobile en marque blanche, Expert Advisor sur mesure, plateforme de trading, intégration API MT5, journal de trading, site internet et marketplace), ainsi qu’un service pour prestataires (support Telegram, accompagnement contrats IB et campagnes publicitaires).']],
+  ['Hébergement',[
+   'Le site est hébergé sur l’infrastructure de Render (render.com). Les e-mails transactionnels (codes de connexion, confirmations, licences) sont envoyés via Brevo. Les paiements par carte sont traités par Whop Payments et les paiements en cryptomonnaies par NOWPayments : EDGE ne stocke aucune donnée de carte bancaire.']],
+  ['Propriété intellectuelle',[
+   'L’ensemble du site (textes, logo EDGEFX, illustrations, vidéos, interfaces, code et robots) est protégé par le droit de la propriété intellectuelle. Toute reproduction, revente ou redistribution non autorisée est interdite. Les droits de revente ne sont accordés que dans le cadre express d’une offre en marque blanche (white label) ou d’un devis le prévoyant. MetaTrader, MT4 et MT5 sont des marques de MetaQuotes ; EDGEFX n’est ni affilié ni approuvé par MetaQuotes, par les brokers ou par les prop firms mentionnés.']],
+  ['Responsabilité',[
+   'EDGEFX fournit des outils logiciels et des services techniques. EDGEFX ne fournit aucun conseil en investissement, aucune recommandation personnalisée et ne gère aucun fonds de client. Le trading comporte un risque de perte en capital : consulte l’<a href="#/risques" data-go="risques">avertissement sur les risques</a> avant tout achat.']],
+  ['Droit applicable',[
+   'Le site et les présentes mentions sont régis par le droit français. En cas de litige, une solution amiable sera recherchée en priorité via les coordonnées de contact ci-dessus.']]
+ ]},
+ en:{k:'EDGEFX · Legal information',t:'Legal notice',intro:'Last updated: 30 December 2026. The EDGEFX website is published by EDGE, a French sole proprietorship (entreprise individuelle).',s:[
+  ['Website publisher',[
+   '• Trading name: EDGE',
+   '• Legal form: sole proprietorship (entreprise individuelle)',
+   '• Registered office: head office and main establishment',
+   '• SIREN: 882 566 763',
+   '• SIRET: 882 566 763 00026',
+   '• Publication manager: EDGE, sole proprietorship',
+   LEGAL_CONTACT_EN]],
+  ['Activity',[
+   'EDGEFX offers digital trading-related products and services: trading robots (Expert Advisors) for MetaTrader 4 and MetaTrader 5, available as monthly rentals or purchases, usage licences, custom coding services (white-label mobile app, custom Expert Advisor, trading platform, MT5 API integration, trading journal, website and marketplace), and a provider service (Telegram support, IB contract guidance and advertising campaigns).']],
+  ['Hosting',[
+   'The website is hosted on Render infrastructure (render.com). Transactional emails (sign-in codes, confirmations, licences) are sent via Brevo. Card payments are processed by Whop Payments and cryptocurrency payments by NOWPayments: EDGE never stores card details.']],
+  ['Intellectual property',[
+   'The entire website (texts, EDGEFX logo, illustrations, videos, interfaces, code and robots) is protected by intellectual property law. Any unauthorised reproduction, resale or redistribution is prohibited. Resale rights are granted only under an explicit white-label offer or a quote providing for them. MetaTrader, MT4 and MT5 are trademarks of MetaQuotes; EDGEFX is not affiliated with or endorsed by MetaQuotes, by brokers or by the prop firms mentioned.']],
+  ['Liability',[
+   'EDGEFX provides software tools and technical services. EDGEFX provides no investment advice, no personalised recommendations and manages no client funds. Trading involves a risk of losing capital: read the <a href="#/risques" data-go="risques">risk warning</a> before any purchase.']],
+  ['Governing law',[
+   'The website and this notice are governed by French law. In the event of a dispute, an amicable solution will be sought first using the contact details above.']]
+ ]}
+},
+cgu:{
+ fr:{k:'EDGEFX · Utilisation du site',t:'Conditions générales d’utilisation',intro:'Dernière mise à jour : 30 décembre 2026. En utilisant le site EDGEFX, tu acceptes les présentes conditions. Si tu ne les acceptes pas, n’utilise pas le site.',s:[
+  ['1. Objet',[
+   'Les présentes conditions encadrent l’accès et l’utilisation du site EDGEFX, de la marketplace de robots, de l’espace client, du formulaire de devis et des services associés. Les conditions de vente des produits et services sont détaillées dans les <a href="#/cgv" data-go="cgv">conditions générales de vente</a>.']],
+  ['2. Compte client',[
+   'La création d’un compte se fait avec une adresse e-mail valide, confirmée par un code à 6 chiffres envoyé par e-mail. Tu es responsable de l’exactitude de tes informations, de la confidentialité de tes codes de connexion et de toute activité réalisée depuis ton compte. Un compte est personnel : il ne peut être ni cédé, ni partagé, ni revendu. EDGE peut suspendre ou fermer un compte en cas d’abus, de fraude, de partage de licence ou de violation des présentes conditions.']],
+  ['3. Utilisation autorisée',[
+   'Tu t’engages à utiliser le site et les produits de manière licite et conforme à leur destination. Sont notamment interdits :',
+   '• copier, revendre, louer, partager ou redistribuer un robot, une licence ou un fichier livré, hors droits de revente expressément accordés en marque blanche ;',
+   '• décompiler, désassembler ou contourner les protections techniques et le système de licence ;',
+   '• tenter d’accéder sans autorisation au site, aux comptes d’autres clients ou aux systèmes d’EDGE ;',
+   '• utiliser les services pour une activité illégale, trompeuse ou contraire aux règles des brokers, des prop firms ou des plateformes tierces ;',
+   '• publier des avis faux, trompeurs ou injurieux.']],
+  ['4. Contenus et informations',[
+   'Les descriptions, backtests, captures et statistiques présentés sur le site sont fournis à titre d’information. Les performances passées et les backtests ne garantissent aucun résultat futur. EDGEFX ne fournit aucun conseil en investissement : chaque décision de trading relève de ta seule responsabilité. Consulte l’<a href="#/risques" data-go="risques">avertissement sur les risques</a>.']],
+  ['5. Disponibilité',[
+   'EDGEFX s’efforce de maintenir le site et les services disponibles, sans garantie d’accès ininterrompu. Des interruptions peuvent survenir pour maintenance, mise à jour ou en raison de prestataires tiers (hébergement, e-mail, paiement, MetaTrader, broker, connexion internet, VPS). EDGE ne saurait être tenu responsable des pertes de trading liées à une interruption technique, à un terminal fermé ou à une mauvaise configuration de ton côté.']],
+  ['6. Services tiers',[
+   'MetaTrader 4/5, les brokers, les prop firms, Whop Payments, NOWPayments, Brevo, Telegram et WhatsApp sont des services tiers indépendants, soumis à leurs propres conditions. EDGEFX n’est responsable ni de leur fonctionnement, ni de leurs décisions (refus de paiement, fermeture de compte broker, changement de conditions, etc.).']],
+  ['7. Propriété intellectuelle',[
+   'Le site, ses contenus et les logiciels livrés restent la propriété d’EDGE ou de leurs titulaires respectifs. L’achat ou la location d’un robot donne un droit d’utilisation personnel selon les CGV, pas un transfert de propriété du code, sauf devis de codage ou offre white label prévoyant expressément le transfert.']],
+  ['8. Modification des conditions',[
+   'EDGE peut modifier les présentes conditions à tout moment. La version applicable est celle publiée sur le site au moment de l’utilisation ou de la commande. La date de mise à jour figure en haut de cette page.']],
+  ['9. Contact et droit applicable',[
+   LEGAL_CONTACT_FR,
+   'Les présentes conditions sont régies par le droit français.']]
+ ]},
+ en:{k:'EDGEFX · Using the website',t:'Terms of use',intro:'Last updated: 30 December 2026. By using the EDGEFX website, you accept these terms. If you do not accept them, do not use the website.',s:[
+  ['1. Purpose',[
+   'These terms govern access to and use of the EDGEFX website, the robot marketplace, the client area, the quote form and related services. The sale of products and services is governed by the <a href="#/cgv" data-go="cgv">terms of sale</a>.']],
+  ['2. Client account',[
+   'Accounts are created with a valid email address, confirmed by a 6-digit code sent by email. You are responsible for the accuracy of your information, for keeping your sign-in codes confidential and for all activity from your account. An account is personal: it may not be transferred, shared or resold. EDGE may suspend or close an account in case of abuse, fraud, licence sharing or breach of these terms.']],
+  ['3. Permitted use',[
+   'You agree to use the website and products lawfully and as intended. The following are prohibited:',
+   '• copying, reselling, renting, sharing or redistributing a robot, licence or delivered file, except under explicit white-label resale rights;',
+   '• decompiling, disassembling or bypassing technical protections and the licence system;',
+   '• attempting unauthorised access to the website, other clients’ accounts or EDGE systems;',
+   '• using the services for any unlawful or misleading activity, or in breach of broker, prop firm or third-party platform rules;',
+   '• posting false, misleading or abusive reviews.']],
+  ['4. Content and information',[
+   'Descriptions, backtests, screenshots and statistics on the website are provided for information only. Past performance and backtests do not guarantee future results. EDGEFX provides no investment advice: every trading decision is your sole responsibility. Read the <a href="#/risques" data-go="risques">risk warning</a>.']],
+  ['5. Availability',[
+   'EDGEFX aims to keep the website and services available, without guaranteeing uninterrupted access. Interruptions may occur for maintenance, updates or because of third-party providers (hosting, email, payments, MetaTrader, broker, internet connection, VPS). EDGE cannot be held liable for trading losses caused by a technical interruption, a closed terminal or a misconfiguration on your side.']],
+  ['6. Third-party services',[
+   'MetaTrader 4/5, brokers, prop firms, Whop Payments, NOWPayments, Brevo, Telegram and WhatsApp are independent third-party services governed by their own terms. EDGEFX is not responsible for their operation or decisions (payment refusal, broker account closure, changed conditions, etc.).']],
+  ['7. Intellectual property',[
+   'The website, its content and the delivered software remain the property of EDGE or their respective owners. Buying or renting a robot grants a personal right of use under the terms of sale, not ownership of the code, unless a coding quote or white-label offer expressly provides for transfer.']],
+  ['8. Changes to these terms',[
+   'EDGE may amend these terms at any time. The applicable version is the one published on the website at the time of use or order. The update date appears at the top of this page.']],
+  ['9. Contact and governing law',[
+   LEGAL_CONTACT_EN,
+   'These terms are governed by French law.']]
+ ]}
+},
+cgv:{
+ fr:{k:'EDGEFX · Produits digitaux et services',t:'Conditions générales de vente',intro:'Dernière mise à jour : 30 décembre 2026. Toute commande sur EDGEFX vaut acceptation des présentes conditions générales de vente.',s:[
+  ['1. Vendeur',[
+   'EDGE, entreprise individuelle, nom commercial EDGE, SIREN 882 566 763, SIRET 882 566 763 00026, siège et établissement principal.',
+   LEGAL_CONTACT_FR]],
+  ['2. Produits et services',[
+   'EDGEFX vend des produits digitaux et des services :',
+   '• robots de trading (Expert Advisors) MT5/MT4, en location mensuelle ou en achat avec licence à vie ;',
+   '• licences d’utilisation associées, générées automatiquement après confirmation du paiement ;',
+   '• services de codage sur mesure sur devis (application mobile en marque blanche, Expert Advisor sur mesure, plateforme de trading, API MT5, journal de trading, site internet / marketplace) ;',
+   '• service pour prestataires (support Telegram, accompagnement contrats IB, campagnes publicitaires), gratuit sous l’IB EDGEFX ou en abonnement mensuel selon l’offre choisie. Le budget publicitaire payé aux réseaux reste toujours à la charge du client, en sus.',
+   'Les caractéristiques essentielles de chaque robot (paire, timeframe, paramètres, backtest éventuel) figurent sur sa fiche. Les backtests et performances passées ne garantissent aucun résultat futur.']],
+  ['3. Prix et paiement',[
+   'Les prix sont affichés en euros sur le site ou dans le devis accepté. Les taxes éventuellement applicables sont indiquées avant la validation du paiement. Le paiement s’effectue par carte bancaire via Whop Payments ou en cryptomonnaies via NOWPayments. La commande n’est confirmée qu’après validation du paiement par le prestataire. EDGE ne stocke aucune donnée de carte bancaire.',
+   'Un devis accepté par EDGE avec un prix peut être ajouté au panier du client : il devient payable en ligne par carte bancaire ou en crypto, selon les modalités indiquées dans le devis. Le démarrage d’un projet de codage intervient après le paiement convenu au devis.']],
+  ['4. Livraison des produits digitaux',[
+   'Les produits digitaux sont livrés immédiatement après confirmation du paiement : la clé de licence apparaît dans l’espace client et est envoyée par e-mail, avec le fichier du robot et son guide d’installation. La location donne une licence d’un mois à compter de l’activation, renouvelable tant que l’abonnement est actif ; l’achat donne une licence à vie pour la version livrée du robot. « À vie » désigne la durée de la licence, sans garantie de compatibilité éternelle avec les futures versions de MetaTrader, des brokers ou des systèmes d’exploitation.']],
+  ['5. Aucun remboursement — renonciation au droit de rétractation',[
+   '<b>Aucun remboursement n’est accordé une fois le produit digital livré ou la licence activée.</b> Les robots, licences et fichiers livrés sont des contenus numériques fournis immédiatement après le paiement, avec ton accord exprès : en validant ta commande, tu demandes l’exécution immédiate et tu renonces expressément à ton droit de rétractation, conformément à l’article L221-28 du Code de la consommation. Il en va de même pour les services commencés avec ton accord (codage démarré, support ou campagnes mis en place).',
+   'Aucun remboursement ne sera accordé au motif de résultats de trading, de pertes sur ton compte, d’incompatibilité avec ton broker ou ta prop firm, d’une mauvaise configuration, d’un terminal ou VPS éteint, ou d’un changement d’avis après livraison. Teste toujours un robot en compte démo avant de l’utiliser en réel.',
+   'Si un produit livré présente un défaut technique avéré empêchant son installation malgré le support, EDGE proposera en priorité une correction, une mise à jour ou un remplacement du fichier. Ce n’est qu’en cas d’impossibilité définitive de fournir le produit commandé qu’un remboursement du prix du produit concerné pourra être envisagé.']],
+  ['6. Licence d’utilisation',[
+   'Sauf offre white label ou devis prévoyant des droits de revente, la licence est personnelle, non exclusive et non transférable : elle est réservée à ton usage, sur le ou les comptes MetaTrader autorisés par la fiche produit. Tu ne peux ni revendre, ni louer, ni partager, ni prêter, ni publier le robot, sa clé de licence ou ses fichiers. Toute violation entraîne la révocation immédiate de la licence sans remboursement.',
+   'En marque blanche (white label), les droits de revente et le périmètre exact (propriété de l’application, revente sous ta marque, usage personnel) sont ceux définis dans le devis accepté.']],
+  ['7. Location mensuelle et résiliation',[
+   'La location est conclue pour un mois, au prix propre à chaque robot. À l’expiration sans renouvellement, la licence cesse de fonctionner automatiquement. Tu peux arrêter le renouvellement à tout moment pour l’échéance suivante ; aucun remboursement au prorata du mois commencé n’est dû. Le service prestataires en abonnement mensuel peut être résilié pour l’échéance suivante, sans remboursement du mois en cours.']],
+  ['8. Codage sur mesure et devis',[
+   'Tout projet de codage fait l’objet d’un devis précisant le périmètre, le prix et le délai estimé. Le délai court à compter du paiement convenu et de la réception de l’ensemble des éléments nécessaires (brief, accès, contenus). Les demandes hors périmètre font l’objet d’un devis complémentaire. La propriété du livrable et les droits de revente sont définis au devis ; à défaut de mention expresse, EDGE conserve la propriété du code et accorde un droit d’utilisation.']],
+  ['9. Trading : aucun conseil, aucune garantie',[
+   'EDGEFX vend des outils logiciels et des services techniques, pas des résultats. Aucun robot, backtest ou statistique ne garantit de gains. Le trading, notamment sur CFD avec effet de levier, comporte un risque de perte en capital pouvant dépasser ton dépôt selon ton broker. Tu es seul responsable de tes décisions, de tes réglages de risque, du choix de ton broker ou de ta prop firm et du respect de leurs règles. Consulte l’<a href="#/risques" data-go="risques">avertissement sur les risques</a>.']],
+  ['10. Responsabilité',[
+   'La responsabilité d’EDGE, si elle est engagée, est limitée au montant effectivement payé pour le produit ou le service concerné. EDGE n’est en aucun cas responsable des pertes de trading, des décisions des brokers, prop firms, MetaQuotes ou prestataires de paiement, des coupures de connexion, de VPS ou de terminal, ni des dommages indirects.']],
+  ['11. Support',[
+   'Le support est assuré par Telegram, WhatsApp et e-mail aux coordonnées ci-dessus. Le support couvre l’installation et l’utilisation des produits EDGEFX ; il ne constitue ni un conseil en investissement, ni une gestion de ton compte de trading.']],
+  ['12. Droit applicable et litiges',[
+   'Les présentes conditions sont régies par le droit français. En cas de litige, contacte d’abord EDGE pour une solution amiable. À défaut, les tribunaux français compétents seront saisis, sous réserve des règles protectrices applicables aux consommateurs.']]
+ ]},
+ en:{k:'EDGEFX · Digital products and services',t:'Terms of sale',intro:'Last updated: 30 December 2026. Any order on EDGEFX constitutes acceptance of these terms of sale.',s:[
+  ['1. Seller',[
+   'EDGE, sole proprietorship (entreprise individuelle), trading name EDGE, SIREN 882 566 763, SIRET 882 566 763 00026, head office and main establishment.',
+   LEGAL_CONTACT_EN]],
+  ['2. Products and services',[
+   'EDGEFX sells digital products and services:',
+   '• MT5/MT4 trading robots (Expert Advisors), as monthly rentals or purchases with a lifetime licence;',
+   '• associated usage licences, generated automatically once payment is confirmed;',
+   '• custom coding services by quote (white-label mobile app, custom Expert Advisor, trading platform, MT5 API, trading journal, website / marketplace);',
+   '• a provider service (Telegram support, IB contract guidance, advertising campaigns), free under the EDGEFX IB or as a monthly subscription depending on the chosen offer. The advertising budget paid to ad networks always remains payable by the client, on top of the offer.',
+   'The essential characteristics of each robot (pair, timeframe, settings, any backtest) appear on its product page. Backtests and past performance do not guarantee future results.']],
+  ['3. Prices and payment',[
+   'Prices are shown in euros on the website or in the accepted quote. Any applicable taxes are indicated before payment is confirmed. Payment is made by bank card via Whop Payments or in cryptocurrency via NOWPayments. An order is confirmed only once the provider validates the payment. EDGE never stores card details.',
+   'A quote accepted by EDGE with a price may be added to the client’s cart: it then becomes payable online by card or crypto, under the terms stated in the quote. A coding project starts after the payment agreed in the quote.']],
+  ['4. Delivery of digital products',[
+   'Digital products are delivered immediately after payment confirmation: the licence key appears in the client area and is sent by email, together with the robot file and its installation guide. Rental grants a one-month licence from activation, renewable while the subscription is active; purchase grants a lifetime licence for the delivered version of the robot. “Lifetime” refers to the licence duration, with no guarantee of eternal compatibility with future versions of MetaTrader, brokers or operating systems.']],
+  ['5. No refunds — waiver of the right of withdrawal',[
+   '<b>No refund is granted once the digital product has been delivered or the licence activated.</b> Robots, licences and delivered files are digital content supplied immediately after payment, with your express consent: by confirming your order, you request immediate performance and expressly waive your right of withdrawal, in accordance with Article L221-28 of the French Consumer Code. The same applies to services started with your consent (coding begun, support or campaigns set up).',
+   'No refund will be granted on the grounds of trading results, losses on your account, incompatibility with your broker or prop firm, misconfiguration, a switched-off terminal or VPS, or a change of mind after delivery. Always test a robot on a demo account before using it live.',
+   'If a delivered product has a proven technical defect preventing its installation despite support, EDGE will first offer a fix, an update or a replacement file. Only if it is definitively impossible to supply the ordered product may a refund of that product’s price be considered.']],
+  ['6. Usage licence',[
+   'Unless a white-label offer or quote grants resale rights, the licence is personal, non-exclusive and non-transferable: it is for your own use, on the MetaTrader account(s) authorised by the product page. You may not resell, rent, share, lend or publish the robot, its licence key or its files. Any breach results in immediate licence revocation without refund.',
+   'Under white label, resale rights and the exact scope (app ownership, resale under your brand, personal use) are those defined in the accepted quote.']],
+  ['7. Monthly rental and cancellation',[
+   'Rental is concluded for one month, at each robot’s own price. On expiry without renewal, the licence stops working automatically. You may stop renewal at any time for the next period; no pro-rata refund is due for the current month. The monthly provider service may be cancelled for the next period, with no refund for the current month.']],
+  ['8. Custom coding and quotes',[
+   'Every coding project is subject to a quote stating the scope, price and estimated timeline. The timeline runs from the agreed payment and receipt of all necessary materials (brief, access, content). Out-of-scope requests require an additional quote. Ownership of the deliverable and resale rights are defined in the quote; absent an express statement, EDGE retains ownership of the code and grants a right of use.']],
+  ['9. Trading: no advice, no guarantee',[
+   'EDGEFX sells software tools and technical services, not results. No robot, backtest or statistic guarantees profits. Trading, especially leveraged CFDs, involves a risk of losing capital that may exceed your deposit depending on your broker. You alone are responsible for your decisions, risk settings, choice of broker or prop firm and compliance with their rules. Read the <a href="#/risques" data-go="risques">risk warning</a>.']],
+  ['10. Liability',[
+   'EDGE’s liability, if engaged, is limited to the amount actually paid for the product or service concerned. EDGE is in no case liable for trading losses, decisions by brokers, prop firms, MetaQuotes or payment providers, connection, VPS or terminal outages, or indirect damage.']],
+  ['11. Support',[
+   'Support is provided via Telegram, WhatsApp and email at the contact details above. Support covers installation and use of EDGEFX products; it is neither investment advice nor management of your trading account.']],
+  ['12. Governing law and disputes',[
+   'These terms are governed by French law. In the event of a dispute, contact EDGE first for an amicable solution. Failing that, the competent French courts will have jurisdiction, subject to mandatory consumer protection rules.']]
+ ]}
+},
+confidentialite:{
+ fr:{k:'EDGEFX · Données personnelles',t:'Politique de confidentialité',intro:'Dernière mise à jour : 30 décembre 2026. Cette politique explique quelles données EDGE collecte, pourquoi, et quels sont tes droits.',s:[
+  ['Responsable du traitement',[
+   'EDGE, entreprise individuelle, nom commercial EDGE, SIREN 882 566 763, SIRET 882 566 763 00026.',
+   LEGAL_CONTACT_FR]],
+  ['Données collectées',[
+   '• Compte client : nom, adresse e-mail, codes de connexion à usage unique ;',
+   '• Commandes et licences : produits achetés ou loués, clés de licence, dates d’activation et d’expiration, devis demandés et acceptés ;',
+   '• Demandes de devis et support : coordonnées fournies, dont Telegram ou WhatsApp lorsque tu les renseignes, et contenu de tes messages ;',
+   '• Paiement : les paiements par carte sont traités par Whop Payments et les paiements crypto par NOWPayments. EDGE reçoit la confirmation et les références de transaction, mais ne collecte ni ne stocke tes données de carte bancaire ;',
+   '• E-mails : les e-mails transactionnels (codes de connexion, confirmations, licences) sont envoyés via Brevo ;',
+   '• Données techniques : journaux d’hébergement et informations nécessaires au fonctionnement et à la sécurité du site.']],
+  ['Finalités et bases légales',[
+   'Tes données sont utilisées pour créer et sécuriser ton compte, traiter tes commandes, générer et gérer tes licences, répondre à tes demandes de devis et de support, envoyer les e-mails nécessaires au service et respecter les obligations légales et comptables. Ces traitements reposent sur l’exécution du contrat, ton consentement lorsque tu nous contactes, et les obligations légales d’EDGE. Tes données ne sont ni vendues, ni louées à des tiers à des fins publicitaires.']],
+  ['Prestataires',[
+   'EDGE fait appel à des prestataires techniques qui traitent certaines données pour son compte : hébergement (Render), envoi d’e-mails (Brevo), paiements (Whop Payments, NOWPayments), messageries de support (Telegram, WhatsApp). Chacun applique sa propre politique de confidentialité. Certains prestataires peuvent traiter des données hors de l’Union européenne, avec les garanties prévues par le RGPD.']],
+  ['Durée de conservation',[
+   'Les données de compte sont conservées tant que ton compte est actif. Les données de commande et de facturation sont conservées pendant les durées imposées par la loi. Les codes de connexion sont temporaires et expirent rapidement. Tu peux demander la suppression de ton compte : les données qui doivent être conservées légalement (facturation) seront alors archivées de manière restreinte.']],
+  ['Cookies et traceurs',[
+   'Le site utilise uniquement les mécanismes techniques nécessaires à son fonctionnement (session, préférences de langue et d’affichage, panier). Aucun cookie publicitaire n’est déposé par EDGEFX.']],
+  ['Tes droits',[
+   'Conformément au RGPD, tu disposes d’un droit d’accès, de rectification, d’effacement, de limitation, d’opposition et de portabilité de tes données. Pour exercer ces droits, écris à <a href="mailto:contact@edgefx.fr">contact@edgefx.fr</a>. Tu peux également introduire une réclamation auprès de la CNIL (cnil.fr).']],
+  ['Sécurité',[
+   'EDGE met en œuvre des mesures raisonnables pour protéger tes données : connexion par code e-mail à usage unique, accès administrateur protégé, prestataires de paiement certifiés. Ne partage jamais tes codes de connexion ni tes clés de licence : EDGE ne te les demandera jamais par Telegram ou WhatsApp.']]
+ ]},
+ en:{k:'EDGEFX · Personal data',t:'Privacy policy',intro:'Last updated: 30 December 2026. This policy explains what data EDGE collects, why, and what your rights are.',s:[
+  ['Data controller',[
+   'EDGE, sole proprietorship (entreprise individuelle), trading name EDGE, SIREN 882 566 763, SIRET 882 566 763 00026.',
+   LEGAL_CONTACT_EN]],
+  ['Data collected',[
+   '• Client account: name, email address, one-time sign-in codes;',
+   '• Orders and licences: purchased or rented products, licence keys, activation and expiry dates, requested and accepted quotes;',
+   '• Quote requests and support: the contact details you provide, including Telegram or WhatsApp when you share them, and the content of your messages;',
+   '• Payment: card payments are processed by Whop Payments and crypto payments by NOWPayments. EDGE receives the confirmation and transaction references, but never collects or stores your card details;',
+   '• Emails: transactional emails (sign-in codes, confirmations, licences) are sent via Brevo;',
+   '• Technical data: hosting logs and information needed for the website’s operation and security.']],
+  ['Purposes and legal bases',[
+   'Your data is used to create and secure your account, process orders, generate and manage licences, answer quote and support requests, send service emails and comply with legal and accounting obligations. These processes rely on contract performance, your consent when you contact us, and EDGE’s legal obligations. Your data is never sold or rented to third parties for advertising.']],
+  ['Providers',[
+   'EDGE uses technical providers that process some data on its behalf: hosting (Render), email delivery (Brevo), payments (Whop Payments, NOWPayments), support messaging (Telegram, WhatsApp). Each applies its own privacy policy. Some providers may process data outside the European Union, with GDPR safeguards.']],
+  ['Retention',[
+   'Account data is kept while your account is active. Order and billing data is kept for legally required periods. Sign-in codes are temporary and expire quickly. You may request deletion of your account: data that must legally be kept (billing) will then be archived on a restricted basis.']],
+  ['Cookies and trackers',[
+   'The website uses only the technical mechanisms needed to operate (session, language and display preferences, cart). EDGEFX sets no advertising cookies.']],
+  ['Your rights',[
+   'Under the GDPR, you have rights of access, rectification, erasure, restriction, objection and portability over your data. To exercise them, write to <a href="mailto:contact@edgefx.fr">contact@edgefx.fr</a>. You may also lodge a complaint with the CNIL (cnil.fr).']],
+  ['Security',[
+   'EDGE applies reasonable measures to protect your data: one-time email code sign-in, protected admin access, certified payment providers. Never share your sign-in codes or licence keys: EDGE will never ask for them via Telegram or WhatsApp.']]
+ ]}
+},
+risques:{
+ fr:{k:'EDGEFX · Trading',t:'Avertissement sur les risques',intro:'Dernière mise à jour : 30 décembre 2026. Lis cet avertissement avant d’acheter, de louer ou d’utiliser un robot de trading.',s:[
+  ['Le trading comporte un risque de perte en capital',[
+   '<b>Le trading comporte un risque de perte en capital.</b> Les robots, stratégies et performances passées présentés sur ce site ne garantissent aucun résultat futur. Ne trade jamais avec de l’argent que tu ne peux pas te permettre de perdre, et teste toute stratégie en compte démo avant de l’utiliser en réel.']],
+  ['Aucune garantie de gains',[
+   'Un Expert Advisor exécute une stratégie automatisée selon ses paramètres : il ne prédit pas les marchés et ne peut pas garantir de profits. Les backtests sont des simulations sur données passées : ils ne reflètent ni les conditions réelles d’exécution (spread, slippage, latence, requotes), ni les événements de marché futurs. Les captures de statistiques montrent des résultats passés, sélectionnés, qui ne préjugent pas de tes résultats.']],
+  ['Effet de levier et CFD',[
+   'Les produits dérivés et CFD avec effet de levier amplifient les gains comme les pertes. Une variation défavorable rapide, un gap ou une annonce économique peuvent provoquer des pertes importantes, pouvant dépasser ton dépôt selon les protections de ton broker. Vérifie les conditions de ton broker ou de ta prop firm avant de trader.']],
+  ['Risques techniques',[
+   'Un robot ne fonctionne que si MetaTrader est ouvert, connecté et correctement configuré, sur ton ordinateur ou un VPS. Une coupure internet, un terminal fermé, un VPS arrêté, une mise à jour de MetaTrader ou un changement de conditions du broker peuvent interrompre ou perturber son fonctionnement. Tu es responsable de ta configuration, de tes réglages de risque (lot, risque par trade, protections) et de la surveillance de ton compte.']],
+  ['Aucun conseil en investissement',[
+   'EDGEFX fournit des outils logiciels et des services techniques. EDGEFX ne fournit aucun conseil en investissement, aucune recommandation personnalisée, aucune gestion de portefeuille et ne détient aucun fonds de client. Toute décision d’achat, de location et de trading relève de ta seule responsabilité, en fonction de ta situation et de ta tolérance au risque. Si besoin, consulte un conseiller financier réglementé.']],
+  ['Brokers et prop firms tiers',[
+   'MetaTrader, les brokers et les prop firms sont des tiers indépendants d’EDGEFX. Leurs règles (trading automatisé autorisé ou non, drawdown, news trading, etc.) s’appliquent à ton compte : vérifie qu’elles autorisent l’utilisation d’Expert Advisors avant d’acheter ou de louer un robot. Aucun remboursement ne sera accordé en cas d’incompatibilité avec ton broker ou ta prop firm, conformément aux <a href="#/cgv" data-go="cgv">conditions générales de vente</a>.']],
+  ['Bonnes pratiques',[
+   '• Teste toujours un robot en compte démo, dans des conditions proches du réel, avant tout usage en réel ;',
+   '• Commence avec un risque faible par trade et augmente seulement si tu comprends le comportement du robot ;',
+   '• N’investis que de l’argent dont la perte ne mettrait pas en danger ta situation financière ;',
+   '• Surveille régulièrement ton compte, même avec un robot automatique ;',
+   '• Méfie-toi de toute promesse de gains garantis, ici comme ailleurs : elle n’existe pas en trading.']]
+ ]},
+ en:{k:'EDGEFX · Trading',t:'Risk warning',intro:'Last updated: 30 December 2026. Read this warning before buying, renting or using a trading robot.',s:[
+  ['Trading involves a risk of losing capital',[
+   '<b>Trading involves a risk of losing capital.</b> The robots, strategies and past performance shown on this website do not guarantee any future results. Never trade with money you cannot afford to lose, and test every strategy on a demo account before using it live.']],
+  ['No guarantee of profits',[
+   'An Expert Advisor executes an automated strategy according to its settings: it does not predict markets and cannot guarantee profits. Backtests are simulations on past data: they reflect neither real execution conditions (spread, slippage, latency, requotes) nor future market events. Statistics screenshots show selected past results that do not predict yours.']],
+  ['Leverage and CFDs',[
+   'Leveraged derivatives and CFDs amplify gains and losses alike. A rapid adverse move, a gap or an economic announcement can cause substantial losses, potentially exceeding your deposit depending on your broker’s protections. Check your broker’s or prop firm’s conditions before trading.']],
+  ['Technical risks',[
+   'A robot only works while MetaTrader is open, connected and correctly configured, on your computer or a VPS. An internet outage, a closed terminal, a stopped VPS, a MetaTrader update or changed broker conditions can interrupt or disrupt it. You are responsible for your configuration, risk settings (lot size, risk per trade, protections) and monitoring your account.']],
+  ['No investment advice',[
+   'EDGEFX provides software tools and technical services. EDGEFX provides no investment advice, no personalised recommendations, no portfolio management and holds no client funds. Every purchase, rental and trading decision is your sole responsibility, based on your situation and risk tolerance. If needed, consult a regulated financial adviser.']],
+  ['Third-party brokers and prop firms',[
+   'MetaTrader, brokers and prop firms are third parties independent of EDGEFX. Their rules (whether automated trading is allowed, drawdown, news trading, etc.) apply to your account: check that they allow Expert Advisors before buying or renting a robot. No refund will be granted for incompatibility with your broker or prop firm, in accordance with the <a href="#/cgv" data-go="cgv">terms of sale</a>.']],
+  ['Good practice',[
+   '• Always test a robot on a demo account, in near-live conditions, before any live use;',
+   '• Start with low risk per trade and increase only once you understand the robot’s behaviour;',
+   '• Only invest money whose loss would not endanger your financial situation;',
+   '• Monitor your account regularly, even with an automated robot;',
+   '• Beware of any promise of guaranteed profits, here or anywhere: it does not exist in trading.']]
+ ]}
+}
+};
+
+function renderLegal(){
+ LEGAL_VIEWS.forEach(function(v){
+  var el=$('legal-'+v);if(!el)return;
+  var d=LEGAL[v][LANG==='en'?'en':'fr'];
+  var cross=LEGAL_VIEWS.filter(function(x){return x!==v;}).map(function(x){
+   return '<a class="btn ghost sm" href="#/'+x+'" data-go="'+x+'">'+LEGAL[x][LANG==='en'?'en':'fr'].t+'</a>';
+  }).join('');
+  el.innerHTML='<div class="legal-doc">'
+   +'<div class="pagehead"><span class="k">'+d.k+'</span><h1>'+d.t+'</h1><p>'+d.intro+'</p></div>'
+   +'<div class="card glass">'
+   +d.s.map(function(sec){
+     var h='<h2>'+sec[0]+'</h2>',inList=false;
+     sec[1].forEach(function(p){
+      if(p.indexOf('• ')===0){if(!inList){h+='<ul>';inList=true;}h+='<li>'+p.slice(2)+'</li>';}
+      else{if(inList){h+='</ul>';inList=false;}h+='<p>'+p+'</p>';}
+     });
+     if(inList)h+='</ul>';
+     return h;
+    }).join('')
+   +'</div><div class="legal-cross">'+cross+'</div></div>';
+ });
+}
+var _goLegal=go;
+go=function(v){
+ _goLegal(v);
+ if(LEGAL_VIEWS.indexOf(curView)>-1){
+  renderLegal();
+  document.title=LANG==='en'?TITLES_EN[curView]:TITLES[curView];
+ }
+};
+var _setLangLegal=setLang;
+setLang=function(l){_setLangLegal(l);renderLegal();};
+/* init v30 */
+renderLegal();
+(function(){
+ var v=(location.hash||'').replace('#/','').replace('#','');
+ if(LEGAL_VIEWS.indexOf(v)>-1)go(v);
+ else if(LANG==='en')applyLang();
+})();
+</script>
 </body>
 </html>
