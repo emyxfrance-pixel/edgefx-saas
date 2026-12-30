@@ -18873,5 +18873,842 @@ if(document.body.classList.contains('pwa-app')
 }
 if(LANG==='en')applyLang();
 </script>
+<style>
+/* ===== v52 : ventes serveur Whop / NOWPayments dans le CA,
+   onglet Ventes PWA refait clair et fixe ===== */
+.ventes52 .v52-ca{display:grid;grid-template-columns:1fr 1fr;gap:12px;
+ margin-top:14px}
+.v52-ca-card{border:1px solid var(--line2);border-radius:24px;
+ padding:18px;min-height:128px;min-width:0;
+ background:linear-gradient(160deg,var(--glass3),var(--glass) 60%);
+ box-shadow:inset 0 1px 0 var(--line2),var(--shadow-sm)}
+.v52-ca-card.inv{background:linear-gradient(155deg,var(--inv) 55%,
+ var(--faint) 150%);color:var(--inv-ink)}
+.v52-ca-card .lbl{display:block;font-size:11.5px;font-weight:900;
+ letter-spacing:.07em;text-transform:uppercase;color:var(--muted);
+ line-height:1.4}
+.v52-ca-card.inv .lbl{color:inherit;opacity:.72}
+.v52-ca-card .amt{display:block;font-size:clamp(24px,7vw,32px);
+ font-weight:900;letter-spacing:-.03em;margin-top:7px;line-height:1.05;
+ font-variant-numeric:tabular-nums;overflow-wrap:break-word}
+.v52-ca-card .sub{display:block;font-size:12.5px;font-weight:700;
+ color:var(--muted);margin-top:6px;line-height:1.45}
+.v52-ca-card.inv .sub{color:inherit;opacity:.8}
+.v52-sync{display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+ margin-top:12px;padding:0 2px;font-size:13px;font-weight:700;
+ color:var(--muted);line-height:1.45}
+.v52-sync b{color:var(--ink)}
+.v52-sync button{flex:none;min-height:40px;padding:8px 14px;
+ border-radius:999px;border:1px solid var(--line2);
+ background:var(--glass2);color:var(--ink);font-weight:900;
+ font-size:13px;-webkit-tap-highlight-color:transparent}
+.v52-add{margin-top:14px}
+.v52-form{border:1px solid var(--line2);border-radius:24px;
+ padding:19px;margin-top:12px;
+ background:linear-gradient(160deg,var(--glass3),var(--glass) 60%);
+ box-shadow:inset 0 1px 0 var(--line2),var(--shadow-sm)}
+.v52-form h2{font-size:19px;font-weight:900;letter-spacing:-.02em}
+.v52-form>p{font-size:13.5px;font-weight:600;color:var(--muted);
+ line-height:1.55;margin-top:5px}
+.v52-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px;
+ margin-top:16px}
+.v52-field{min-width:0}
+.v52-field.wide{grid-column:1/-1}
+.v52-field label{display:block;font-size:12px;font-weight:900;
+ letter-spacing:.05em;text-transform:uppercase;color:var(--muted);
+ margin-bottom:7px}
+.v52-field input,.v52-field select{width:100%;min-height:54px;
+ border-radius:15px;border:1px solid var(--line2);
+ background:var(--glass2);color:var(--ink);padding:13px 14px;
+ font-size:16px;font-weight:700;outline:0}
+.v52-field input:focus,.v52-field select:focus{
+ border-color:var(--ink)}
+.v52-error{margin-top:13px;padding:13px 15px;border-radius:15px;
+ border:1px solid rgba(217,45,32,.55);color:#d92d20;
+ font-size:13.5px;font-weight:800;line-height:1.5}
+.v52-form-actions{display:grid;gap:10px;margin-top:16px}
+.v52-filters{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px}
+.v52-filter{flex:1 1 auto;min-height:48px;padding:11px 13px;
+ border-radius:999px;border:1px solid var(--line2);
+ background:var(--glass2);color:var(--muted);font-weight:900;
+ font-size:13.5px;white-space:nowrap;
+ -webkit-tap-highlight-color:transparent}
+.v52-filter.on{background:var(--inv);border-color:var(--inv);
+ color:var(--inv-ink)}
+.v52-filter .n{opacity:.65;font-variant-numeric:tabular-nums}
+.v52-sale .meta{display:block;font-size:12.5px;font-weight:700;
+ color:var(--muted);line-height:1.5;margin-top:3px;
+ overflow-wrap:break-word}
+.v52-chip.ok{background:var(--inv);border-color:var(--inv);
+ color:var(--inv-ink)}
+.v52-showall{display:block;width:100%;min-height:52px;padding:13px;
+ border-top:1px solid var(--line);font-weight:900;font-size:14px;
+ color:var(--ink);-webkit-tap-highlight-color:transparent}
+@media(max-width:380px){
+ .v52-fields{grid-template-columns:1fr}
+ .v52-ca-card{padding:15px;min-height:116px}
+ .v52-filter{font-size:12.5px;padding:10px 9px}
+}
+</style>
+<script>
+/* ===== v52 : vente Whop passee mais jamais comptee : correctif =====
+   Cause (serveur) : la signature du webhook Whop etait verifiee dans
+   l'ancien format alors que Whop signe en Standard Webhooks
+   (webhook-id / webhook-timestamp / webhook-signature) : le webhook
+   etait rejete, la commande n'etait jamais marquee payee, donc ni
+   CA ni notification push. Corrige cote serveur, commandes
+   persistees, push vente forcee meme journee terminee.
+   Cote page, ce bloc garantit que plus aucune vente payee ne peut
+   manquer au CA :
+   1) les commandes serveur (GET /api/admin/status -> orders,
+      statut paid, provider whop/nowpayments, price, robot, email,
+      contact, paidAt) sont fusionnees dans un registre de ventes
+      unique qui alimente l'onglet Ventes PWA, le CA du mois, le CA
+      par mois/annee, l'accueil PWA et les KPI du superadmin PC.
+      Dedupe sans double comptage : par id, sinon par
+      montant + e-mail + date (une vente locale absorbe une vente
+      serveur). Une commande locale encore « en attente » qui
+      correspond a une commande serveur payee est marquee payee.
+      Relecture a l'ouverture, au retour au premier plan, a
+      l'ouverture de Ventes et toutes les 60 s app ouverte : une
+      vente passee apres la fin de journee apparait des la
+      reouverture.
+   2) onglet Ventes PWA refait : CA du mois + CA de l'annee en
+      haut, filtres Tout / Carte (Whop) / Crypto (NOWPayments) /
+      Virements, groupes Aujourd'hui / Ce mois / Historique avec
+      totaux par groupe, cartes detaillees (client, produit,
+      montant, moyen, statut, date et heure). Aucune animation :
+      rien ne bouge au scroll.
+   3) bouton « Ajouter une vente manquante » : reconcilier une
+      vente Whop / NOWPayments / virement passee hors systeme
+      (produit, montant, date, moyen, client). Enregistree comme
+      paiement manuel type (POST /api/manual-payments confirme,
+      copie de secours si le reseau coupe), comptee au CA, et
+      refusee si elle est deja comptee (anti-doublon). */
+var SERVER_ORDERS52=[];
+var serverOrdersLoaded52=false,serverOrdersSig52='';
+var serverOrdersFetchAt52=0,serverOrdersBusy52=false;
+var ventes52={filter:'all',formOpen:false,showAll:{},error:'',
+ draft:{product:'',amount:'',date:'',method:'whop',client:'',
+  contact:''}};
+
+/* moyens types dans les paiements manuels : Whop / NOWPayments
+   apparaissent aussi dans l'onglet Paiements manuels du PC */
+if(typeof MANUAL_METHODS!=='undefined'){
+ if(!MANUAL_METHODS.some(function(m){return m[0]==='whop';}))
+  MANUAL_METHODS.push(['whop','Carte · Whop','Card · Whop']);
+ if(!MANUAL_METHODS.some(function(m){return m[0]==='nowpayments';}))
+  MANUAL_METHODS.push(['nowpayments','Crypto · NOWPayments',
+   'Crypto · NOWPayments']);
+}
+
+/* ---------- registre de ventes unique ---------- */
+function cents52(n){return Math.round((Number(n)||0)*100);}
+function methodKey52(v){
+ var s=String(v||'').toLowerCase();
+ if(s==='now'||s.indexOf('nowpay')>=0||s.indexOf('crypto')>=0)
+  return 'nowpayments';
+ if(s.indexOf('whop')>=0||s.indexOf('card')>=0
+    ||s.indexOf('carte')>=0)return 'whop';
+ return 'virement';
+}
+function methodLabel52(key,raw){
+ if(key==='whop')return L('Carte · Whop','Card · Whop');
+ if(key==='nowpayments')return L('Crypto · NOWPayments',
+  'Crypto · NOWPayments');
+ if(raw&&typeof manualMethodLabel==='function')
+  return manualMethodLabel(raw);
+ return L('Virement','Transfer');
+}
+function dateParts52(v){
+ /* {iso:'AAAA-MM-JJ',ts:timestamp|0,time:'HH:MM'|''} en heure locale */
+ if(v==null||v==='')return{iso:'',ts:0,time:''};
+ if(typeof v==='number'&&v>0){
+  var dn=new Date(v<10000000000?v*1000:v);
+  if(isNaN(dn.getTime()))return{iso:'',ts:0,time:''};
+  return{iso:dn.getFullYear()+'-'
+   +String(dn.getMonth()+1).padStart(2,'0')+'-'
+   +String(dn.getDate()).padStart(2,'0'),ts:dn.getTime(),
+   time:String(dn.getHours()).padStart(2,'0')+':'
+   +String(dn.getMinutes()).padStart(2,'0')};
+ }
+ var s=String(v).trim();
+ if(/T\d{2}:\d{2}/.test(s)||/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(s)){
+  var t=Date.parse(s.replace(' ','T'));
+  if(!isNaN(t)){
+   var d=new Date(t);
+   return{iso:d.getFullYear()+'-'
+    +String(d.getMonth()+1).padStart(2,'0')+'-'
+    +String(d.getDate()).padStart(2,'0'),ts:t,
+    time:String(d.getHours()).padStart(2,'0')+':'
+    +String(d.getMinutes()).padStart(2,'0')};
+  }
+ }
+ return{iso:typeof pwaIsoOf45==='function'?pwaIsoOf45(s):'',
+  ts:0,time:''};
+}
+function kind52(items,obj){
+ items=items||[];obj=obj||{};
+ if(obj.serviceId||obj.kind==='service'
+    ||String(obj.robotId||'').indexOf('service:')===0
+    ||items.some(function(i){
+      return i.serviceId||i.mode==='service';}))
+  return 'services';
+ if(obj.quoteId||items.some(function(i){return i.quoteId;}))
+  return 'devis';
+ return 'robots';
+}
+function entry52(o){
+ o.method=methodLabel52(o.methodKey,o.rawMethod);
+ o.icon=o.methodKey==='whop'?'card':'swap';
+ o.statusLabel=L('Payée','Paid');
+ return o;
+}
+function salesLedger52(){
+ var out=[];
+ /* 1) paiements locaux confirmes */
+ (DB.payments||[]).filter(function(p){
+   return p.status==='confirmed';})
+  .forEach(function(p){
+   var o=orderById(p.orderId);
+   var items=o&&o.items?o.items.map(function(i){return i.name;})
+    .filter(Boolean).join(', '):'';
+   var dp=dateParts52(p.paidAt||p.date||(o&&o.date));
+   out.push(entry52({id:String(p.id||''),orderId:String(p.orderId||''),
+    client:p.client||(o&&o.client)||'',
+    email:normEmail(p.mail||p.email||(o&&(o.mail||o.email))||''),
+    contact:p.contact||(o&&o.contact)||'',
+    label:items||L('Vente confirmée','Confirmed sale'),
+    amount:Number(p.amount)||0,iso:dp.iso,ts:dp.ts,time:dp.time,
+    methodKey:methodKey52(p.provider),rawMethod:p.provider,
+    kind:kind52(o?o.items:null,p),source:'local'}));
+  });
+ /* 2) commandes locales payees/actives sans paiement rattache */
+ (DB.orders||[]).filter(function(o){
+   return (o.status==='paid'||o.status==='active')
+    &&!(DB.payments||[]).some(function(p){return p.orderId===o.id;});
+  }).forEach(function(o){
+   var items=o.items?o.items.map(function(i){return i.name;})
+    .filter(Boolean).join(', '):'';
+   var dp=dateParts52(o.paidAt||o.date);
+   out.push(entry52({id:String(o.id||''),orderId:String(o.id||''),
+    client:o.client||'',email:normEmail(o.mail||o.email||''),
+    contact:o.contact||'',
+    label:items||L('Vente confirmée','Confirmed sale'),
+    amount:Number(o.total)||0,iso:dp.iso,ts:dp.ts,time:dp.time,
+    methodKey:methodKey52(o.provider||o.pay),rawMethod:o.provider||o.pay,
+    kind:kind52(o.items,o),source:'local'}));
+  });
+ /* 3) paiements manuels, dont ventes manquantes typees
+       whop / nowpayments (comptees en « virements manuels ») */
+ (typeof MANUAL_PAYMENTS!=='undefined'?MANUAL_PAYMENTS:[])
+  .forEach(function(p){
+   var dp=dateParts52(p.date);
+   out.push(entry52({id:String(p.id||''),orderId:'',
+    client:p.client||'',
+    email:String(p.contact||'').indexOf('@')>=0
+     ?normEmail(p.contact):'',
+    contact:p.contact||'',
+    label:p.description||methodLabel52(methodKey52(p.method),p.method),
+    amount:Number(p.amount)||0,iso:dp.iso,ts:dp.ts,time:dp.time,
+    methodKey:methodKey52(p.method),rawMethod:p.method,
+    kind:'manuels',source:'manual'}));
+  });
+ /* 4) commandes serveur payees (Whop / NOWPayments), dedupees */
+ var consumed={};
+ SERVER_ORDERS52.forEach(function(raw){
+  if(!raw||typeof raw!=='object')return;
+  var status=String(raw.status||'').toLowerCase();
+  if(['paid','confirmed','active','completed','succeeded']
+      .indexOf(status)<0)return;
+  var amount=Number(raw.price!=null?raw.price
+   :(raw.amount!=null?raw.amount:raw.total))||0;
+  if(!(amount>0))return;
+  var email=normEmail(raw.email||raw.mail||'');
+  var dp=dateParts52(raw.paidAt||raw.paid_at||raw.createdAt
+   ||raw.created_at||raw.date);
+  var sid=String(raw.id||raw.orderId||'');
+  var match=null;
+  for(var i=0;i<out.length;i++){
+   var e=out[i];
+   if(consumed[i])continue;
+   var idMatch=sid&&(e.id===sid||e.orderId===sid);
+   var softMatch=cents52(e.amount)===cents52(amount)&&email
+    &&e.email===email&&(!e.iso||!dp.iso||e.iso===dp.iso);
+   if(idMatch||softMatch){match=e;consumed[i]=1;break;}
+  }
+  if(match){
+   /* deja comptee en local : on complete juste les details */
+   if(!match.time&&dp.time){match.time=dp.time;match.ts=dp.ts;}
+   if(!match.iso&&dp.iso)match.iso=dp.iso;
+   if(!match.contact&&raw.contact)match.contact=raw.contact;
+   if(!match.client&&(raw.client||raw.name))
+    match.client=raw.client||raw.name;
+   if(match.methodKey==='virement'&&raw.provider){
+    match.methodKey=methodKey52(raw.provider);
+    match.rawMethod=raw.provider;
+    match.method=methodLabel52(match.methodKey,raw.provider);
+    match.icon=match.methodKey==='whop'?'card':'swap';
+   }
+   match.serverId=sid;
+   return;
+  }
+  out.push(entry52({id:sid||('srv-'+out.length),orderId:sid,
+   client:raw.client||raw.name||'',email:email,
+   contact:raw.contact||'',
+   label:raw.robot||raw.product||raw.title||raw.name
+    ||L('Vente confirmée','Confirmed sale'),
+   amount:amount,iso:dp.iso,ts:dp.ts,time:dp.time,
+   methodKey:methodKey52(raw.provider),rawMethod:raw.provider,
+   kind:kind52(null,raw),source:'server'}));
+ });
+ return out.sort(function(a,b){
+  if(a.ts&&b.ts)return b.ts-a.ts;
+  return String(b.iso||'').localeCompare(String(a.iso||''));
+ });
+}
+
+/* ---------- tous les CA lisent le meme registre ---------- */
+pwaSales45=function(){return salesLedger52();};
+pwaRevenue45=function(){
+ var monthPrefix=planTodayIso().slice(0,7);
+ var total={robots:0,services:0,devis:0,manuels:0};
+ var month={robots:0,services:0,devis:0,manuels:0};
+ var undated=0;
+ salesLedger52().forEach(function(s){
+  total[s.kind]+=s.amount;
+  if(s.iso&&s.iso.slice(0,7)===monthPrefix)month[s.kind]+=s.amount;
+  else if(!s.iso&&s.amount>0)undated++;
+ });
+ function sum(x){return x.robots+x.services+x.devis+x.manuels;}
+ return{total:total,month:month,totalSum:sum(total),
+  monthSum:sum(month),undated:undated};
+};
+if(typeof caData50==='function'){
+ caData50=function(){
+  var byMonth={},undated=0,undatedSum=0;
+  salesLedger52().forEach(function(s){
+   if(!s.iso||!/^\d{4}-\d{2}/.test(s.iso)){
+    if(s.amount>0){undated++;undatedSum+=s.amount;}
+    return;
+   }
+   var key=s.iso.slice(0,7);
+   if(!byMonth[key])byMonth[key]={robots:0,services:0,devis:0,
+    manuels:0,total:0,count:0};
+   byMonth[key][s.kind]+=s.amount;
+   byMonth[key].total+=s.amount;
+   byMonth[key].count++;
+  });
+  return{byMonth:byMonth,undated:undated,undatedSum:undatedSum};
+ };
+}
+/* KPI superadmin PC : CA total + detail, ventes serveur incluses */
+var _renderAdmin52=renderAdmin;
+renderAdmin=function(){
+ _renderAdmin52();
+ var kpis=$('adminKpis');
+ if(!kpis||!kpis.querySelector('.kpi'))return;
+ var rev=pwaRevenue45(),t=rev.total;
+ var serverOnly=salesLedger52().filter(function(s){
+  return s.source==='server';});
+ var serverSum=serverOnly.reduce(function(a,s){
+  return a+s.amount;},0);
+ kpis.querySelector('.kpi').innerHTML=
+  '<span>'+L('Chiffre d’affaires confirmé','Confirmed revenue')
+  +'</span><b>'+money(rev.totalSum)+'</b>'
+  +'<div class="small muted" style="margin-top:6px;line-height:1.55">'
+  +L('Robots','Robots')+' : '+money(t.robots)+'<br>'
+  +L('Services (liens de paiement)','Services (payment links)')
+  +' : '+money(t.services)+'<br>'
+  +L('Devis','Quotes')+' : '+money(t.devis)+'<br>'
+  +L('Virements manuels','Manual transfers')+' : '
+  +money(t.manuels)
+  +(serverOnly.length
+    ?'<br>'+L('Dont ventes serveur Whop / NOWPayments',
+        'Including server Whop / NOWPayments sales')+' : '
+     +money(serverSum)+' ('+serverOnly.length+')':'')
+  +'</div>';
+};
+
+/* ---------- commandes serveur : lecture + reconciliation ---------- */
+function extractOrders52(data){
+ if(!data||typeof data!=='object')return null;
+ var roots=[data,data.status,data.data];
+ for(var i=0;i<roots.length;i++){
+  var r=roots[i];
+  if(r&&Array.isArray(r.orders))return r.orders;
+ }
+ return null;
+}
+function reconcilePending52(){
+ /* une commande locale « en attente » payee cote serveur passe
+    payee ici aussi : Commandes / Paiements racontent la meme
+    histoire que Ventes et le CA */
+ SERVER_ORDERS52.forEach(function(raw){
+  if(!raw||String(raw.status||'').toLowerCase()!=='paid')return;
+  var amount=Number(raw.price!=null?raw.price
+   :(raw.amount!=null?raw.amount:raw.total))||0;
+  var email=normEmail(raw.email||raw.mail||'');
+  if(!(amount>0)||!email)return;
+  var dp=dateParts52(raw.paidAt||raw.createdAt||raw.date);
+  var pay=(DB.payments||[]).filter(function(p){
+   return p.status==='pending'
+    &&cents52(p.amount)===cents52(amount)
+    &&normEmail(p.mail||p.email||'')===email
+    &&methodKey52(p.provider)===methodKey52(raw.provider);
+  })[0];
+  if(pay){
+   pay.status='confirmed';
+   if(dp.iso)pay.date=dp.iso;
+   var o=orderById(pay.orderId);
+   if(o&&(o.status==='pending'||!o.status))
+    o.status=o.items&&o.items.some(function(i){
+     return i.mode==='rent';})?'active':'paid';
+   return;
+  }
+  var ord=(DB.orders||[]).filter(function(o){
+   return o.status==='pending'
+    &&cents52(o.total)===cents52(amount)
+    &&normEmail(o.mail||o.email||'')===email;
+  })[0];
+  if(ord){ord.status=ord.items&&ord.items.some(function(i){
+   return i.mode==='rent';})?'active':'paid';
+   ord.provider=raw.provider||ord.provider;
+   if(dp.iso)ord.date=dp.iso;}
+ });
+}
+function applyServerOrders52(data){
+ var orders=extractOrders52(data);
+ if(!orders)return false;
+ var sig=JSON.stringify(orders.map(function(o){
+  return o&&[o.id,o.status,o.provider,o.price,o.amount,o.total,
+   o.email,o.paidAt,o.robot];}));
+ if(serverOrdersLoaded52&&sig===serverOrdersSig52)return true;
+ serverOrdersSig52=sig;
+ SERVER_ORDERS52=orders.slice();
+ serverOrdersLoaded52=true;
+ reconcilePending52();
+ if(typeof adminAuthed!=='undefined'&&adminAuthed){
+  renderAdmin(); /* KPI + CA mois/annee + PWA, meme registre */
+  if(typeof renderManualPayments==='function')
+   renderManualPayments();
+ }
+ return true;
+}
+/* toute reponse /api/admin/status alimente le registre, quel que
+   soit l'appelant existant (session, fin de journee, etat reel) */
+var _api51_52=(typeof api51==='function')?api51:null;
+if(_api51_52){
+ api51=function(path,method,body,timeoutMs){
+  return _api51_52(path,method,body,timeoutMs)
+   .then(function(result){
+    if(path==='/api/admin/status'&&result.ok)
+     applyServerOrders52(result.data);
+    return result;
+   });
+ };
+}
+var _apiCall52=(typeof apiCall==='function')?apiCall:null;
+if(_apiCall52){
+ apiCall=function(path,method,body,timeoutMs){
+  return _apiCall52(path,method,body,timeoutMs)
+   .then(function(result){
+    if(path==='/api/admin/status'&&result.ok)
+     applyServerOrders52(result.data);
+    return result;
+   });
+ };
+}
+function fetchServerOrders52(force){
+ if(typeof adminAuthed==='undefined'||!adminAuthed)
+  return Promise.resolve(false);
+ if(!/^https?:$/.test(location.protocol))
+  return Promise.resolve(false);
+ var now=Date.now();
+ if(serverOrdersBusy52)return Promise.resolve(false);
+ if(!force&&now-serverOrdersFetchAt52<15000)
+  return Promise.resolve(false);
+ serverOrdersBusy52=true;serverOrdersFetchAt52=now;
+ var call=_api51_52||_apiCall52;
+ if(!call){serverOrdersBusy52=false;return Promise.resolve(false);}
+ return call('/api/admin/status','GET',undefined,9000)
+  .then(function(result){
+   serverOrdersBusy52=false;
+   if(result.ok)return applyServerOrders52(result.data);
+   return false;
+  },function(){serverOrdersBusy52=false;return false;});
+}
+
+/* ---------- onglet Ventes PWA refait ---------- */
+function ventesRerender52(keepScroll){
+ var y=window.scrollY||0;
+ pwaSig45='';syncPwaApp45(true);
+ if(keepScroll)window.scrollTo(0,y);
+}
+function ventesFilter52(f){
+ if(typeof pwaVibrate45==='function')pwaVibrate45();
+ ventes52.filter=f;
+ ventesRerender52(true);
+}
+function ventesShowAll52(group){
+ ventes52.showAll[group]=true;
+ ventesRerender52(true);
+}
+function ventesDraft52(field,value){ventes52.draft[field]=value;}
+function ventesToggleForm52(open){
+ if(typeof pwaVibrate45==='function')pwaVibrate45();
+ ventes52.formOpen=open;
+ ventes52.error='';
+ if(open&&!ventes52.draft.date)
+  ventes52.draft.date=planTodayIso();
+ ventesRerender52(true);
+ if(open){
+  var el=$('v52Product');
+  if(el)el.scrollIntoView({behavior:'smooth',block:'center'});
+ }
+}
+function submitMissingSale52(e){
+ e.preventDefault();
+ var d=ventes52.draft;
+ var product=String(d.product||'').trim();
+ var client=String(d.client||'').trim();
+ var contact=String(d.contact||'').trim();
+ var amount=parseFloat(String(d.amount||'').replace(',','.'));
+ var date=String(d.date||'').trim();
+ var method=['whop','nowpayments','virement'].indexOf(d.method)>=0
+  ?d.method:'whop';
+ if(!product||!(amount>0)||!planValidDate(date)
+    ||(!client&&!contact)){
+  ventes52.error=L(
+   'Indique le produit, un montant supérieur à 0, la date de la vente et le client (nom ou e-mail / contact).',
+   'Enter the product, an amount above 0, the sale date and the client (name or email / contact).');
+  ventesRerender52(true);return;
+ }
+ amount=Math.round(amount*100)/100;
+ var email=contact.indexOf('@')>=0?normEmail(contact):'';
+ /* anti-doublon : deja comptee (serveur, locale ou manuelle) ? */
+ var dup=salesLedger52().some(function(s){
+  if(cents52(s.amount)!==cents52(amount)||s.iso!==date)return false;
+  if(email&&s.email)return s.email===email;
+  return client&&s.client
+   &&s.client.toLowerCase()===client.toLowerCase()
+   &&s.label.toLowerCase()===product.toLowerCase();
+ });
+ if(dup){
+  ventes52.error=L(
+   'Cette vente est déjà comptée dans ton CA (même montant, même client, même date) : elle n’a pas été ajoutée une deuxième fois. Vérifie-la dans la liste ci-dessous.',
+   'This sale is already counted in your revenue (same amount, same client, same date): it was not added twice. Check it in the list below.');
+  ventesRerender52(true);return;
+ }
+ var entry={id:'man-'+Date.now().toString(36)
+   +Math.random().toString(36).slice(2,7),
+  client:client||contact,contact:contact,amount:amount,date:date,
+  description:product,method:method};
+ MANUAL_PAYMENTS.push(entry);
+ ventes52.formOpen=false;ventes52.error='';
+ ventes52.filter='all';
+ ventes52.draft={product:'',amount:'',date:date,method:method,
+  client:'',contact:''};
+ if(typeof syncItem48==='function'){
+  /* POST /api/manual-payments confirme + copie de secours */
+  syncItem48('manual',entry,{successMsg:L(
+   '✓ Vente manquante enregistrée sur le serveur et comptée dans ton CA — elle survivra aux mises à jour.',
+   '✓ Missing sale saved on the server and counted in your revenue — it will survive updates.')});
+ }else if(typeof scheduleSiteSave==='function')scheduleSiteSave();
+ renderAdmin();
+ ventesRerender52(false);
+ toast(L('Vente ajoutée : '+money(amount)+' comptés dans ton CA ('
+   +methodLabel52(methodKey52(method),method)+', '
+   +pwaFmtDay45(date)+').',
+  'Sale added: '+money(amount)+' counted in your revenue ('
+   +methodLabel52(methodKey52(method),method)+', '
+   +pwaFmtDay45(date)+').'));
+}
+function ventesCard52(s){
+ var title=s.client||s.email||s.label;
+ var sub=(title!==s.label)?s.label:'';
+ var meta=[];
+ if(s.email&&s.email!==title)meta.push(s.email);
+ if(s.contact&&s.contact!==s.email&&s.contact!==title)
+  meta.push(s.contact);
+ var when=s.iso?pwaFmtDay45(s.iso)+(s.time?' · '+s.time:'')
+  :L('Sans date précise','No precise date');
+ return '<div class="v51-sale v52-sale"><span class="ic">'
+  +pwaIcon45(s.icon)+'</span>'
+  +'<span class="grow"><b>'+esc(title)+'</b>'
+  +(sub?'<span>'+esc(sub)+'</span>':'')
+  +(meta.length?'<span class="meta">'+esc(meta.join(' · '))
+    +'</span>':'')
+  +'<span class="v51-chips">'
+  +'<span class="v51-chip">'+esc(s.method)+'</span>'
+  +'<span class="v51-chip ok">✓ '+esc(s.statusLabel)+'</span>'
+  +'<span class="v51-chip">'+esc(when)+'</span>'
+  +(s.source==='manual'
+    ?'<span class="v51-chip">'
+     +L('Ajoutée manuellement','Added manually')+'</span>':'')
+  +'</span></span>'
+  +'<span class="amt">+'+money(s.amount)+'</span></div>';
+}
+function ventesGroup52(key,title,list,emptyTxt){
+ var total=list.reduce(function(a,s){return a+s.amount;},0);
+ var shown=ventes52.showAll[key]?list:list.slice(0,30);
+ return '<div class="pwa-sec"><div class="v51-group-head"><h2>'
+  +esc(title)+'</h2><span class="cnt">'+list.length+'</span>'
+  +'<span class="tot">'+money(total)+'</span></div>'
+  +'<div class="pwa-list">'
+  +(list.length?shown.map(ventesCard52).join('')
+    :'<div class="pwa-empty"><span class="ic">'+pwaIcon45('chart')
+     +'</span><b>'+esc(emptyTxt)+'</b></div>')
+  +(list.length>shown.length
+    ?'<button type="button" class="v52-showall" '
+     +'onclick="ventesShowAll52(\''+key+'\')">'
+     +L('Afficher les '+(list.length-shown.length)
+        +' autres ventes de ce groupe',
+        'Show the other '+(list.length-shown.length)
+        +' sales in this group')+'</button>':'')
+  +'</div></div>';
+}
+pwaVentesHtml45=function(d){
+ var sales=salesLedger52();
+ var today=planTodayIso(),monthPrefix=today.slice(0,7);
+ var yearPrefix=today.slice(0,4);
+ function sum(list){return list.reduce(function(a,s){
+  return a+s.amount;},0);}
+ var monthSales=sales.filter(function(s){
+  return s.iso&&s.iso.slice(0,7)===monthPrefix;});
+ var yearSales=sales.filter(function(s){
+  return s.iso&&s.iso.slice(0,4)===yearPrefix;});
+ var monthLabel=new Date().toLocaleDateString(
+  LANG==='en'?'en-GB':'fr-FR',{month:'long',year:'numeric'});
+ var counts={all:sales.length,
+  whop:sales.filter(function(s){
+   return s.methodKey==='whop';}).length,
+  nowpayments:sales.filter(function(s){
+   return s.methodKey==='nowpayments';}).length,
+  virement:sales.filter(function(s){
+   return s.methodKey==='virement';}).length};
+ var filtered=ventes52.filter==='all'?sales
+  :sales.filter(function(s){
+    return s.methodKey===ventes52.filter;});
+ var groups={today:[],month:[],history:[]};
+ filtered.forEach(function(s){
+  if(s.iso===today)groups.today.push(s);
+  else if(s.iso&&s.iso.slice(0,7)===monthPrefix)
+   groups.month.push(s);
+  else groups.history.push(s);
+ });
+ var serverCount=sales.filter(function(s){
+  return s.source==='server';}).length;
+ var dr=ventes52.draft;
+ function filterBtn(key,label){
+  return '<button type="button" class="v52-filter'
+   +(ventes52.filter===key?' on':'')
+   +'" aria-pressed="'+(ventes52.filter===key)
+   +'" onclick="ventesFilter52(\''+key+'\')">'
+   +esc(label)+' <span class="n">'+counts[key]+'</span></button>';
+ }
+ function row(icon,label,sub,section,count,red){
+  return '<button type="button" class="pwa-row" '
+   +'onclick="pwaOpenSection45(\''+section+'\',\'ventes\')">'
+   +'<span class="ic">'+pwaIcon45(icon)+'</span>'
+   +'<span class="grow"><b>'+label+'</b><span>'+sub
+   +'</span></span>'
+   +(count?'<span class="count'+(red?' red':'')+'">'+count
+     +'</span>':'')
+   +'<span class="chev">'+pwaIcon45('chev')+'</span></button>';
+ }
+ var productOptions=(typeof PRODUCTS!=='undefined'?PRODUCTS:[])
+  .map(function(p){
+   return '<option value="'+esc(p.name)+'"></option>';}).join('');
+ return '<div class="ventes51 ventes52">'
+  +pwaHead45(d)
+  +'<div class="pwa-screen-title"><h1>'+L('Ventes','Sales')
+  +'</h1><p>'
+  +L('Toutes tes ventes payées au même endroit : carte Whop, crypto NOWPayments et virements, comptées dans ton CA à leur vraie date — même après ta fin de journée.',
+     'All your paid sales in one place: Whop card, NOWPayments crypto and transfers, counted in your revenue at their real date — even after your day is done.')
+  +'</p></div>'
+  /* CA du mois + CA de l'annee, en haut, sans melange */
+  +'<div class="v52-ca">'
+  +'<div class="v52-ca-card inv"><span class="lbl">'
+  +L('CA du mois','Revenue this month')+' · '+esc(monthLabel)
+  +'</span><span class="amt">'+money(sum(monthSales))+'</span>'
+  +'<span class="sub">'+monthSales.length+' '
+  +L('vente(s) payée(s) ce mois-ci','paid sale(s) this month')
+  +'</span></div>'
+  +'<div class="v52-ca-card"><span class="lbl">'
+  +L('CA de l’année','Revenue this year')+' '+yearPrefix
+  +'</span><span class="amt">'+money(sum(yearSales))+'</span>'
+  +'<span class="sub">'+yearSales.length+' '
+  +L('vente(s) payée(s) cette année','paid sale(s) this year')
+  +' · '+L('total confirmé','confirmed total')+' '
+  +money(d.rev.totalSum)+'</span></div></div>'
+  +'<div class="v52-sync"><span>'
+  +(serverOrdersLoaded52
+    ?'✓ <b>'+L('Ventes Whop / NOWPayments synchronisées',
+        'Whop / NOWPayments sales synced')+'</b> · '
+     +serverCount+' '
+     +L('vente(s) serveur comptée(s) au CA',
+        'server sale(s) counted in revenue')
+    :L('Synchronisation des ventes Whop / NOWPayments depuis le serveur…',
+       'Syncing Whop / NOWPayments sales from the server…'))
+  +'</span><button type="button" '
+  +'onclick="fetchServerOrders52(true)">'
+  +L('Actualiser','Refresh')+'</button></div>'
+  /* reconcilier une vente passee hors systeme */
+  +'<div class="pwa-stack v52-add">'
+  +'<button type="button" class="pwa-bigbtn" '
+  +'onclick="ventesToggleForm52('+(ventes52.formOpen?'false':'true')
+  +')">'+pwaIcon45('plus')
+  +L('Ajouter une vente manquante','Add a missing sale')
+  +'</button></div>'
+  +(ventes52.formOpen
+    ?'<form class="v52-form" onsubmit="submitMissingSale52(event)">'
+     +'<h2>'+L('Vente manquante','Missing sale')+'</h2>'
+     +'<p>'+L('Une vente Whop, NOWPayments ou un virement passé hors système ? Ajoute-la ici : elle est comptée dans ton CA à sa vraie date et enregistrée sur le serveur. Si elle y est déjà, elle ne sera pas comptée deux fois.',
+        'A Whop, NOWPayments or transfer sale that went through off-system? Add it here: it counts in your revenue at its real date and is saved on the server. If it is already there, it will not be counted twice.')
+     +'</p><div class="v52-fields">'
+     +'<div class="v52-field wide"><label for="v52Product">'
+     +L('Produit vendu','Product sold')+'</label>'
+     +'<input id="v52Product" list="v52Products" maxlength="200" '
+     +'value="'+esc(dr.product)+'" placeholder="'
+     +L('Ex. Burst Gold EA — achat à vie','E.g. Burst Gold EA — lifetime')
+     +'" oninput="ventesDraft52(\'product\',this.value)">'
+     +'<datalist id="v52Products">'+productOptions+'</datalist></div>'
+     +'<div class="v52-field"><label for="v52Amount">'
+     +L('Montant (€)','Amount (€)')+'</label>'
+     +'<input id="v52Amount" type="number" min="0.01" step="0.01" '
+     +'inputmode="decimal" value="'+esc(dr.amount)
+     +'" placeholder="149,99" '
+     +'oninput="ventesDraft52(\'amount\',this.value)"></div>'
+     +'<div class="v52-field"><label for="v52Date">'
+     +L('Date de la vente','Sale date')+'</label>'
+     +'<input id="v52Date" type="date" value="'
+     +esc(dr.date||today)
+     +'" onchange="ventesDraft52(\'date\',this.value)"></div>'
+     +'<div class="v52-field wide"><label for="v52Method">'
+     +L('Moyen de paiement','Payment method')+'</label>'
+     +'<select id="v52Method" '
+     +'onchange="ventesDraft52(\'method\',this.value)">'
+     +'<option value="whop"'+(dr.method==='whop'?' selected':'')
+     +'>'+L('Carte · Whop','Card · Whop')+'</option>'
+     +'<option value="nowpayments"'
+     +(dr.method==='nowpayments'?' selected':'')+'>'
+     +L('Crypto · NOWPayments','Crypto · NOWPayments')+'</option>'
+     +'<option value="virement"'
+     +(dr.method==='virement'?' selected':'')+'>'
+     +L('Virement / autre','Transfer / other')+'</option>'
+     +'</select></div>'
+     +'<div class="v52-field"><label for="v52Client">'
+     +L('Client','Client')+'</label>'
+     +'<input id="v52Client" maxlength="160" value="'
+     +esc(dr.client)+'" placeholder="'
+     +L('Nom du client','Client name')
+     +'" oninput="ventesDraft52(\'client\',this.value)"></div>'
+     +'<div class="v52-field"><label for="v52Contact">'
+     +L('E-mail / contact','Email / contact')+'</label>'
+     +'<input id="v52Contact" maxlength="160" value="'
+     +esc(dr.contact)+'" placeholder="client@exemple.fr" '
+     +'oninput="ventesDraft52(\'contact\',this.value)"></div>'
+     +'</div>'
+     +(ventes52.error?'<div class="v52-error">'
+       +esc(ventes52.error)+'</div>':'')
+     +'<div class="v52-form-actions">'
+     +'<button type="submit" class="pwa-bigbtn">'
+     +L('Ajouter au CA','Add to revenue')+'</button>'
+     +'<button type="button" class="pwa-ghostbtn" '
+     +'onclick="ventesToggleForm52(false)">'
+     +L('Annuler','Cancel')+'</button></div></form>'
+    :'')
+  /* filtres par moyen de paiement */
+  +'<div class="v52-filters" role="group" aria-label="'
+  +L('Filtrer les ventes par moyen de paiement',
+     'Filter sales by payment method')+'">'
+  +filterBtn('all',L('Tout','All'))
+  +filterBtn('whop',L('Carte (Whop)','Card (Whop)'))
+  +filterBtn('nowpayments',L('Crypto (NOWPayments)',
+     'Crypto (NOWPayments)'))
+  +filterBtn('virement',L('Virements','Transfers'))
+  +'</div>'
+  +ventesGroup52('today',L('Aujourd’hui','Today'),groups.today,
+    ventes52.filter==='all'
+     ?L('Aucune vente aujourd’hui pour le moment.',
+        'No sale today yet.')
+     :L('Aucune vente de ce type aujourd’hui.',
+        'No sale of this type today.'))
+  +ventesGroup52('month',L('Ce mois-ci — avant aujourd’hui',
+     'This month — before today'),groups.month,
+    L('Rien d’autre ce mois-ci pour le moment.',
+      'Nothing else this month yet.'))
+  +ventesGroup52('history',L('Historique','History'),
+    groups.history,
+    L('Aucune vente plus ancienne.','No older sale.'))
+  /* detail CA par mois / annee, apres les ventes */
+  +(typeof caPanelHtml50==='function'
+    ?'<div class="pwa-ca50" style="margin-top:26px">'
+     +caPanelHtml50('pwa')+'</div>':'')
+  +'<div class="pwa-sec"><div class="pwa-sec-head"><h2>'
+  +L('Gérer','Manage')+'</h2></div><div class="pwa-list">'
+  +row('bag',L('Commandes','Orders'),
+       d.ordersTotal+' '+L('commande(s)','order(s)'),'a-orders',
+       d.ordersPending||'',!!d.ordersPending)
+  +row('card',L('Paiements','Payments'),
+       d.paymentsPending?d.paymentsPending+' '
+        +L('en attente de confirmation','awaiting confirmation')
+        :L('Carte Whop et crypto NOWPayments',
+           'Whop card and NOWPayments crypto'),
+       'a-payments',d.paymentsPending||'',!!d.paymentsPending)
+  +row('swap',L('Virements manuels','Manual transfers'),
+       L('Lister ou corriger un paiement hors site',
+         'List or fix an off-site payment'),
+       'a-manual','',false)
+  +row('link',L('Liens de paiement','Payment links'),
+       (typeof PAY_LINKS!=='undefined'?PAY_LINKS.length:0)+' '
+        +L('lien(s) créé(s)','link(s) created'),'a-paylinks','',false)
+  +'</div></div>'
+  +'</div>';
+};
+
+/* ---------- branchements : toujours a jour ---------- */
+var _pwaAppGo52=pwaAppGo45;
+pwaAppGo45=function(screen){
+ _pwaAppGo52(screen);
+ if(screen==='ventes'||screen==='home')fetchServerOrders52(false);
+};
+var _enterAdmin52=(typeof enterAdmin48==='function')
+ ?enterAdmin48:null;
+if(_enterAdmin52){
+ enterAdmin48=function(){
+  return _enterAdmin52().then(function(r){
+   fetchServerOrders52(true);return r;});
+ };
+}
+var _adminLogout52=adminLogout;
+adminLogout=function(){
+ _adminLogout52();
+ SERVER_ORDERS52=[];serverOrdersLoaded52=false;
+ serverOrdersSig52='';
+};
+document.addEventListener('visibilitychange',function(){
+ if(document.visibilityState==='visible')
+  fetchServerOrders52(false);
+});
+window.addEventListener('pageshow',function(){
+ fetchServerOrders52(false);});
+window.addEventListener('online',function(){
+ fetchServerOrders52(true);});
+setInterval(function(){
+ if(document.visibilityState==='visible')
+  fetchServerOrders52(false);
+},60000);
+
+/* init v52 */
+if(typeof adminAuthed!=='undefined'&&adminAuthed)
+ fetchServerOrders52(true);
+if(document.body.classList.contains('pwa-app')
+   &&typeof syncPwaApp45==='function'){
+ pwaSig45='';syncPwaApp45();
+}
+if(LANG==='en')applyLang();
+</script>
 </body>
 </html>

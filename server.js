@@ -70,8 +70,9 @@ async function ghPut(file, data){
 
 const readRaw = (req) => new Promise((ok)=>{let d='';req.on('data',c=>d+=c);req.on('end',()=>ok(d));});
 const sortObj=(o)=>Array.isArray(o)?o.map(sortObj):(o&&typeof o==='object'?Object.keys(o).sort().reduce((r,k)=>(r[k]=sortObj(o[k]),r),{}):o);
+function saveOrders(){ try{ fs.writeFile(path.join(__dirname,'orders.json'),JSON.stringify([...orders.values()]),()=>{}); ghPut('orders.json',[...orders.values()]); }catch(e){} }
 function makeLicense(order){
-  order.status='paid';
+  order.status='paid'; order.paidAt=new Date().toISOString(); saveOrders();
   const wantLicense = order.kind!=='service' || order.withLicense;
   if (wantLicense) {
     const part=()=>crypto.randomBytes(2).toString('hex').toUpperCase();
@@ -79,12 +80,12 @@ function makeLicense(order){
     const months = order.licenseMonths || (order.plan==='monthly'?1:0);
     order.expiresAt = months ? new Date(Date.now()+months*30*24*3600*1000).toISOString() : null;
   }
+  sendPushAll('💰 Nouvelle vente EDGEFX',`${order.robot} — ${Number(order.price).toFixed(2).replace('.',',')} € (${order.provider==='whop'?'carte':'crypto'})${order.contact?' · '+order.contact:''}`,'/#/superadmin',true);
   if (!order.email) return;
   const recap = `Merci pour ton achat !<br><br><b>${order.robot}</b><br>Montant payé : <b>${Number(order.price).toFixed(2).replace('.',',')} €</b> (${order.provider==='whop'?'carte bancaire':'cryptomonnaie'})`
     + (order.delivery?`<br>Livraison estimée : <b>${new Date(order.delivery).toLocaleDateString('fr-FR')}</b>`:'')
     + (order.license?`<br><br>Ta clé de licence : <b>${order.license}</b>${order.expiresAt?`<br>Valable jusqu'au ${new Date(order.expiresAt).toLocaleDateString('fr-FR')}`:'<br>Licence à vie.'}<br>Retrouve-la aussi dans ton espace client.`:'')
     + `<br><br>Une question ? Support Telegram : t.me/edgefxsav ou WhatsApp : +33 7 73 33 35 88.`;
-  sendPushAll('💰 Nouvelle vente EDGEFX',`${order.robot} — ${Number(order.price).toFixed(2).replace('.',',')} € (${order.provider==='whop'?'carte':'crypto'})${order.contact?' · '+order.contact:''}`);
   sendBrevo(order.email, order.kind==='service' ? 'Merci pour ton achat EDGEFX — confirmation' : 'Ton robot EDGEFX est prêt', emailHtml('Paiement confirmé ✓', recap, null)).catch(()=>{});
 }
 let whopCompanyId = WHOP_COMPANY_ID;
@@ -228,8 +229,8 @@ let pushSubs=[];
 try{ pushSubs=JSON.parse(fs.readFileSync(path.join(__dirname,'push.json'),'utf8')); }catch(e){}
 ghGet('push.json').then(v=>{ if(Array.isArray(v)&&v.length) pushSubs=v; }).catch(()=>{});
 function savePushSubs(){ fs.writeFile(path.join(__dirname,'push.json'),JSON.stringify(pushSubs),()=>{}); ghPut('push.json',pushSubs); }
-async function sendPushAll(title,body,url){
-  if(siteState&&siteState.pushQuietUntil&&Date.now()<siteState.pushQuietUntil) return;
+async function sendPushAll(title,body,url,force){
+  if(!force&&siteState&&siteState.pushQuietUntil&&Date.now()<siteState.pushQuietUntil) return;
   if(!webpush||!VAPID_PUB||!pushSubs.length) return;
   const payload=JSON.stringify({title,body,url:url||'/#/superadmin'});
   const keep=[];
@@ -363,7 +364,7 @@ const server = http.createServer(async (req, res) => {
     if (!b.robot || !['monthly','lifetime'].includes(b.plan) || !(price > 0)) return json(res, 400, {error:'commande invalide'});
     if (!validEmail(b.email||'')) return json(res, 400, {error:'connecte-toi avec ton email avant de payer'});
     const order = {id:'ord_'+crypto.randomBytes(8).toString('hex'), robot:String(b.robot), plan:b.plan, price, email:String(b.email).toLowerCase(), provider:b.provider, contact:String(b.contact||'').slice(0,120), name:String(b.name||'').slice(0,80), kind:String(b.kind||'robot').slice(0,20), withLicense:!!b.withLicense, licenseMonths:parseInt(b.licenseMonths,10)||0, delivery:String(b.delivery||'').slice(0,20), status:'pending', at:new Date().toISOString()};
-    orders.set(order.id, order);
+    orders.set(order.id, order); saveOrders();
     try {
       let payment_url;
       if (b.provider === 'whop') { if (!WHOP_API_KEY) return json(res, 501, {error:'Whop pas encore configuré côté serveur'}); payment_url = await whopCheckout(order); }
@@ -375,9 +376,16 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'POST' && p === '/webhooks/whop') {
     const raw = await readRaw(req);
     if (WHOP_WEBHOOK_SECRET) {
-      const sig = req.headers['whop-signature'] || req.headers['x-whop-signature'] || '';
-      const expected = crypto.createHmac('sha256', WHOP_WEBHOOK_SECRET).update(raw).digest('hex');
-      if (!String(sig).includes(expected)) return json(res, 401, {error:'signature invalide'});
+      const wid=req.headers['webhook-id']||''; const wts=req.headers['webhook-timestamp']||'';
+      const wsig=String(req.headers['webhook-signature']||req.headers['whop-signature']||req.headers['x-whop-signature']||'');
+      let ok=false;
+      try{
+        const key=WHOP_WEBHOOK_SECRET.startsWith('whsec_')?Buffer.from(WHOP_WEBHOOK_SECRET.slice(6),'base64'):Buffer.from(WHOP_WEBHOOK_SECRET);
+        const exp=crypto.createHmac('sha256',key).update(wid+'.'+wts+'.'+raw).digest('base64');
+        ok=wsig.split(' ').some(part=>part.replace(/^v1,/,'')===exp);
+      }catch(e){}
+      if(!ok){ const expected=crypto.createHmac('sha256',WHOP_WEBHOOK_SECRET).update(raw).digest('hex'); ok=wsig.includes(expected); }
+      if(!ok) return json(res,401,{error:'signature invalide'});
     }
     let evt={}; try{evt=JSON.parse(raw)}catch{}
     const meta = (evt.data&&evt.data.metadata)||evt.metadata||{};
