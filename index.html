@@ -11897,5 +11897,178 @@ Object.assign(I18N_ATTR,{
 if(LANG==='en')applyLang();
 if(typeof syncCheckoutAccount==='function')syncCheckoutAccount();
 </script>
+
+<script>
+/* ===== v39 : ouverture directe #/payer/<id> et #/robot/<id> =====
+   Le lien de paiement (ou le robot) vit dans l'état serveur, chargé de
+   façon asynchrone après le premier rendu. En ouverture directe, la vue
+   ne doit jamais conclure « introuvable » avant l'arrivée de cet état :
+   - état pas encore chargé : écran de chargement, puis re-rendu
+     automatique dès que l'état arrive (applySiteState /
+     finishSiteStateLoad re-rendent la vue courante) ;
+   - état chargé mais lien/robot toujours introuvable : un dernier
+     GET /api/state frais (sans cache) est tenté une seule fois avant
+     d'afficher « indisponible » (lien) ou « introuvable » (robot).
+   Aucune donnée du lien existant n'est modifiée : lecture seule. */
+var retry39={
+ payer:{id:'',tried:false,busy:false},
+ robot:{id:'',tried:false,busy:false}
+};
+var applyingState39=false;
+
+function directId39(prefix){
+ var h=location.hash||'';
+ if(h.indexOf(prefix)!==0)return '';
+ var raw=h.slice(prefix.length);
+ try{raw=decodeURIComponent(raw);}catch(e){}
+ return String(raw).replace(/[^a-zA-Z0-9_-]/g,'');
+}
+function fetchFreshState39(){
+ if(!/^https?:$/.test(location.protocol)||typeof fetch!=='function')
+  return Promise.resolve(null);
+ var ctrl=null,timer=null;
+ var opts={method:'GET',credentials:'same-origin',cache:'no-store',
+  headers:{'Accept':'application/json'}};
+ if(typeof AbortController!=='undefined'){
+  ctrl=new AbortController();opts.signal=ctrl.signal;
+  timer=setTimeout(function(){try{ctrl.abort();}catch(e){}},8000);
+ }
+ return fetch('/api/state',opts).then(function(res){
+  if(timer)clearTimeout(timer);
+  if(!res.ok)return null;
+  return res.json().then(function(data){
+   return data&&data.state?data.state:null;
+  },function(){return null;});
+ }).catch(function(){
+  if(timer)clearTimeout(timer);
+  return null;
+ });
+}
+/* true = afficher le chargement (nouvelle tentative en cours ou lancée),
+   false = pas de tentative possible/utile, afficher le verdict actuel */
+function maybeRetry39(kind,id){
+ if(!id||typeof backendState==='undefined'||!backendState.present)
+  return false;
+ var slot=retry39[kind];
+ if(slot.id!==id){slot.id=id;slot.tried=false;slot.busy=false;}
+ if(slot.tried)return false;
+ if(slot.busy)return true;
+ slot.busy=true;
+ fetchFreshState39().then(function(state){
+  slot.busy=false;
+  slot.tried=true; /* avant tout re-rendu : jamais de boucle */
+  if(state&&!(siteState.dirty&&typeof adminAuthed!=='undefined'&&adminAuthed)){
+   applySiteState(state,'server');
+   if(typeof adminAuthed==='undefined'||!adminAuthed){
+    siteState.dirty=false;siteState.pending=false;
+    if(siteState.timer){clearTimeout(siteState.timer);siteState.timer=null;}
+   }
+  }
+  if(curView==='payer')renderPayerPage();
+  else if(curView==='robot')renderRobotDetail();
+ });
+ return true;
+}
+function payerLoading39(){
+ var box=$('payerBox');if(!box)return;
+ box.innerHTML='<div class="pagehead"><span class="k">EDGEFX</span>'
+  +'<h1>'+L('Chargement du service…','Loading the service…')+'</h1></div>'
+  +'<div class="empty glass" role="status">'
+  +L('Un instant, on récupère ton lien de paiement.',
+     'One moment, we are loading your payment link.')+'</div>';
+}
+function robotLoading39(){
+ var box=$('robotDetail');if(!box)return;
+ if($('robotBuyBar'))$('robotBuyBar').innerHTML='';
+ box.innerHTML='<div class="pagehead"><span class="k">EDGEFX</span>'
+  +'<h1>'+L('Chargement du robot…','Loading the robot…')+'</h1></div>'
+  +'<div class="empty glass" role="status">'
+  +L('Un instant, on récupère la fiche du robot.',
+     'One moment, we are loading the robot page.')+'</div>';
+}
+
+/* --- page paiement : chargement tant que le lien n'est pas tranché --- */
+var _renderPayerPage39=renderPayerPage;
+renderPayerPage=function(){
+ var id=directId39('#/payer/')||curPayLinkId;
+ if(id)curPayLinkId=id;
+ var link=id?payLinkById(id):null;
+ if(!link){
+  if(!siteState.loadSettled){payerLoading39();return;}
+  if(maybeRetry39('payer',id)){payerLoading39();return;}
+ }
+ _renderPayerPage39();
+};
+
+/* --- fiche robot directe : même robustesse --- */
+var _renderRobotDetail39=renderRobotDetail;
+renderRobotDetail=function(){
+ var id=directId39('#/robot/')||curRobotId;
+ if(id)curRobotId=id;
+ if(id&&!prodById(id)){
+  if(!siteState.loadSettled){robotLoading39();return;}
+  if(maybeRetry39('robot',id)){robotLoading39();return;}
+  var box=$('robotDetail');
+  if(box){
+   if($('robotBuyBar'))$('robotBuyBar').innerHTML='';
+   box.innerHTML='<div class="rd-back"><button class="btn ghost sm" type="button" onclick="go(\'market\')">← '
+    +L('Retour à la marketplace','Back to the marketplace')+'</button></div>'
+    +'<div class="pagehead"><span class="k">EDGEFX</span>'
+    +'<h1>'+L('Ce robot est introuvable.','This robot could not be found.')+'</h1>'
+    +'<p>'+L('Il a peut-être été retiré de la marketplace. Découvre les robots disponibles ou écris au support Telegram.',
+             'It may have been removed from the marketplace. Browse the available robots or message Telegram support.')
+    +'</p></div>';
+  }
+  return;
+ }
+ _renderRobotDetail39();
+};
+
+/* --- navigation : retenir l'id direct même avant chargement, et ne pas
+       laisser l'application de l'état renvoyer vers la marketplace
+       avant la tentative de récupération --- */
+var _go39=go;
+go=function(v){
+ var payerId=directId39('#/payer/');
+ var robotId=directId39('#/robot/');
+ if(payerId)curPayLinkId=payerId;
+ if(robotId)curRobotId=robotId;
+ if(applyingState39&&v==='market'&&(payerId||robotId))return;
+ _go39(v);
+};
+
+/* --- arrivée de l'état : re-rendre la vue directe concernée --- */
+var _applySiteState39=applySiteState;
+applySiteState=function(state,source){
+ applyingState39=true;
+ var r;
+ try{r=_applySiteState39(state,source);}
+ finally{applyingState39=false;}
+ if(curView==='payer')renderPayerPage();
+ else if(curView==='robot')renderRobotDetail();
+ return r;
+};
+var _finishSiteStateLoad39=finishSiteStateLoad;
+finishSiteStateLoad=function(){
+ applyingState39=true;
+ try{_finishSiteStateLoad39();}
+ finally{applyingState39=false;}
+ if(curView==='payer')renderPayerPage();
+ else if(curView==='robot')renderRobotDetail();
+};
+
+/* init v39 : route directe déjà dans l'URL à l'ouverture */
+(function(){
+ var payerId=directId39('#/payer/');
+ var robotId=directId39('#/robot/');
+ if(payerId){
+  curPayLinkId=payerId;
+  if(curView==='payer')renderPayerPage();else go('payer');
+ }else if(robotId){
+  curRobotId=robotId;
+  if(curView==='robot')renderRobotDetail();else go('robot');
+ }
+})();
+</script>
 </body>
 </html>
