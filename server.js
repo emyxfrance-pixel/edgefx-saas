@@ -26,6 +26,9 @@ const NOWPAYMENTS_API_KEY = process.env.NOWPAYMENTS_API_KEY || '';
 const NOWPAYMENTS_IPN_SECRET = process.env.NOWPAYMENTS_IPN_SECRET || '';
 const SITE_URL = process.env.SITE_URL || 'https://edgefx.fr';
 const orders = new Map(); const whopPlans = new Map();
+const STATE_FILE = path.join(__dirname, 'state.json');
+let siteState = null;
+try { siteState = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8')); } catch(e) {}
 const readRaw = (req) => new Promise((ok)=>{let d='';req.on('data',c=>d+=c);req.on('end',()=>ok(d));});
 const sortObj=(o)=>Array.isArray(o)?o.map(sortObj):(o&&typeof o==='object'?Object.keys(o).sort().reduce((r,k)=>(r[k]=sortObj(o[k]),r),{}):o);
 function makeLicense(order){const part=()=>crypto.randomBytes(2).toString('hex').toUpperCase();order.license=`EDGEFX-${part()}-${part()}-${part()}`;order.expiresAt=order.plan==='monthly'?new Date(Date.now()+30*24*3600*1000).toISOString():null;order.status='paid';if(order.email)sendBrevo(order.email,'Ton robot EDGEFX est prêt',emailHtml('Paiement confirmé',`Merci ! Ton robot <b>${order.robot}</b> (${order.plan==='monthly'?'location 1 mois':'achat à vie'}) est actif.<br><br>Ta clé de licence : <b>${order.license}</b>${order.expiresAt?`<br>Valable jusqu'au ${new Date(order.expiresAt).toLocaleDateString('fr-FR')}`:'<br>Licence à vie.'}`,null)).catch(()=>{});}
@@ -189,6 +192,16 @@ const server = http.createServer(async (req, res) => {
     }
     const order = orders.get(body.order_id);
     if (order && body.payment_status==='finished' && order.status!=='paid') makeLicense(order);
+    return json(res, 200, {ok:true});
+  }
+
+  if (p === '/api/state' && req.method === 'GET') return json(res, 200, {state: siteState});
+  if (p === '/api/state' && req.method === 'PUT') {
+    if (!adminSessions.has(cookies(req).edgefx_admin)) return json(res, 401, {error:'admin requis'});
+    const raw = await readRaw(req);
+    if (raw.length > 8000000) return json(res, 413, {error:'état trop volumineux'});
+    try { siteState = JSON.parse(raw); } catch(e) { return json(res, 400, {error:'JSON invalide'}); }
+    fs.writeFile(STATE_FILE, JSON.stringify(siteState), ()=>{});
     return json(res, 200, {ok:true});
   }
   if (p.startsWith('/api/')) return json(res, 404, {error:'route inconnue'});
