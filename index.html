@@ -1087,6 +1087,58 @@ header{top:calc(14px + env(safe-area-inset-top,0px));margin-top:calc(14px + env(
  .legal-doc h2{font-size:18px}
 }
 </style>
+<style>
+/* ===== v45 : fix app bar + scroll iOS Safari =====
+   Cause du bug vu en video : la regle "6 onglets" vivait dans un bloc
+   <style> en fin de body, donc pendant un (re)chargement Safari peignait
+   d'abord l'ancienne grille 5 colonnes (6e onglet sur une 2e ligne), et
+   l'animation reveal repassait le contenu en opacity:0 (carte vide).
+   Ici tout est consolide dans le <head>, avant le premier paint, avec
+   une specificite qui gagne sur les anciens blocs : barre fixe opaque,
+   hauteur fixe, 6 onglets sur une seule ligne, contenu toujours visible. */
+@media(max-width:860px){
+ :root{--tabbar-h:68px;--safe-b:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+ html body{padding-bottom:calc(var(--tabbar-h) + var(--safe-b))}
+ html body .tabbar{display:flex;flex-wrap:nowrap;align-items:stretch;gap:2px;
+  position:fixed;left:0;right:0;bottom:0;z-index:200;
+  height:calc(var(--tabbar-h) + var(--safe-b));
+  padding:6px 8px calc(6px + var(--safe-b));
+  background:var(--bg);border:0;border-top:1px solid var(--line);border-radius:0;
+  box-shadow:0 -10px 28px var(--glow);
+  backdrop-filter:none;-webkit-backdrop-filter:none;
+  transform:translateZ(0);will-change:transform;contain:layout style}
+ html body .tabbar a{flex:1 1 0;min-width:0;min-height:0;height:auto;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  padding:4px 1px;border-radius:14px;font-size:9.5px;font-weight:700;line-height:1.1;
+  letter-spacing:-.02em;color:var(--muted);text-align:center;white-space:nowrap;
+  overflow:hidden;transition:none}
+ html body .tabbar a svg{width:21px;height:21px;flex:none;transition:none}
+ html body .tabbar a.on{background:var(--inv);color:var(--inv-ink)}
+ html body .tabbar a.on svg,html body .tabbar a:active{transform:none}
+ html body .tabbar .tab-lbl{display:block;max-width:100%;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap}
+ html body .support-fab{bottom:calc(var(--tabbar-h) + var(--safe-b) + 14px)}
+ html body header,html body header .nav,html body .mobilemenu{background:var(--bg)}
+ /* contenu toujours visible : aucun reveal ne repasse en opacity:0 */
+ html body .rv,html body .rv.in{opacity:1!important;transform:none!important;
+  animation:none!important;transition:none!important}
+ html body .view.on,html body .tabpane,html body .pcard{animation:none!important;opacity:1!important}
+ /* aucun backdrop-filter sur mobile : c'est lui qui fait repeindre /
+    disparaitre les tuiles pendant le scroll sur iOS Safari */
+ html body *,html body *::before,html body *::after{
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+ /* fond decoratif fixe : plus de masque plein ecran a repeindre au scroll */
+ html body .bgfx{mask-image:none;-webkit-mask-image:none;transform:translateZ(0)}
+ /* animations decoratives infinies coupees sur mobile */
+ html body .chip,html body .about-photo figcaption,
+ html body .about-photo figcaption .badge-dot{animation:none!important;will-change:auto}
+ /* autres barres fixes du bas : meme stabilite */
+ html body .rd-buybar,html body .cart-paybar,html body #pwaAdminBar{
+  transform:translateZ(0);will-change:transform;background:var(--bg)}
+ html body #pwaAdminBar button{min-width:0;white-space:nowrap;overflow:hidden}
+}
+@media(max-width:380px){html body .tabbar a{font-size:9px}}
+</style>
 </head>
 <body>
 <div class="bgfx" aria-hidden="true"><div class="orb a"></div><div class="orb b"></div><div class="orb c"></div></div>
@@ -1121,12 +1173,12 @@ header{top:calc(14px + env(safe-area-inset-top,0px));margin-top:calc(14px + env(
 
 
 <nav class="tabbar" aria-label="Navigation mobile">
- <a href="#/home" data-go="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>Accueil</a>
- <a href="#/market" data-go="market"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 8V4M8 4h8"/><circle cx="9" cy="13.5" r="1" fill="currentColor"/><circle cx="15" cy="13.5" r="1" fill="currentColor"/></svg>Robots</a>
- <a href="#/code" data-go="code"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></svg>Codage</a>
- <a href="#/provider" data-go="provider"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/></svg>Prestataires</a>
- <a href="#/reviews" data-go="reviews"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg>Avis</a>
- <a href="#/client" data-go="client"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c1.4-3.2 4-4.8 7-4.8s5.6 1.6 7 4.8"/></svg>Espace client</a>
+ <a href="#/home" data-go="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg><span class="tab-lbl">Accueil</span></a>
+ <a href="#/market" data-go="market"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 8V4M8 4h8"/><circle cx="9" cy="13.5" r="1" fill="currentColor"/><circle cx="15" cy="13.5" r="1" fill="currentColor"/></svg><span class="tab-lbl">Robots</span></a>
+ <a href="#/code" data-go="code"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></svg><span class="tab-lbl">Codage</span></a>
+ <a href="#/provider" data-go="provider"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/></svg><span class="tab-lbl">Prestataires</span></a>
+ <a href="#/reviews" data-go="reviews"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/></svg><span class="tab-lbl">Avis</span></a>
+ <a href="#/client" data-go="client"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c1.4-3.2 4-4.8 7-4.8s5.6 1.6 7 4.8"/></svg><span class="tab-lbl">Espace client</span></a>
 </nav>
 <main>
 <!-- ============ ACCUEIL : 3 CHOIX, RIEN D'AUTRE ============ -->
@@ -2267,6 +2319,11 @@ var io=('IntersectionObserver' in window)?new IntersectionObserver(function(es){
  });
 },{threshold:.08,rootMargin:'0px 0px -4% 0px'}):null;
 function observeRv(){
+ /* mobile : contenu toujours visible, aucun reveal au scroll */
+ if(window.matchMedia&&window.matchMedia('(max-width:860px)').matches){
+  document.querySelectorAll('.view.on .rv:not(.in)').forEach(function(el){el.classList.add('in');});
+  return;
+ }
  document.querySelectorAll('.view.on .rv:not(.in)').forEach(function(el){
   if(io)io.observe(el);else el.classList.add('in');
  });
