@@ -1579,9 +1579,15 @@ header{top:calc(14px + env(safe-area-inset-top,0px));margin-top:calc(14px + env(
       <select id="qDelay"><option value="Pas de délai précis">Pas de délai précis</option><option value="Le plus vite possible">Le plus vite possible</option><option value="Sous 1 mois">Sous 1 mois</option><option value="Sous 3 mois">Sous 3 mois</option></select>
      </div>
     </div>
+    <div class="f2">
+     <div class="field"><label for="qTelegram">Ton Telegram</label><input id="qTelegram" placeholder="@tonpseudo" autocomplete="off"></div>
+     <div class="field"><label for="qWhatsapp">Ton WhatsApp</label><input id="qWhatsapp" type="tel" placeholder="+33 6 12 34 56 78" autocomplete="tel"></div>
+    </div>
+    <p class="small muted" style="margin:-4px 0 2px">Telegram ou WhatsApp : au moins un des deux est obligatoire, pour te répondre vite.</p>
+    <p class="small" id="quoteContactError" role="alert" style="display:none;font-weight:700">Indique au moins ton Telegram ou ton WhatsApp : c’est obligatoire pour envoyer ta demande.</p>
     <div class="field"><label for="qMsg">Décris ton besoin</label><textarea id="qMsg" placeholder="Ton produit, tes clients, ce que tu veux obtenir…"></textarea></div>
-    <button class="btn solid" type="submit" style="width:100%">Envoyer ma demande de devis</button>
-    <p class="small muted" style="text-align:center">Prototype : ta demande est enregistrée dans cette session et transmise à l'espace admin.</p>
+    <button class="btn solid" type="submit" id="quoteSubmitBtn" style="width:100%">Envoyer ma demande de devis</button>
+    <p class="small muted" style="text-align:center">Ta demande est transmise à l'équipe EDGEFX et visible dans ton espace client.</p>
    </form>
    <div class="card glass" id="quoteOut" style="display:none">
     <span class="tag">Demande envoyée</span>
@@ -1832,15 +1838,15 @@ header{top:calc(14px + env(safe-area-inset-top,0px));margin-top:calc(14px + env(
   <div class="pagehead" style="padding-bottom:26px">
    <button class="btn ghost sm" type="button" onclick="go('market')">← Retour aux robots</button>
    <h1 style="margin-top:20px">Ton panier</h1>
-   <p>Vérifie tes robots, choisis ton moyen de paiement, puis passe au paiement en plein écran. Ta licence MT5 est générée automatiquement après confirmation.</p>
+   <p>Accès immédiat aux robots MT5 par e-mail, avec licence automatique.</p>
   </div>
-  <div class="checkout-grid">
+  <div class="checkout-grid" id="cartGrid">
    <section class="card glass" aria-label="Articles du panier">
     <h3 style="font-size:19px;margin-bottom:8px">Tes robots</h3>
     <div id="cartItems"></div>
-    <div class="fee-note" style="margin-top:18px"><span class="ic">◈</span><p><b>Licence automatique.</b> Location = licence 1 mois avec date d’expiration automatique. Achat = licence à vie. La clé apparaît dans ton espace client dès le paiement confirmé.</p></div>
+    <div class="fee-note" id="cartLicenceNote" style="margin-top:18px"><span class="ic">◈</span><p><b>Licence automatique.</b> Location = licence 1 mois avec date d’expiration automatique. Achat = licence à vie. La clé apparaît dans ton espace client dès le paiement confirmé.</p></div>
    </section>
-   <aside class="card glass checkout-summary" aria-label="Récapitulatif et paiement">
+   <aside class="card glass checkout-summary" id="cartSummary" aria-label="Récapitulatif et paiement">
     <h3 style="font-size:19px;margin-bottom:16px">Récapitulatif</h3>
     <div style="display:flex;justify-content:space-between;margin-bottom:6px"><span class="muted">Total aujourd’hui</span><b id="cartTotal" class="mono" style="font-size:20px">0,00 €</b></div>
     <p class="small muted" id="cartNote" style="margin-bottom:18px"></p>
@@ -5971,8 +5977,6 @@ renderClientGate=function(){
    +authSwitchHtml()
    +'<span class="tag">'+L('Compte gratuit · Sans achat','Free account · No purchase')+'</span>'
    +'<h1>'+L('Crée ton compte EDGEFX.','Create your EDGEFX account.')+'</h1>'
-   +'<p class="muted">'+L('Aucun achat nécessaire : crée ton espace client maintenant, explore la marketplace, demande un devis et retrouve tout au même endroit. Tu confirmeras ton e-mail avec un code à 6 chiffres.',
-      'No purchase needed: create your client area now, explore the marketplace, request a quote and find everything in one place. You will confirm your email with a 6-digit code.')+'</p>'
    +(authNotice?'<div class="auth-msg" role="alert">'+authNotice+'</div>':'')
    +'<div class="field" style="margin:22px 0 14px"><label for="signupName">'+L('Ton prénom (optionnel)','Your first name (optional)')+'</label>'
    +'<input id="signupName" type="text" autocomplete="given-name" placeholder="'+L('Ex. Killian','E.g. Killian')+'" value="'+esc(loginState.name||'')+'"></div>'
@@ -6772,8 +6776,6 @@ renderClientGate=function(){
    +authSwitchHtml()
    +'<span class="tag">'+L('Compte gratuit · Sans achat','Free account · No purchase')+'</span>'
    +'<h1>'+L('Crée ton compte EDGEFX.','Create your EDGEFX account.')+'</h1>'
-   +'<p class="muted">'+L('Aucun achat nécessaire : crée ton espace client maintenant, explore la marketplace, demande un devis et retrouve tout au même endroit. Tu confirmeras ton e-mail avec un code à 6 chiffres.',
-      'No purchase needed: create your client area now, explore the marketplace, request a quote and find everything in one place. You will confirm your email with a 6-digit code.')+'</p>'
    +(authNotice?'<div class="auth-msg" role="alert">'+authNotice+'</div>':'')
    +'<div class="field" style="margin:22px 0 14px"><label for="signupName">'+L('Ton prénom (optionnel)','Your first name (optional)')+'</label>'
    +'<input id="signupName" type="text" autocomplete="given-name" placeholder="'+L('Ex. Killian','E.g. Killian')+'" value="'+esc(loginState.name||'')+'"></div>'
@@ -8969,6 +8971,749 @@ if(LANG==='en'&&typeof applyLang==='function')applyLang();
 setPay(payMethod);
 syncViewMode27();
 updateSiteStateStatus();
+</script>
+
+<style>
+/* v28 : panier vide epure, devis acceptes payables */
+#cartGrid.cart-empty{grid-template-columns:1fr}
+#cartSummary[hidden],#cartLicenceNote[hidden],.cart-paybar[hidden]{display:none!important}
+.quote-admin-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.quote-price{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--muted)}
+.quote-price input{width:110px;min-height:44px;padding:10px 12px;border-radius:11px;
+ border:1px solid var(--line);background:var(--glass);color:var(--ink);outline:0;font:inherit}
+@media(max-width:640px){.quote-admin-actions{width:100%}.quote-price input{flex:1}}
+</style>
+<script>
+/* ===== v28 : compte/panier epures + devis serveur payables =====
+   - inscription : paragraphe supprime (place gagnee, surtout mobile)
+   - panier vide : ni moyen de paiement, ni bouton payer, ni note licence
+   - devis : sous-sections logiques par section (Robots / Codage /
+     Prestataire), Telegram OU WhatsApp obligatoire (au moins un)
+   - backend : POST /api/quotes a l'envoi, GET /api/quotes (admin = tous,
+     client connecte = les siens), PATCH /api/quotes/:id (admin : statut,
+     prix, reponse). Repli local si le backend ne repond pas.
+   - devis accepte avec prix : il apparait dans le panier du client
+     connecte et se paie par carte bancaire ou crypto via le checkout
+     existant (robot = intitule du devis, plan lifetime). */
+Object.assign(I18N,{
+ "Accès immédiat aux robots MT5 par e-mail, avec licence automatique.":
+  "Instant access to MT5 robots by email, with automatic licence.",
+ "Ton Telegram":"Your Telegram","Ton WhatsApp":"Your WhatsApp",
+ "Telegram ou WhatsApp : au moins un des deux est obligatoire, pour te répondre vite.":
+  "Telegram or WhatsApp: at least one of the two is required, so we can reply fast.",
+ "Indique au moins ton Telegram ou ton WhatsApp : c’est obligatoire pour envoyer ta demande.":
+  "Enter at least your Telegram or your WhatsApp: it is required to send your request.",
+ "Ta demande est transmise à l'équipe EDGEFX et visible dans ton espace client.":
+  "Your request is sent to the EDGEFX team and visible in your client area.",
+ "Robot sur mesure MT5":"Custom MT5 robot","Robot sur mesure MT4":"Custom MT4 robot",
+ "Location d’un robot":"Rent a robot","Achat d’un robot":"Buy a robot",
+ "Autre demande robot":"Other robot request",
+ "Site internet / marketplace d’EA":"Website / EA marketplace",
+ "Autre projet de codage":"Other coding project",
+ "Support Telegram":"Telegram support","Contrat IB":"IB contract",
+ "Campagnes publicitaires":"Advertising campaigns",
+ "Pack complet prestataire":"Full provider pack",
+ "Autre demande prestataire":"Other provider request"
+});
+Object.assign(I18N_ATTR,{"@tonpseudo":"@yourusername"});
+
+/* --- sous-sections logiques par section --- */
+var QUOTE_SUBS28={
+ 'Marketplace de robots':['Robot sur mesure MT5','Robot sur mesure MT4',
+  'Location d’un robot','Achat d’un robot','Autre demande robot'],
+ 'Service de codage':['Application mobile white label','Expert Advisor sur mesure',
+  'Plateforme de trading type TradingView','API MT5',
+  'Journal de trading connecté API MT5','Site internet / marketplace d’EA',
+  'Autre projet de codage'],
+ 'Service prestataire':['Support Telegram','Contrat IB','Campagnes publicitaires',
+  'Pack complet prestataire','Service prestataire — sous IB (gratuit)',
+  'Service prestataire — 99,99 €/mois','Autre demande prestataire']
+};
+function quoteSectionOf28(project){
+ var found=null;
+ Object.keys(QUOTE_SUBS28).forEach(function(sec){
+  if(QUOTE_SUBS28[sec].indexOf(project)>-1)found=sec;
+ });
+ if(found)return found;
+ if(String(project).indexOf('Service prestataire')===0)return 'Service prestataire';
+ if(String(project).indexOf('Robot')===0)return 'Marketplace de robots';
+ return 'Service de codage';
+}
+function fillQuoteSubs28(keep){
+ var sel=$('qProject');if(!sel)return;
+ var list=QUOTE_SUBS28[quoteService]||QUOTE_SUBS28['Service de codage'];
+ var cur=keep||sel.value;
+ sel.innerHTML=list.map(function(v){
+  return '<option value="'+esc(v)+'">'+esc(projLabel(v))+'</option>';
+ }).join('');
+ sel.value=list.indexOf(cur)>-1?cur:list[0];
+}
+var _setService28=setService;
+setService=function(btn){_setService28(btn);fillQuoteSubs28();};
+quoteFor=function(project){
+ go('quote');
+ var svc=quoteSectionOf28(project);
+ document.querySelectorAll('#segService button').forEach(function(b){
+  var on=b.getAttribute('data-s')===svc;
+  b.classList.toggle('on',on);
+  if(on)quoteService=svc;
+ });
+ fillQuoteSubs28(project);
+};
+
+/* --- normalisation devis (serveur -> forme locale) --- */
+QSTATUS.pending=['En attente','Pending'];
+function quoteStatusLocal28(st){
+ if(st==='accepted')return 'accepted';
+ if(st==='refused')return 'refused';
+ if(st==='sent')return 'sent';
+ if(st==='inprogress')return 'inprogress';
+ return 'new';
+}
+function quoteStatusServer28(st){
+ if(st==='accepted')return 'accepted';
+ if(st==='refused')return 'refused';
+ return 'pending';
+}
+function normalizeQuote28(raw){
+ if(!raw||typeof raw!=='object')return null;
+ var section=raw.section||raw.service||'';
+ var subsection=raw.subsection||raw.project||raw.title||'';
+ if(!section&&subsection)section=quoteSectionOf28(subsection);
+ var mail=normEmail(raw.email||raw.mail||'');
+ var date=raw.date||'';
+ if(!date&&raw.createdAt){
+  var d=new Date(raw.createdAt);
+  if(!isNaN(d.getTime()))date=d.toLocaleDateString(LANG==='en'?'en-GB':'fr-FR');
+ }
+ var price=parseFloat(raw.price);
+ return{id:String(raw.id==null?'':raw.id),server:true,
+  service:section,section:section,project:subsection,subsection:subsection,
+  name:String(raw.name||''),mail:mail,
+  telegram:String(raw.telegram||''),whatsapp:String(raw.whatsapp||''),
+  brand:String(raw.brand||''),delay:String(raw.delay||''),
+  msg:String(raw.details||raw.msg||raw.message||''),
+  status:quoteStatusLocal28(raw.status),
+  serverStatus:quoteStatusServer28(raw.status),
+  price:isFinite(price)&&price>0?price:null,
+  reply:String(raw.reply||''),
+  date:date||L('Aujourd’hui','Today'),
+  mine:!!clientSession.email&&mail===clientSession.email};
+}
+function quoteById28(id){
+ return DB.quotes.filter(function(q){return String(q.id)===String(id);})[0];
+}
+function quoteTitle28(q){
+ return L('Devis accepté — ','Accepted quote — ')+projLabel(q.subsection||q.project);
+}
+
+/* --- devis accepte -> panier du client connecte --- */
+var quoteCartDismissed28={},quoteCartPaid28={};
+function isQuoteItem28(i){return !!(i&&i.quoteId);}
+function syncQuoteCart28(){
+ if(!clientSession.email)return;
+ var accepted=DB.quotes.filter(function(q){
+  return q.mine&&q.status==='accepted'&&q.price>0
+   &&!quoteCartDismissed28[q.id]&&!quoteCartPaid28[q.id];
+ });
+ var before=cart.length;
+ cart=cart.filter(function(i){
+  if(!isQuoteItem28(i))return true;
+  return accepted.some(function(q){return String(q.id)===String(i.quoteId);});
+ });
+ accepted.forEach(function(q){
+  var item=cart.filter(function(i){
+   return isQuoteItem28(i)&&String(i.quoteId)===String(q.id);})[0];
+  if(item){item.price=q.price;item.name=quoteTitle28(q);}
+  else cart.push({id:'quote:'+q.id,mode:'buy',quoteId:String(q.id),
+   name:quoteTitle28(q),price:q.price});
+ });
+ if(cart.length!==before||accepted.length)renderCart();
+}
+var _removeCart28=removeCart;
+removeCart=function(idx){
+ var i=cart[idx];
+ if(isQuoteItem28(i))quoteCartDismissed28[i.quoteId]=true;
+ _removeCart28(idx);
+};
+/* un article devis ne doit jamais etre purge comme une offre robot */
+var _pruneCartOffers28=pruneCartOffers;
+pruneCartOffers=function(){
+ var quoteItems=cart.filter(isQuoteItem28);
+ cart=cart.filter(function(i){return !isQuoteItem28(i);});
+ var removed=_pruneCartOffers28();
+ cart=cart.concat(quoteItems);
+ return removed;
+};
+var _generateLicences28=generateLicencesForOrder;
+generateLicencesForOrder=function(order){
+ if(!order)return [];
+ var keep=order.items;
+ order.items=keep.filter(function(i){return !i.quoteId;});
+ var created=_generateLicences28(order);
+ order.items=keep;
+ return created;
+};
+
+/* --- panier : vide = epure ; articles devis affiches avec leur prix --- */
+function syncCartChrome28(){
+ var empty=!cart.length;
+ var summary=$('cartSummary'),note=$('cartLicenceNote'),grid=$('cartGrid');
+ if(summary)summary.hidden=empty;
+ var hasRobot=cart.some(function(i){return !isQuoteItem28(i);});
+ if(note)note.hidden=!hasRobot;
+ if(grid)grid.classList.toggle('cart-empty',empty);
+}
+var _renderCart28=renderCart;
+renderCart=function(){
+ if(!cart.some(isQuoteItem28)){
+  _renderCart28();syncCartChrome28();return;
+ }
+ var removed=pruneCartOffers();
+ $('cartCount').textContent=cart.length?' '+cart.length:'';
+ if(!$('cartItems')){syncCartChrome28();return;}
+ if(!cart.length){_renderCart28();syncCartChrome28();return;}
+ var total=0,rentNote=false;
+ $('cartItems').innerHTML=cart.map(function(i,idx){
+  if(isQuoteItem28(i)){
+   total+=i.price;
+   return '<div class="rowline"><div class="grow"><b>'+esc(i.name)+'</b>'
+    +'<div class="small muted">'+L('Devis accepté par EDGEFX · paiement unique',
+      'Quote accepted by EDGEFX · one-off payment')+'</div></div>'
+    +'<b class="mono">'+money(i.price)+'</b>'
+    +'<button class="x" onclick="removeCart('+idx+')" aria-label="'
+    +L('Retirer','Remove')+'">✕</button></div>';
+  }
+  var p=prodById(i.id);if(!p)return '';
+  var price=i.mode==='rent'?p.rent:p.buy;total+=price;
+  if(i.mode==='rent')rentNote=true;
+  return '<div class="rowline"><div class="grow"><b>'+esc(p.name)+'</b>'
+   +'<div class="small muted">'
+   +(i.mode==='rent'
+     ?L('Location 1 mois · licence '+platformOf(p)+', expiration automatique',
+        '1-month rental · '+platformOf(p)+' licence, automatic expiry')
+     :L('Achat · licence '+platformOf(p)+' à vie',
+        'Purchase · lifetime '+platformOf(p)+' licence'))
+   +' · '+esc(pairOf(p))+'</div></div>'
+   +'<b class="mono">'+money(price)+(i.mode==='rent'?L('/mois','/month'):'')+'</b>'
+   +'<button class="x" onclick="removeCart('+idx+')" aria-label="'
+   +L('Retirer','Remove')+'">✕</button></div>';
+ }).join('');
+ $('cartTotal').textContent=money(total);
+ $('cartNote').textContent=(removed.length
+   ?L('Une offre désactivée a été retirée du panier, total recalculé. ',
+      'A disabled offer was removed from the cart, total recalculated. '):'')
+  +(rentNote
+   ?L('Locations : licence de 1 mois, renouvelable. Expiration automatique à la date indiquée dans ton espace client.',
+      'Rentals: 1-month licence, renewable. Automatic expiry on the date shown in your client area.')
+   :L('Paiement unique, par carte bancaire ou en crypto.',
+      'One-off payment, by card or crypto.'));
+ syncCartChrome28();
+ if(typeof syncCheckoutAccount==='function')syncCheckoutAccount();
+ if(typeof syncPayBar27==='function')syncPayBar27();
+};
+
+/* --- checkout : devis accepte paye comme un robot (plan lifetime) --- */
+function quoteCheckoutItems28(){
+ return cart.map(function(i){
+  if(isQuoteItem28(i))
+   return{id:i.id,name:i.name,mode:'buy',price:i.price,quoteId:i.quoteId};
+  var p=prodById(i.id);
+  return{id:p.id,name:p.name,mode:i.mode,price:i.mode==='rent'?p.rent:p.buy};
+ });
+}
+function markQuoteItemsPaid28(items){
+ items.forEach(function(i){
+  if(i.quoteId)quoteCartPaid28[i.quoteId]=true;
+ });
+}
+function startQuoteRealCheckout28(provider,email,name,item){
+ if(!name)name=firstNameOf('',email);
+ ensureAccount(email,name,'purchase');
+ var btn=$('checkoutBtn');
+ if(btn){btn.disabled=true;
+  btn.textContent=L('Création du paiement…','Creating checkout…');}
+ apiCall('/api/checkout','POST',
+  {robot:item.name,robotId:item.id,plan:'lifetime',price:item.price,
+   email:email,provider:provider,quoteId:item.quoteId},
+  15000).then(function(result){
+  if(btn){btn.disabled=false;setPay(payMethod);}
+  var d=result.data||{};
+  var url=d.payment_url||d.paymentUrl||d.checkout_url||d.checkoutUrl||d.url||'';
+  if(result.ok&&/^https:\/\//i.test(String(url))){
+   var order={id:'CMD-'+(323+DB.orders.length),client:name,mail:email,
+    items:[item],total:item.price,
+    pay:provider==='nowpayments'?'Crypto':L('Carte bancaire','Bank card'),
+    status:'pending',date:L('Aujourd’hui','Today'),
+    mine:clientSession.email===email,real:true};
+   DB.orders.unshift(order);
+   DB.payments.unshift({id:'PAY-'+(504+DB.payments.length),orderId:order.id,
+    client:name,mail:email,provider:provider==='nowpayments'?'now':'whop',
+    amount:item.price,status:'pending',
+    asset:provider==='nowpayments'?'Crypto':'Carte',
+    date:order.date,real:true,paymentUrl:String(url)});
+   markQuoteItemsPaid28([item]);
+   cart=[];renderCart();closeAll();renderAll();go('checkout');
+   if($('checkoutFlow'))$('checkoutFlow').innerHTML=
+    '<div style="text-align:center;padding:22px 6px">'
+    +'<span class="tag">'+(provider==='nowpayments'?'Crypto'
+      :L('Carte bancaire','Bank card'))+'</span>'
+    +'<h3 style="font-size:26px;margin:14px 0 8px">'
+    +L('Redirection vers le paiement sécurisé…','Redirecting to secure checkout…')+'</h3>'
+    +'<p class="muted">'+esc(item.name)+' · '+money(item.price)+'<br>'
+    +L('Après confirmation du paiement, ton projet démarre et le suivi se fait dans ton espace client.',
+       'After payment confirmation, your project starts and tracking happens in your client area.')
+    +'</p><a class="btn solid" style="margin-top:22px" href="'+esc(String(url))+'">'
+    +L('Ouvrir la page de paiement','Open the checkout page')+'</a></div>';
+   setTimeout(function(){window.location.assign(String(url));},400);
+   return;
+  }
+  toast(L('Le paiement réel n’a pas pu démarrer (erreur '+result.status+'). Ton panier est conservé : réessaie dans un instant, ou contacte le support Telegram.',
+          'Real checkout could not start (error '+result.status+'). Your cart is kept: try again in a moment, or contact Telegram support.'));
+ });
+}
+var _checkout28=checkout;
+var quoteCheckoutBusy28=false;
+checkout=function(){
+ if(!cart.some(isQuoteItem28)){_checkout28();return;}
+ if(quoteCheckoutBusy28)return;
+ if(!cart.length){toast(L('Ton panier est vide.','Your cart is empty.'));return;}
+ var removed=pruneCartOffers();
+ if(removed.length){
+  renderCart();
+  toast(L('Une offre vient d’être désactivée et a été retirée de ton panier : vérifie le nouveau total avant de payer.',
+          'An offer was just disabled and removed from your cart: check the new total before paying.'));
+  if(curView!=='cart')go('cart');
+  return;
+ }
+ var email=clientSession.email||normEmail(($('checkoutEmail')||{}).value||'');
+ var name=(($('checkoutName')||{}).value||clientSession.name||'').trim();
+ if(!validEmail(email)){
+  toast(L('Indique l’e-mail de ton compte client : ton devis y sera rattaché.',
+          'Enter your client account email: your quote will be linked to it.'));
+  var inp=$('checkoutEmail');
+  if(inp){inp.focus();inp.scrollIntoView({behavior:'smooth',block:'center'});}
+  return;
+ }
+ if($('checkoutEmail'))$('checkoutEmail').value=email;
+ if($('checkoutName')&&name)$('checkoutName').value=name;
+ var provider=payMethod==='crypto'?'nowpayments':'whop';
+ var btn=$('checkoutBtn');
+ quoteCheckoutBusy28=true;
+ if(btn){btn.disabled=true;
+  btn.textContent=L('Connexion au paiement…','Connecting to checkout…');}
+ fetchPayHealth(true).then(function(h){
+  quoteCheckoutBusy28=false;
+  if(btn){btn.disabled=false;setPay(payMethod);}
+  var configured=provider==='whop'?h.whop:h.nowpayments;
+  if(h.present&&configured){
+   if(cart.length>1){
+    toast(L('Le paiement réel se fait un article à la fois : garde un seul article dans ton panier, paie-le, puis reviens pour le suivant. Ton panier est conservé.',
+            'Real checkout is one item at a time: keep a single item in your cart, pay for it, then come back for the next one. Your cart is kept.'));
+    return;
+   }
+   startQuoteRealCheckout28(provider,email,name,quoteCheckoutItems28()[0]);
+   return;
+  }
+  /* simulation etiquetee, comme pour les robots */
+  simPayNote=h.present
+   ?L((provider==='whop'?L('Le paiement par carte bancaire','Card payment')
+        :L('Le paiement en crypto','Crypto payment'))
+      +' n’est pas encore configuré côté serveur : ce parcours est une simulation, aucune carte ni crypto ne sera débitée.',
+      (provider==='whop'?'Card payment':'Crypto payment')
+      +' is not configured on the server yet: this flow is a simulation, no card or crypto will be charged.')
+   :L('Le serveur de paiement n’est pas détecté ici (aperçu) : ce parcours est une simulation. Sur edgefx.fr, le paiement réel de ton devis accepté démarre automatiquement, par carte bancaire ou en crypto.',
+      'The payment server is not detected here (preview): this flow is a simulation. On edgefx.fr, real payment of your accepted quote starts automatically, by card or crypto.');
+  if(!name)name=firstNameOf('',email);
+  ensureAccount(email,name,'purchase');
+  var items=quoteCheckoutItems28();
+  var total=items.reduce(function(a,i){return a+i.price;},0);
+  var order={id:'CMD-'+(323+DB.orders.length),client:name,mail:email,
+   items:items,total:total,
+   pay:provider==='nowpayments'?'Crypto':L('Carte bancaire','Bank card'),
+   status:'pending',date:L('Aujourd’hui','Today'),
+   mine:clientSession.email===email};
+  DB.orders.unshift(order);
+  var payment={id:'PAY-'+(504+DB.payments.length),orderId:order.id,
+   client:name,mail:email,provider:provider==='nowpayments'?'now':'whop',
+   amount:total,status:'pending',
+   asset:provider==='nowpayments'?currentCrypto:'Carte',date:order.date};
+  DB.payments.unshift(payment);
+  markQuoteItemsPaid28(items);
+  cart=[];renderCart();closeAll();renderAll();
+  openPaymentFlow(payment.id);
+  addSimPayNote();
+ });
+};
+
+/* --- envoi du devis : backend d'abord, repli local --- */
+var quoteSending28=false;
+submitQuote=function(e){
+ e.preventDefault();
+ if(quoteSending28)return;
+ var telegram=($('qTelegram')?$('qTelegram').value:'').trim();
+ var whatsapp=($('qWhatsapp')?$('qWhatsapp').value:'').trim();
+ var err=$('quoteContactError');
+ if(!telegram&&!whatsapp){
+  if(err)err.style.display='block';
+  toast(L('Indique au moins ton Telegram ou ton WhatsApp : c’est obligatoire pour envoyer ta demande.',
+          'Enter at least your Telegram or your WhatsApp: it is required to send your request.'));
+  var focusEl=$('qTelegram')||$('qWhatsapp');
+  if(focusEl){focusEl.focus();
+   focusEl.scrollIntoView({behavior:'smooth',block:'center'});}
+  return;
+ }
+ if(err)err.style.display='none';
+ var section=quoteService,subsection=$('qProject').value;
+ var q={id:'',server:false,service:section,section:section,
+  project:subsection,subsection:subsection,
+  name:$('qName').value.trim(),mail:normEmail($('qMail').value),
+  telegram:telegram,whatsapp:whatsapp,
+  brand:$('qBrand').value.trim(),delay:$('qDelay').value,
+  msg:$('qMsg').value.trim(),status:'new',serverStatus:'pending',
+  price:null,reply:'',date:L('Aujourd’hui','Today'),mine:false};
+ var btn=$('quoteSubmitBtn');
+ quoteSending28=true;
+ if(btn){btn.disabled=true;btn.style.opacity='.55';
+  btn.textContent=L('Envoi de ta demande…','Sending your request…');}
+ var finish=function(sentToServer){
+  quoteSending28=false;
+  if(btn){btn.disabled=false;btn.style.opacity='';
+   btn.textContent=L('Envoyer ma demande de devis','Send my quote request');}
+  if(!q.id){seq++;q.id='DEV-'+seq;}
+  ensureAccount(q.mail,q.name,'quote');
+  q.mine=!!clientSession.email&&q.mail===clientSession.email;
+  DB.quotes.unshift(q);
+  if(!DB.clients.some(function(c){return normEmail(c.mail)===q.mail;}))
+   DB.clients.unshift({name:q.name,mail:q.mail,plan:'Demande de devis',
+    planEn:'Quote request',active:true});
+  var lines=[L('DEMANDE DE DEVIS — EDGEFX','QUOTE REQUEST — EDGEFX'),'',
+   L('Numéro : ','Number: ')+q.id,
+   L('Service : ','Service: ')+projLabel(q.section),
+   L('Projet : ','Project: ')+projLabel(q.subsection),
+   L('Nom : ','Name: ')+q.name,L('E-mail : ','Email: ')+q.mail];
+  if(q.telegram)lines.push('Telegram : '+q.telegram);
+  if(q.whatsapp)lines.push('WhatsApp : '+q.whatsapp);
+  if(q.brand)lines.push(L('Marque : ','Brand: ')+q.brand);
+  lines.push(L('Délai souhaité : ','Desired timeline: ')+projLabel(q.delay));
+  if(q.msg)lines.push('',L('Besoin :','Need:'),q.msg);
+  var text=lines.join('\n');
+  $('quoteText').textContent=text;
+  $('quoteMail').href='mailto:?subject='
+   +encodeURIComponent(L('Demande de devis — ','Quote request — ')
+     +projLabel(q.subsection))+'&body='+encodeURIComponent(text);
+  $('quoteHint').style.display='none';$('quoteOut').style.display='block';
+  var out=$('quoteOut');
+  var oldBox=out.querySelector('.account-box');if(oldBox)oldBox.remove();
+  out.insertAdjacentHTML('beforeend','<div class="account-box"><b>'
+   +L('Ton espace client : ','Your client area: ')+esc(q.mail)+'</b>'
+   +'<p class="small muted" style="margin:6px 0 12px">'
+   +L('Ta demande et la réponse EDGEFX y seront rattachées. Si ton devis est accepté avec un prix, tu le retrouveras directement dans ton panier, payable par carte bancaire ou en crypto.',
+      'Your request and the EDGEFX reply will be linked there. If your quote is accepted with a price, you will find it directly in your cart, payable by card or crypto.')
+   +'</p><button class="btn solid sm" type="button" onclick="openClientLogin(\''
+   +esc(q.mail)+'\',\'c-quotes\',true)">'
+   +L('Recevoir mon code et voir mon devis','Get my code and view my quote')
+   +'</button></div>');
+  out.scrollIntoView({behavior:'smooth',block:'nearest'});
+  renderAll();
+  toast(sentToServer
+   ?L('Demande envoyée : visible dans ton espace client et côté admin.',
+      'Request sent: visible in your client area and on the admin side.')
+   :L('Demande enregistrée ici : le serveur n’a pas répondu, elle reste visible dans ton espace client et côté admin pour cette session.',
+      'Request saved here: the server did not answer, it stays visible in your client area and on the admin side for this session.'));
+ };
+ Promise.resolve(backendReady).then(function(){
+  if(!backendState.present){finish(false);return null;}
+  return apiCall('/api/quotes','POST',
+   {email:q.mail,name:q.name,section:section,subsection:subsection,
+    details:q.msg,telegram:telegram,whatsapp:whatsapp,
+    brand:q.brand,delay:q.delay},12000).then(function(result){
+   var d=result.data||{};
+   if(result.ok&&d.ok!==false&&(d.id!=null||d.quote)){
+    var created=d.quote?normalizeQuote28(d.quote):null;
+    q.id=String(d.id!=null?d.id:(created?created.id:''));
+    q.server=true;q.serverStatus='pending';
+    finish(true);
+   }else finish(false);
+  });
+ }).catch(function(){finish(false);});
+};
+
+/* --- recuperation des devis serveur --- */
+var quotesFetch28={busy:false,last:0};
+function fetchQuotes28(force){
+ if(!backendState.present||quotesFetch28.busy)return Promise.resolve(false);
+ if(!force&&Date.now()-quotesFetch28.last<5000)return Promise.resolve(false);
+ quotesFetch28.busy=true;
+ return apiCall('/api/quotes','GET',undefined,10000).then(function(result){
+  quotesFetch28.busy=false;quotesFetch28.last=Date.now();
+  if(!result.ok||!result.data)return false;
+  var list=Array.isArray(result.data)?result.data
+   :(result.data.quotes||result.data.items||null);
+  if(!Array.isArray(list))return false;
+  var serverQuotes=list.map(normalizeQuote28).filter(Boolean);
+  var serverIds={};
+  serverQuotes.forEach(function(q){serverIds[q.id]=1;});
+  var localOnly=DB.quotes.filter(function(q){
+   return !q.server&&!serverIds[String(q.id)];});
+  DB.quotes=serverQuotes.concat(localOnly);
+  syncMine();
+  renderAll();
+  syncQuoteCart28();
+  return true;
+ }).catch(function(){quotesFetch28.busy=false;return false;});
+}
+
+/* --- admin : section, sous-section, contacts, prix, accepter/refuser --- */
+function quoteKey28(id){return String(id).replace(/[^a-zA-Z0-9_-]/g,'_');}
+function quoteContactHtml28(q){
+ var bits=[];
+ if(q.telegram)bits.push('Telegram : '+esc(q.telegram));
+ if(q.whatsapp)bits.push('WhatsApp : '+esc(q.whatsapp));
+ return bits.length?'<div class="small muted">'+bits.join(' · ')+'</div>':'';
+}
+function adminQuotesHtml28(){
+ if(!DB.quotes.length)
+  return emptyBox('Aucune demande de devis.','No quote requests.');
+ return DB.quotes.map(function(q){
+  var key=quoteKey28(q.id);
+  return '<div class="rowline"><div class="grow"><b>'
+   +esc(projLabel(q.subsection||q.project))+'</b>'
+   +'<div class="small muted">'+esc(projLabel(q.section||q.service))+' · '
+   +esc(q.id)+' · '+esc(q.name)+' · '+esc(q.mail)+' · '+esc(q.date)
+   +(q.brand?' · '+esc(q.brand):'')+'</div>'
+   +quoteContactHtml28(q)
+   +(q.msg?'<div class="small muted">'+esc(q.msg)+'</div>':'')
+   +(q.reply?'<div class="small muted"><b>'+L('Réponse :','Reply:')
+     +'</b> '+esc(q.reply)+'</div>':'')
+   +'</div>'
+   +statusPill(QSTATUS,q.status)
+   +'<div class="quote-admin-actions">'
+   +'<label class="quote-price">'+L('Prix €','Price €')
+   +' <input id="qp-'+key+'" type="number" min="0" step="0.01" value="'
+   +(q.price!=null?q.price:'')+'" placeholder="0,00" aria-label="'
+   +L('Prix du devis en euros','Quote price in euros')+'"></label>'
+   +'<button class="btn solid sm" type="button" onclick="adminSetQuote28(\''
+   +esc(q.id)+'\',\'accepted\')">'+L('Accepter','Accept')+'</button>'
+   +'<button class="btn ghost sm" type="button" onclick="adminSetQuote28(\''
+   +esc(q.id)+'\',\'refused\')">'+L('Refuser','Refuse')+'</button>'
+   +(q.status!=='new'
+     ?'<button class="btn ghost sm" type="button" onclick="adminSetQuote28(\''
+       +esc(q.id)+'\',\'pending\')">'+L('Remettre en attente','Back to pending')
+       +'</button>':'')
+   +'<button class="btn ghost sm" type="button" onclick="openQuote(\''
+   +esc(q.id)+'\')">'+L('Détail','Details')+'</button>'
+   +'<button class="btn ghost sm" type="button" onclick="quoteToProject(\''
+   +esc(q.id)+'\')">'+L('Créer le projet','Create project')+'</button>'
+   +(q.server?'':'<button class="x" type="button" onclick="deleteQuote(\''
+     +esc(q.id)+'\')" aria-label="'+L('Supprimer','Delete')+'">✕</button>')
+   +'</div></div>';
+ }).join('');
+}
+function adminSetQuote28(id,status,replyOverride){
+ var q=quoteById28(id);if(!q)return;
+ var input=$('qp-'+quoteKey28(id));
+ var price=input?parseFloat(String(input.value).replace(',','.')):q.price;
+ if(status==='accepted'&&!(isFinite(price)&&price>0)){
+  toast(L('Fixe un prix supérieur à 0 € avant d’accepter : le client paiera ce montant depuis son panier.',
+          'Set a price above €0 before accepting: the client will pay this amount from their cart.'));
+  if(input)input.focus();
+  return;
+ }
+ var reply=replyOverride!=null?replyOverride:(q.reply||'');
+ var applyLocal=function(){
+  q.status=quoteStatusLocal28(status);
+  q.serverStatus=quoteStatusServer28(status);
+  if(isFinite(price)&&price>0)q.price=price;
+  q.reply=reply;
+  renderAll();syncQuoteCart28();
+  toast(status==='accepted'
+   ?L('Devis accepté à '+money(q.price)+' : il est maintenant dans le panier du client, payable par carte bancaire ou en crypto.',
+      'Quote accepted at '+money(q.price)+': it is now in the client’s cart, payable by card or crypto.')
+   :status==='refused'
+   ?L('Devis refusé.','Quote refused.')
+   :L('Devis remis en attente.','Quote back to pending.'));
+ };
+ if(q.server&&backendState.present){
+  apiCall('/api/quotes/'+encodeURIComponent(q.id),'PATCH',
+   {status:quoteStatusServer28(status),
+    price:isFinite(price)&&price>0?price:null,reply:reply},12000)
+  .then(function(result){
+   if(result.ok&&(!result.data||result.data.ok!==false)){
+    var updated=result.data&&result.data.quote
+     ?normalizeQuote28(result.data.quote):null;
+    if(updated){
+     Object.keys(updated).forEach(function(k){q[k]=updated[k];});
+     syncMine();
+    }
+    applyLocal();
+    fetchQuotes28(true);
+   }else{
+    toast(L('Le serveur n’a pas enregistré la décision (erreur '+result.status+') : réessaie dans un instant.',
+            'The server did not save the decision (error '+result.status+'): try again in a moment.'));
+   }
+  });
+ }else applyLocal();
+}
+var _setQuoteStatus28=setQuoteStatus;
+setQuoteStatus=function(id,v){
+ var q=quoteById28(id);
+ if(q&&(q.server||v==='accepted'||v==='refused'||v==='pending'||v==='new')){
+  adminSetQuote28(id,v==='new'?'pending':v);return;
+ }
+ _setQuoteStatus28(id,v);
+};
+var _saveQuoteReply28=saveQuoteReply;
+saveQuoteReply=function(id){
+ var q=quoteById28(id);
+ var ta=$('quoteReplyText');
+ if(q&&q.server&&ta){
+  adminSetQuote28(id,q.serverStatus,ta.value.trim());
+  closeAll();return;
+ }
+ _saveQuoteReply28(id);
+};
+
+/* --- client : prix, reponse, devis accepte -> panier --- */
+function clientQuotesHtml28(){
+ var qs=DB.quotes.filter(function(q){return q.mine;});
+ if(!qs.length)
+  return emptyBox('Aucune demande de devis pour le moment.','No quote requests yet.');
+ return qs.map(function(q){
+  var inCart=cart.some(function(i){
+   return isQuoteItem28(i)&&String(i.quoteId)===String(q.id);});
+  return '<div class="rowline"><div class="grow"><b>'
+   +esc(projLabel(q.subsection||q.project))+'</b>'
+   +'<div class="small muted">'+L('Devis n°','Quote no.')+' '+esc(q.id)+' · '
+   +esc(q.date)+(q.brand?' · '+esc(q.brand):'')
+   +(q.price!=null?' · <b style="color:var(--ink)">'+money(q.price)+'</b>':'')
+   +'</div>'
+   +(q.reply?'<div class="small muted"><b>'+L('Réponse EDGEFX :','EDGEFX reply:')
+     +'</b> '+esc(q.reply)+'</div>':'')
+   +(q.status==='accepted'&&q.price>0
+     ?'<div class="small muted">'+(inCart
+       ?L('Accepté : il est dans ton panier, paie par carte bancaire ou en crypto quand tu veux.',
+          'Accepted: it is in your cart, pay by card or crypto whenever you like.')
+       :L('Accepté : ajoute-le à ton panier pour payer par carte bancaire ou en crypto.',
+          'Accepted: add it to your cart to pay by card or crypto.'))+'</div>'
+     :'')
+   +'</div>'
+   +statusPill(QSTATUS,q.status)
+   +(q.status==='accepted'&&q.price>0
+     ?'<button class="btn solid sm" type="button" onclick="quoteToCart28(\''
+       +esc(q.id)+'\')">'+(inCart?L('Voir mon panier','View my cart')
+       :L('Ajouter au panier','Add to cart'))+'</button>':'')
+   +'<button class="btn ghost sm" type="button" onclick="openQuote(\''
+   +esc(q.id)+'\')">'+L('Détail','Details')+'</button></div>';
+ }).join('');
+}
+function quoteToCart28(id){
+ delete quoteCartDismissed28[id];
+ syncQuoteCart28();
+ go('cart');
+}
+
+/* --- detail devis enrichi --- */
+openQuote=function(id){
+ var q=quoteById28(id);if(!q)return;
+ var rows=[[L('Numéro','Number'),q.id],
+  [L('Service','Service'),projLabel(q.section||q.service)],
+  [L('Projet','Project'),projLabel(q.subsection||q.project)],
+  [L('Nom','Name'),q.name],[L('E-mail','Email'),q.mail]];
+ if(q.telegram)rows.push(['Telegram',q.telegram]);
+ if(q.whatsapp)rows.push(['WhatsApp',q.whatsapp]);
+ if(q.brand)rows.push([L('Marque','Brand'),q.brand]);
+ if(q.delay)rows.push([L('Délai souhaité','Desired timeline'),projLabel(q.delay)]);
+ if(q.price!=null)rows.push([L('Prix','Price'),money(q.price)]);
+ rows.push([L('Statut','Status'),stLabel(QSTATUS,q.status)]);
+ if(q.msg)rows.push([L('Besoin','Need'),q.msg]);
+ var isAdmin=adminAuthed&&curView==='admin';
+ $('modalBox').innerHTML='<div style="display:flex;justify-content:space-between;gap:14px;align-items:start"><div>'
+  +'<span class="tag">'+L('Demande de devis','Quote request')+'</span>'
+  +'<h3 style="font-size:25px;margin:12px 0 4px">'
+  +esc(projLabel(q.subsection||q.project))+'</h3></div>'
+  +'<button class="x" type="button" onclick="closeAll()" aria-label="'
+  +L('Fermer','Close')+'">✕</button></div>'
+  +'<div class="detail-grid">'+rows.map(function(r){
+     return '<div><span>'+esc(r[0])+'</span><b>'+esc(r[1])+'</b></div>';
+    }).join('')+'</div>'
+  +(q.reply?'<div class="reply-box"><b>'+L('Réponse EDGEFX :','EDGEFX reply:')
+    +'</b> '+esc(q.reply)+'</div>':'')
+  +(isAdmin
+    ?'<div class="field" style="margin-top:18px"><label for="qp-'
+     +quoteKey28(q.id)+'">'+L('Prix du devis (€)','Quote price (€)')+'</label>'
+     +'<input id="qp-'+quoteKey28(q.id)+'" type="number" min="0" step="0.01" value="'
+     +(q.price!=null?q.price:'')+'" placeholder="0,00"></div>'
+     +'<div class="field" style="margin-top:12px"><label for="quoteReplyText">'
+     +L('Répondre au client','Reply to client')+'</label>'
+     +'<textarea id="quoteReplyText" placeholder="'
+     +L('Prix, délai, prochaines étapes…','Price, timeline, next steps…')+'">'
+     +esc(q.reply||'')+'</textarea></div>'
+     +'<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">'
+     +'<button class="btn solid" type="button" onclick="adminSetQuote28(\''
+     +esc(q.id)+'\',\'accepted\',document.getElementById(\'quoteReplyText\').value.trim());closeAll()">'
+     +L('Accepter avec ce prix','Accept at this price')+'</button>'
+     +'<button class="btn ghost" type="button" onclick="adminSetQuote28(\''
+     +esc(q.id)+'\',\'refused\',document.getElementById(\'quoteReplyText\').value.trim());closeAll()">'
+     +L('Refuser','Refuse')+'</button>'
+     +'<button class="btn ghost" type="button" onclick="saveQuoteReply(\''
+     +esc(q.id)+'\')">'+L('Enregistrer la réponse','Save reply')+'</button>'
+     +'<button class="btn ghost" type="button" onclick="closeAll();quoteToProject(\''
+     +esc(q.id)+'\')">'+L('Créer le projet','Create project')+'</button></div>'
+    :(q.mine&&q.status==='accepted'&&q.price>0
+      ?'<button class="btn solid" type="button" style="margin-top:18px" onclick="closeAll();quoteToCart28(\''
+       +esc(q.id)+'\')">'+L('Payer ce devis depuis mon panier','Pay this quote from my cart')
+       +' · '+money(q.price)+'</button>'
+      :''));
+ $('modal').classList.add('open');$('overlay').classList.add('open');
+ lockScroll(true);
+};
+
+/* --- branchements rendus / navigation / sessions --- */
+var _renderAdmin28=renderAdmin;
+renderAdmin=function(){
+ _renderAdmin28();
+ if($('adminQuotes'))$('adminQuotes').innerHTML=adminQuotesHtml28();
+};
+var _renderClient28=renderClient;
+renderClient=function(){
+ _renderClient28();
+ if($('clientQuotes'))$('clientQuotes').innerHTML=clientQuotesHtml28();
+};
+var _go28=go;
+go=function(v){
+ _go28(v);
+ if(v==='client'||v==='cart'||v==='admin')fetchQuotes28(false);
+};
+var _adminLogin28=adminLogin;
+adminLogin=function(e){
+ var r=_adminLogin28(e);
+ Promise.resolve(r).then(function(){if(adminAuthed)fetchQuotes28(true);});
+ return r;
+};
+var _verifyClientCode28=verifyClientCode;
+verifyClientCode=function(e){
+ var r=_verifyClientCode28(e);
+ Promise.resolve(r).then(function(){
+  if(clientSession.email)fetchQuotes28(true);
+ });
+ return r;
+};
+if(typeof applyLang==='function'){
+ var _applyLang28=applyLang;
+ applyLang=function(){
+  _applyLang28();
+  var sel=$('qProject');
+  fillQuoteSubs28(sel?sel.value:null);
+  renderCart();
+ };
+}
+
+/* init v28 */
+fillQuoteSubs28();
+renderCart();
+if(LANG==='en')applyLang();
+Promise.resolve(backendReady).then(function(){fetchQuotes28(true);});
 </script>
 
 </body>
