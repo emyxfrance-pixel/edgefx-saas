@@ -28,6 +28,10 @@ const SITE_URL = process.env.SITE_URL || 'https://edgefx.fr';
 const orders = new Map(); const whopPlans = new Map();
 const STATE_FILE = path.join(__dirname, 'state.json');
 let siteState = null;
+const QUOTES_FILE = path.join(__dirname, 'quotes.json');
+let quotes = [];
+try { quotes = JSON.parse(fs.readFileSync(QUOTES_FILE, 'utf8')); } catch(e) {}
+function saveQuotes(){ fs.writeFile(QUOTES_FILE, JSON.stringify(quotes), ()=>{}); }
 try { siteState = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8')); } catch(e) {}
 const readRaw = (req) => new Promise((ok)=>{let d='';req.on('data',c=>d+=c);req.on('end',()=>ok(d));});
 const sortObj=(o)=>Array.isArray(o)?o.map(sortObj):(o&&typeof o==='object'?Object.keys(o).sort().reduce((r,k)=>(r[k]=sortObj(o[k]),r),{}):o);
@@ -203,6 +207,30 @@ const server = http.createServer(async (req, res) => {
     try { siteState = JSON.parse(raw); } catch(e) { return json(res, 400, {error:'JSON invalide'}); }
     fs.writeFile(STATE_FILE, JSON.stringify(siteState), ()=>{});
     return json(res, 200, {ok:true});
+  }
+
+  if (p === '/api/quotes' && req.method === 'POST') {
+    const b = await readBody(req);
+    if (!b || !b.email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(b.email)) return json(res, 400, {error:'email invalide'});
+    const q = {id:'dev_'+crypto.randomBytes(6).toString('hex'), created_at:new Date().toISOString(), status:'pending', ...b};
+    quotes.push(q); saveQuotes();
+    return json(res, 200, {ok:true, id:q.id});
+  }
+  if (p === '/api/quotes' && req.method === 'GET') {
+    if (adminSessions.has(cookies(req).edgefx_admin)) return json(res, 200, {quotes});
+    const sess = sessions.get(cookies(req).edgefx_session);
+    if (!sess) return json(res, 401, {error:'connexion requise'});
+    return json(res, 200, {quotes: quotes.filter(q=>q.email===sess.email)});
+  }
+  if (p.startsWith('/api/quotes/') && req.method === 'PATCH') {
+    if (!adminSessions.has(cookies(req).edgefx_admin)) return json(res, 401, {error:'admin requis'});
+    const id = p.split('/')[3]; const b = await readBody(req);
+    const q = quotes.find(x=>x.id===id); if (!q) return json(res, 404, {error:'devis introuvable'});
+    if (b.status) q.status = b.status;
+    if (b.price !== undefined) q.price = b.price;
+    if (b.reply !== undefined) q.reply = b.reply;
+    saveQuotes();
+    return json(res, 200, {ok:true, quote:q});
   }
   if (p.startsWith('/api/')) return json(res, 404, {error:'route inconnue'});
 
