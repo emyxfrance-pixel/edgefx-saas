@@ -13906,8 +13906,8 @@ function enablePush(){
             'Push notifications enabled on this device. Every sale, quote and follow-up will land here.'));
     if(pwaState.reg&&pwaState.reg.showNotification){
      pwaState.reg.showNotification('EDGEFX Admin',{
-      body:L('Notifications activées : ventes, devis, relances à l’heure choisie et récap de fin de journée à 17h (samedi 14h).',
-             'Notifications on: sales, quotes, follow-ups at your chosen time and the 5pm end-of-day recap (Saturday 2pm).'),
+      body:L('Notifications activées : ventes toujours immédiates ; autres notifications lun.–sam. 10h–17h ; fin de journée active = ventes uniquement.',
+             'Notifications on: sales always immediate; other notifications Mon–Sat 10am–5pm; end of day active = sales only.'),
       icon:'/icon-192.png',badge:'/icon-192.png',
       tag:'edgefx-push-on'}).catch(function(){});
     }
@@ -21086,6 +21086,1102 @@ if(typeof clientSession!=='undefined'&&clientSession.email){
  if(curView==='client')activateClientOrders55();
  renderClient();
  if(typeof fetchMyOrders53==='function')fetchMyOrders53(true);
+}
+if(LANG==='en')applyLang();
+</script>
+<style>
+/* ===== v56 : Ventes PWA fixe et lisible, paiements echoues hors CA,
+   relance terminee = supprimee, push normales 10h-17h lun-sam =====
+   Le serveur applique deja les regles d'envoi (ventes forcees,
+   normales 10h-17h lun-sam, e-mail de reprise unique apres echec).
+   Ici : aucun element de la vue Ventes ne peut depasser l'ecran ni
+   partir en glissement horizontal au toucher. */
+html.pwa-lock56,html.pwa-lock56 body{max-width:100%;overflow-x:hidden;overflow-x:clip;
+ overscroll-behavior-x:none}
+body.pwa-app{max-width:100%;overflow-x:hidden;overflow-x:clip;overscroll-behavior-x:none}
+body.pwa-app #view-admin,body.pwa-app #adminContent,
+body.pwa-app #pwaApp{max-width:100%;min-width:0;overflow-x:hidden;overflow-x:clip}
+body.pwa-app #view-admin .wrap{width:calc(100% - 28px);
+ max-width:min(760px,calc(100% - 28px));min-width:0}
+body.pwa-app .bgfx{max-width:100%;overflow:hidden}
+body.pwa-app #pwaAdminBar{max-width:calc(100% - 24px);
+ box-sizing:border-box}
+body.ventes-lock56 #pwaApp{touch-action:pan-y;
+ overscroll-behavior-x:none}
+.ventes56{width:100%;max-width:100%;min-width:0;overflow-x:hidden;overflow-x:clip;
+ touch-action:pan-y;overscroll-behavior-x:none;animation:none!important}
+.ventes56 *,.ventes56 *::before,.ventes56 *::after{
+ box-sizing:border-box;max-width:100%;min-width:0}
+.ventes56 img,.ventes56 video,.ventes56 svg{max-width:100%}
+.ventes56 .pwa-screen-title{padding:14px 2px 4px}
+.ventes56 .pwa-screen-title p{max-width:100%;overflow-wrap:break-word}
+.v56-ca{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:9px;margin-top:14px;width:100%}
+.v56-ca-card{border:1px solid var(--line2);border-radius:21px;
+ padding:15px 13px 13px;min-height:112px;overflow:hidden;
+ background:linear-gradient(160deg,var(--glass3),var(--glass) 60%);
+ box-shadow:inset 0 1px 0 var(--line2),var(--shadow-sm)}
+.v56-ca-card.inv{background:linear-gradient(155deg,var(--inv) 55%,
+ var(--faint) 150%);color:var(--inv-ink)}
+.v56-ca-card .lbl{display:block;font-size:11px;font-weight:900;
+ letter-spacing:.06em;text-transform:uppercase;color:var(--muted);
+ line-height:1.35;overflow-wrap:break-word}
+.v56-ca-card.inv .lbl{color:inherit;opacity:.72}
+.v56-ca-card .amt{display:block;font-size:clamp(17px,5vw,25px);
+ font-weight:900;letter-spacing:-.025em;line-height:1.08;margin-top:7px;
+ font-variant-numeric:tabular-nums;white-space:nowrap}
+.v56-ca-card .amt.long{font-size:clamp(15px,4.3vw,22px)}
+.v56-ca-card .amt.xlong{font-size:clamp(13.5px,3.8vw,20px)}
+.v56-ca-card .sub{display:block;font-size:12px;font-weight:700;
+ color:var(--muted);line-height:1.4;margin-top:6px;
+ overflow-wrap:break-word}
+.v56-ca-card.inv .sub{color:inherit;opacity:.8}
+.v56-sync{display:flex;align-items:center;gap:9px;margin-top:11px;
+ padding:0 2px;font-size:12.5px;font-weight:700;color:var(--muted);
+ line-height:1.4}
+.v56-sync .dot{flex:none;width:8px;height:8px;border-radius:50%;
+ background:var(--ink)}
+.v56-sync span{flex:1;overflow-wrap:break-word}
+.v56-sync button{flex:none;min-height:42px;padding:8px 13px;
+ border-radius:999px;border:1px solid var(--line2);
+ background:var(--glass2);color:var(--ink);font-weight:900;
+ font-size:13px;-webkit-tap-highlight-color:transparent}
+.v56-sec{margin-top:24px;width:100%}
+.v56-head{display:flex;align-items:center;gap:9px;padding:0 2px;
+ margin-bottom:11px}
+.v56-head h2{flex:1;font-size:20px;font-weight:900;
+ letter-spacing:-.02em;line-height:1.2;overflow-wrap:break-word}
+.v56-head .cnt{flex:none;min-width:28px;height:28px;padding:0 9px;
+ border-radius:999px;background:var(--inv);color:var(--inv-ink);
+ font-size:13px;font-weight:900;display:grid;place-items:center}
+.v56-head .cnt.red{background:#d92d20;color:#fff}
+.v56-head .tot{flex:none;font-size:15.5px;font-weight:900;
+ font-variant-numeric:tabular-nums;white-space:nowrap}
+.v56-note{font-size:13px;font-weight:650;color:var(--muted);
+ line-height:1.5;margin:-3px 2px 11px;overflow-wrap:break-word}
+.v56-note b{color:var(--ink)}
+.v56-list{border:1px solid var(--line);border-radius:23px;
+ overflow:hidden;background:linear-gradient(160deg,var(--glass3),
+ var(--glass) 60%);box-shadow:inset 0 1px 0 var(--line2),
+ var(--shadow-sm);width:100%}
+.v56-sale{display:flex;align-items:flex-start;gap:12px;width:100%;
+ padding:15px 16px;min-height:74px;color:var(--ink)}
+.v56-sale+.v56-sale{border-top:1px solid var(--line)}
+.v56-sale .ic{flex:none;width:42px;height:42px;border-radius:14px;
+ display:grid;place-items:center;border:1px solid var(--line2);
+ background:var(--glass2);color:var(--ink)}
+.v56-sale .ic svg{width:20px;height:20px}
+.v56-sale.failed .ic{background:#d92d20;border-color:#d92d20;
+ color:#fff}
+.v56-sale .grow{flex:1 1 auto;overflow:hidden}
+.v56-sale .grow b{display:block;font-size:15px;font-weight:850;
+ line-height:1.35;overflow-wrap:anywhere}
+.v56-sale .meta,.v56-sale .recovery{display:block;font-size:12.5px;
+ font-weight:650;color:var(--muted);line-height:1.45;margin-top:3px;
+ overflow-wrap:anywhere}
+.v56-sale .recovery{color:var(--ink);font-weight:750}
+.v56-sale .status{display:inline-block;margin-top:7px;padding:3px 9px;
+ border-radius:999px;border:1px solid var(--line2);font-size:11.5px;
+ font-weight:900;color:var(--muted);line-height:1.35;
+ overflow-wrap:break-word}
+.v56-sale.failed .status{border-color:rgba(217,45,32,.55);
+ color:#d92d20}
+.v56-sale .side{flex:none;text-align:right;padding-top:1px}
+.v56-sale .amt{display:block;font-size:15.5px;font-weight:900;
+ font-variant-numeric:tabular-nums;white-space:nowrap}
+.v56-sale.failed .amt{color:#d92d20}
+.v56-sale .amt-sub{display:block;font-size:10.5px;font-weight:800;
+ color:var(--muted);line-height:1.3;margin-top:2px;white-space:nowrap}
+.v56-retry{display:inline-flex;align-items:center;justify-content:center;
+ min-height:42px;margin-top:9px;padding:8px 13px;border-radius:13px;
+ background:var(--inv);color:var(--inv-ink);font-size:13px;
+ font-weight:900;text-decoration:none;-webkit-tap-highlight-color:transparent}
+.v56-empty{padding:22px 18px;text-align:center}
+.v56-empty b{display:block;font-size:15.5px;font-weight:900}
+.v56-empty span{display:block;font-size:13px;font-weight:600;
+ color:var(--muted);line-height:1.5;margin-top:4px;
+ overflow-wrap:break-word}
+.v56-more{display:block;width:100%;min-height:52px;padding:13px 16px;
+ border-top:1px solid var(--line);font-weight:900;font-size:14px;
+ color:var(--ink);text-align:center;
+ -webkit-tap-highlight-color:transparent}
+.v56-fold{margin-top:14px;width:100%}
+.v56-fold-btn{display:flex;align-items:center;gap:11px;width:100%;
+ min-height:60px;padding:14px 16px;border:1px solid var(--line2);
+ border-radius:20px;background:linear-gradient(160deg,var(--glass3),
+ var(--glass) 60%);color:var(--ink);text-align:left;
+ box-shadow:inset 0 1px 0 var(--line2),var(--shadow-sm);
+ -webkit-tap-highlight-color:transparent}
+.v56-fold-btn .grow{flex:1;overflow:hidden}
+.v56-fold-btn b{display:block;font-size:15px;font-weight:900;
+ line-height:1.3;overflow-wrap:break-word}
+.v56-fold-btn .sub{display:block;font-size:12.5px;font-weight:650;
+ color:var(--muted);line-height:1.4;margin-top:2px;
+ overflow-wrap:break-word}
+.v56-fold-btn .chev{flex:none;display:grid;place-items:center;
+ color:var(--muted);transition:transform .2s}
+.v56-fold-btn .chev svg{width:19px;height:19px}
+.v56-fold-btn[aria-expanded="true"] .chev{transform:rotate(90deg)}
+.v56-fold-body{margin-top:11px;width:100%;overflow-x:hidden;overflow-x:clip}
+.v56-fold-body .pwa-ca50{margin-top:0}
+.v56-fold-body .ca50{padding:16px 14px;border-radius:23px;
+ overflow:hidden}
+.v56-fold-body .ca50-head,.v56-fold-body .ca50-focus,
+.v56-fold-body .ca50-chart,.v56-fold-body .ca50-months,
+.v56-fold-body .ca50-detail,.v56-fold-body .ca50-mdetail{
+ max-width:100%;min-width:0}
+.v56-fold-body .ca50-focus{grid-template-columns:minmax(0,1fr)
+ minmax(0,1fr)}
+.v56-fold-body .ca50-focus>div:first-child{grid-column:1/-1}
+.v56-fold-body .ca50-months{grid-template-columns:repeat(2,minmax(0,1fr))}
+.v56-fold-body .ca50-chart{grid-template-columns:repeat(12,minmax(0,1fr))}
+.v56-fold-body .ca50-detail{grid-template-columns:repeat(2,minmax(0,1fr))}
+.v56-fold-body .ca50-mdetail{grid-template-columns:minmax(0,1fr)}
+.v56-fold-body .ca50-year{flex-wrap:wrap}
+.v56-fold-body .ca50-year select{max-width:100%}
+.ventes56 .v52-form{margin-top:11px;padding:17px 15px;overflow:hidden}
+.ventes56 .v52-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ventes56 .v52-field input,.ventes56 .v52-field select{
+ width:100%;min-width:0;max-width:100%}
+.ventes56 .pwa-row{overflow:hidden}
+.ventes56 .pwa-row .grow{overflow:hidden}
+.ventes56 .pwa-row .grow b,.ventes56 .pwa-row .grow span{
+ overflow-wrap:anywhere}
+@media(max-width:380px){
+ .v56-ca{gap:7px}
+ .v56-ca-card{padding:13px 10px 11px;min-height:104px;border-radius:18px}
+ .v56-ca-card .amt{font-size:17px}
+ .v56-ca-card .sub{font-size:11.5px}
+ .v56-sale{padding:14px 13px;gap:10px}
+ .v56-sale .ic{width:38px;height:38px;border-radius:12px}
+ .v56-sale .amt{font-size:14.5px}
+ .ventes56 .v52-fields{grid-template-columns:minmax(0,1fr)}
+ .ventes56 .v52-field.wide{grid-column:auto}
+ .v56-fold-body .ca50-months{grid-template-columns:minmax(0,1fr)}
+}
+@media(prefers-reduced-motion:reduce){
+ .v56-fold-btn .chev{transition:none}
+}
+</style>
+<script>
+/* ===== v56 : demandes Killian apres video PWA =====
+   1) Push : fin de journee active = ventes uniquement ; horaire
+      normal lun-sam 10h-17h = toutes les notifications normales ;
+      ventes Whop / NOWPayments toujours forcees (serveur deja a jour,
+      textes et horaires affiches alignes ici).
+   2) Ventes : paiements echoues Whop + NOWPayments listes a part,
+      jamais comptes au CA / stats / badge ; e-mail de reprise
+      automatique unique cote serveur, statut affiche quand le
+      serveur le renvoie.
+   3) Planning : relance marquee terminee = supprimee completement
+      (liste, calendrier, bandeau, badge) avec DELETE serveur
+      confirme via deleteItem48 / DELETE /api/planning/:id.
+   4) Onglet Ventes PWA refait fixe : CA jour / mois / annee en
+      3 cartes compactes, ventes du jour, paiements echoues,
+      historique, CA par mois / annee replie en secondaire.
+      overflow-x verrouille sur html, body app et la vue. */
+var ventes56={todayAll:false,failedAll:false,historyAll:false,
+ caOpen:false,manageOpen:false,addOpen:false};
+var ventesRenderSig56='';
+var deletingRelance56={};
+
+/* ---------- verrou horizontal mode app ---------- */
+function syncPwaLock56(){
+ var app=document.body.classList.contains('pwa-app');
+ document.documentElement.classList.toggle('pwa-lock56',app);
+ document.body.classList.toggle('ventes-lock56',
+  app&&typeof pwaScreen45!=='undefined'&&pwaScreen45==='ventes');
+ if(app){
+  if(document.documentElement.scrollLeft)
+   document.documentElement.scrollLeft=0;
+  if(document.body.scrollLeft)document.body.scrollLeft=0;
+ }
+}
+if(typeof syncPwaApp45==='function'){
+ var _syncPwaApp56=syncPwaApp45;
+ syncPwaApp45=function(force){
+  var r=_syncPwaApp56(force);
+  syncPwaLock56();
+  return r;
+ };
+}
+if(typeof applyPwaScreen45==='function'){
+ var _applyPwaScreen56=applyPwaScreen45;
+ applyPwaScreen45=function(force){
+  var r=_applyPwaScreen56(force);
+  syncPwaLock56();
+  return r;
+ };
+}
+
+/* ---------- textes push alignes sur la regle serveur ---------- */
+var PUSH_COPY56=[
+ ['Notifications push coupées jusqu’à',
+  'Seules les notifications de vente passent jusqu’à'],
+ ['notifications push coupées jusqu’à',
+  'seules les notifications de vente passent jusqu’à'],
+ ['Push notifications off until',
+  'Only sale notifications come through until'],
+ ['push notifications off until',
+  'only sale notifications come through until'],
+ ['Plus aucun push STOP, plus de relance ce soir. Les notifications reprennent le prochain jour travaillé à 10h, jamais le dimanche.',
+  'Plus aucun push STOP, plus de relance ce soir. Les notifications normales reprennent le prochain jour travaillé à 10h (lun.–sam., 10h–17h), jamais le dimanche. Les ventes Whop et NOWPayments, elles, te notifient toujours immédiatement.'],
+ ['No more STOP pushes, no follow-up tonight. Notifications resume on the next working day at 10am, never on Sunday.',
+  'No more STOP pushes, no follow-up tonight. Normal notifications resume on the next working day at 10am (Mon–Sat, 10am–5pm), never on Sunday. Whop and NOWPayments sales always notify you immediately.'],
+ ['Tu travailles de 11h à 17h (samedi jusqu’à 14h, coupure nette). À l’heure, récap push + e-mail, puis push STOP toutes les 5 minutes pendant 30 minutes jusqu’à ce que tu valides ici.',
+  'Notifications normales de 10h à 17h, du lundi au samedi. À 17h, récap push + e-mail, puis push STOP toutes les 5 minutes pendant 30 minutes jusqu’à validation. Une fois ta fin de journée active, seules les notifications de vente passent.'],
+ ['You work 11am to 5pm (Saturday until 2pm, hard stop). At closing time, push + email recap, then STOP pushes every 5 minutes for 30 minutes until you validate here.',
+  'Normal notifications run 10am to 5pm, Monday to Saturday. At 5pm, push + email recap, then STOP pushes every 5 minutes for 30 minutes until you validate. Once your end of day is active, only sale notifications come through.'],
+ ['Aucune notification aujourd’hui. Reprise lundi à 11h.',
+  'Aucune notification normale aujourd’hui : seules les ventes passent. Reprise lundi à 10h.'],
+ ['No notifications today. Back Monday at 11am.',
+  'No normal notifications today: only sales come through. Back Monday at 10am.'],
+ ['Récap validé : les push STOP sont arrêtés. Déconnecte-toi pour de vrai, reprise ',
+  'Récap validé : les push STOP sont arrêtés et seules les ventes passent. Déconnecte-toi pour de vrai, reprise '],
+ ['Recap validated: STOP pushes are off. Truly disconnect now, back ',
+  'Recap validated: STOP pushes are off and only sales come through. Truly disconnect now, back '],
+ ['Ventes, devis, relances à l’heure choisie et récap 17h (sam. 14h) sur cet iPhone.',
+  'Ventes toujours immédiates. Devis, relances et récap : notifications normales lun.–sam. 10h–17h ; fin de journée active = ventes uniquement.'],
+ ['Sales, quotes, follow-ups at your chosen time and 5pm recap (Sat 2pm) on this iPhone.',
+  'Sales always immediate. Quotes, follow-ups and recap: normal notifications Mon–Sat 10am–5pm; end of day active = sales only.'],
+ ['Récap fin de journée 17h (sam. 14h)',
+  'Normales lun.–sam. 10h–17h · ventes toujours'],
+ ['End-of-day recap 5pm (Sat 2pm)',
+  'Normal Mon–Sat 10am–5pm · sales always'],
+ ['récap de fin de journée à 17h (samedi 14h) puis push STOP toutes les 5 minutes jusqu’à validation',
+  'récap de fin de journée à 17h puis push STOP toutes les 5 minutes jusqu’à validation ; une fois la fin de journée active, seules les ventes notifient'],
+ ['5pm end-of-day recap (Saturday 2pm) then STOP pushes every 5 minutes until you validate',
+  '5pm end-of-day recap then STOP pushes every 5 minutes until you validate; once end of day is active, only sales notify'],
+ ['chaque soir à 17h (samedi 14h, dimanche rien)',
+  'chaque soir à 17h (dimanche : aucune notification normale, ventes uniquement)'],
+ ['every evening at 5pm (Saturday 2pm, nothing on Sunday)',
+  'every evening at 5pm (Sunday: no normal notifications, sales only)'],
+ ['Horaires : lun–ven 11h–17h, samedi jusqu’à 14h, coupure nette.',
+  'Notifications normales : lun.–sam. 10h–17h. Fin de journée active : seules les notifications de vente passent, et les ventes notifient toujours.'],
+ ['Hours: Mon–Fri 11am–5pm, Saturday until 2pm, hard stop.',
+  'Normal notifications: Mon–Sat 10am–5pm. End of day active: only sale notifications come through, and sales always notify.'],
+ [' à 11h.',' à 10h.'],
+ [' at 11am.',' at 10am.'],
+ [' 11h.',' 10h.'],
+ [' 11am.',' 10am.']
+];
+function pushCopy56(text){
+ var out=String(text==null?'':text);
+ PUSH_COPY56.forEach(function(pair){
+  out=out.split(pair[0]).join(pair[1]);
+ });
+ return out;
+}
+function pushCopyDom56(root){
+ if(!root||!document.createTreeWalker)return;
+ var walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+ var nodes=[],node;
+ while((node=walker.nextNode()))nodes.push(node);
+ nodes.forEach(function(n){
+  var next=pushCopy56(n.nodeValue);
+  if(next!==n.nodeValue)n.nodeValue=next;
+ });
+}
+if(typeof dayEndCutoff49==='function'){
+ dayEndCutoff49=function(now){
+  now=now||new Date();
+  return now.getDay()===0?null:17; /* lun-sam, dimanche repos */
+ };
+}
+if(typeof dayEndHoursHtml49==='function'){
+ dayEndHoursHtml49=function(){
+  return '<div class="dayend-hours">'
+   +'<span>'+L('Lun.–sam. · normales 10h–17h',
+                'Mon–Sat · normal 10am–5pm')+'</span>'
+   +'<span>'+L('Fin de journée active · ventes uniquement',
+                'End of day active · sales only')+'</span>'
+   +'<span>'+L('Dimanche · ventes uniquement',
+                'Sunday · sales only')+'</span></div>';
+ };
+}
+if(typeof dayEndCardHtml49==='function'){
+ var _dayEndCard56=dayEndCardHtml49;
+ dayEndCardHtml49=function(){return pushCopy56(_dayEndCard56());};
+}
+if(typeof dayEndHtml49==='function'){
+ var _dayEndHtml56=dayEndHtml49;
+ dayEndHtml49=function(d){return pushCopy56(_dayEndHtml56(d));};
+}
+if(typeof pwaHomeHtml45==='function'){
+ var _pwaHomeHtml56=pwaHomeHtml45;
+ pwaHomeHtml45=function(d){return pushCopy56(_pwaHomeHtml56(d));};
+}
+if(typeof renderPwaCard==='function'){
+ var _renderPwaCard56=renderPwaCard;
+ renderPwaCard=function(){
+  var r=_renderPwaCard56();
+  pushCopyDom56($('pwaCard'));
+  return r;
+ };
+}
+if(typeof renderManualPayments==='function'){
+ var _renderManualPayments56=renderManualPayments;
+ renderManualPayments=function(){
+  var r=_renderManualPayments56();
+  pushCopyDom56($('a-manual'));
+  return r;
+ };
+}
+var _toast56=toast;
+toast=function(msg){
+ var text=pushCopy56(msg)
+  .split('Notifications push coupées').join(
+   'Seules les notifications de vente passent')
+  .split('les notifications restent coupées').join(
+   'seules les notifications de vente passent')
+  .split('les notifications reprennent').join(
+   'les notifications normales reprennent (lun.–sam. 10h–17h) ; les ventes passent toujours')
+  .split('Push notifications off').join(
+   'Only sale notifications come through')
+  .split('notifications stay off').join(
+   'only sale notifications come through')
+  .split('notifications are back on').join(
+   'normal notifications are back on (Mon–Sat 10am–5pm); sales always come through')
+  .split('Chaque vente, devis et relance arrivera ici.').join(
+   'Les ventes arrivent toujours ; les autres notifications de 10h à 17h, lun.–sam., et jamais en fin de journée active.')
+  .split('Every sale, quote and follow-up will land here.').join(
+   'Sales always land here; other notifications run 10am–5pm, Mon–Sat, and never while end of day is active.');
+ return _toast56(text);
+};
+
+/* ---------- paiements echoues : liste separee, jamais au CA ---------- */
+function failedMethodKey56(raw){
+ var s=String(raw||'').toLowerCase();
+ if(s==='now'||s.indexOf('nowpay')>=0||s.indexOf('crypto')>=0)
+  return 'nowpayments';
+ if(s.indexOf('whop')>=0||s.indexOf('card')>=0
+    ||s.indexOf('carte')>=0)return 'whop';
+ return '';
+}
+function recoveryInfo56(){
+ var sentAt='',pending=false;
+ function inspect(value){
+  if(value==null||value==='')return;
+  if(value===true){if(!sentAt)sentAt='sent';return;}
+  if(typeof value==='object'){
+   inspect(value.sentAt||value.sent_at||value.date
+    ||value.timestamp||value.at);
+   inspect(value.status||value.state);
+   if(value.sent===true&&!sentAt)sentAt='sent';
+   if(value.pending===true||value.queued===true)pending=true;
+   return;
+  }
+  var s=String(value).trim(),low=s.toLowerCase();
+  if(['sent','delivered','done','ok','true','envoyé','envoye']
+      .indexOf(low)>=0){if(!sentAt)sentAt='sent';return;}
+  if(['pending','queued','sending','scheduled','en cours']
+      .indexOf(low)>=0){pending=true;return;}
+  var dp=(typeof dateParts52==='function')
+   ?dateParts52(s):{iso:'',ts:0};
+  if(dp.iso||dp.ts)sentAt=s;
+ }
+ for(var i=0;i<arguments.length;i++){
+  var o=arguments[i];
+  if(!o||typeof o!=='object')continue;
+  ['recoveryEmailSentAt','retryEmailSentAt',
+   'abandonedEmailSentAt','recovery_email_sent_at',
+   'retry_email_sent_at','abandoned_email_sent_at',
+   'recoveryEmailAt','retryEmailAt','emailRecoverySentAt',
+   'recoveryEmailSent','retryEmailSent','abandonedEmailSent',
+   'recoverySent','recoveryEmailStatus','retryEmailStatus',
+   'abandonedEmailStatus','recoveryEmail','retryEmail',
+   'abandonedEmail','recovery'].forEach(function(key){
+    inspect(o[key]);
+   });
+ }
+ if(sentAt)return{state:'sent',at:sentAt==='sent'?'':sentAt};
+ if(pending)return{state:'pending',at:''};
+ return{state:'auto',at:''};
+}
+function failedEntry56(raw,order,payment){
+ raw=raw||{};order=order||{};payment=payment||{};
+ var statusRaw=String(raw.status||order.status||payment.status||'')
+  .toLowerCase();
+ var cls=(typeof statusClass55==='function')
+  ?statusClass55(statusRaw):statusRaw;
+ if(cls!=='failed'&&cls!=='refunded')return null;
+ var methodKey=failedMethodKey56(raw.provider||raw.method||raw.pay
+  ||order.provider||order.pay||payment.provider);
+ if(!methodKey)return null; /* Whop + NOWPayments uniquement */
+ var amount=Number(raw.price!=null?raw.price
+  :(raw.amount!=null?raw.amount
+   :(raw.total!=null?raw.total
+    :(order.total!=null?order.total:payment.amount))))||0;
+ if(!(amount>0))return null;
+ var items=(order.items||[]).map(function(i){return i.name;})
+  .filter(Boolean).join(', ');
+ var dp=(typeof dateParts52==='function')
+  ?dateParts52(raw.failedAt||raw.failed_at||raw.updatedAt
+    ||raw.updated_at||raw.createdAt||raw.created_at||raw.paidAt
+    ||raw.date||order.failedAt||order.updatedAt||order.createdAt
+    ||order.paidAt||order.date||payment.failedAt
+    ||payment.updatedAt||payment.createdAt||payment.paidAt
+    ||payment.date)
+  :{iso:'',ts:0,time:''};
+ var url=String(raw.retryUrl||raw.retry_url||raw.paymentUrl
+  ||raw.payment_url||raw.checkoutUrl||raw.checkout_url
+  ||order.retryUrl||order.paymentUrl||payment.retryUrl
+  ||payment.paymentUrl||'');
+ if(!/^https?:\/\//i.test(url))url='';
+ return{
+  id:String(raw.id||order.id||payment.id||''),
+  serverId:String(raw.id||raw.orderId||order.serverId
+   ||payment.serverId||''),
+  orderId:String(raw.orderId||order.id||payment.orderId||''),
+  client:String(raw.client||raw.name||order.client
+   ||payment.client||''),
+  email:(typeof normEmail==='function')
+   ?normEmail(raw.email||raw.mail||order.mail||order.email
+     ||payment.mail||payment.email||''):'',
+  contact:String(raw.contact||order.contact||payment.contact||''),
+  label:String(raw.robot||raw.product||raw.title||items
+   ||L('Achat EDGEFX','EDGEFX purchase')),
+  amount:Math.round(amount*100)/100,
+  iso:dp.iso,ts:dp.ts,time:dp.time,
+  methodKey:methodKey,
+  method:(typeof methodLabel52==='function')
+   ?methodLabel52(methodKey,raw.provider||order.provider
+     ||payment.provider)
+   :(methodKey==='whop'?'Carte · Whop':'Crypto · NOWPayments'),
+  rawStatus:statusRaw,cls:cls,retryUrl:url,
+  recovery:recoveryInfo56(raw,order,payment)
+ };
+}
+function mergeFailed56(list,entry){
+ if(!entry)return;
+ var found=null;
+ for(var i=0;i<list.length;i++){
+  var e=list[i];
+  var exact=(entry.serverId&&(e.serverId===entry.serverId
+      ||e.id===entry.serverId||e.orderId===entry.serverId))
+   ||(entry.id&&e.id===entry.id)
+   ||(entry.orderId&&e.orderId===entry.orderId
+      &&(!e.serverId||!entry.serverId
+         ||e.serverId===entry.serverId));
+  var soft=!exact&&e.methodKey===entry.methodKey
+   &&Math.round(e.amount*100)===Math.round(entry.amount*100)
+   &&e.email&&entry.email&&e.email===entry.email
+   &&(!e.iso||!entry.iso||e.iso===entry.iso)
+   &&(!e.serverId||!entry.serverId);
+  if(exact||soft){found=e;break;}
+ }
+ if(!found){list.push(entry);return;}
+ ['id','serverId','orderId','client','email','contact','label',
+  'iso','time','retryUrl'].forEach(function(key){
+   if(!found[key]&&entry[key])found[key]=entry[key];
+  });
+ if(!found.ts&&entry.ts)found.ts=entry.ts;
+ if(found.recovery.state!=='sent'
+    &&entry.recovery.state==='sent')found.recovery=entry.recovery;
+ else if(found.recovery.state==='auto'
+    &&entry.recovery.state==='pending')
+  found.recovery=entry.recovery;
+}
+function failedPayments56(){
+ var out=[];
+ (typeof SERVER_ORDERS52!=='undefined'?SERVER_ORDERS52:[])
+  .forEach(function(raw){
+   mergeFailed56(out,failedEntry56(raw,null,null));
+  });
+ (DB.orders||[]).forEach(function(order){
+   var payment=(DB.payments||[]).filter(function(p){
+    return p.orderId===order.id;})[0]||null;
+   mergeFailed56(out,failedEntry56(null,order,payment));
+  });
+ (DB.payments||[]).forEach(function(payment){
+   var order=(typeof orderById==='function')
+    ?orderById(payment.orderId):null;
+   mergeFailed56(out,failedEntry56(null,order,payment));
+  });
+ return out.sort(function(a,b){
+  if(a.ts&&b.ts)return b.ts-a.ts;
+  return String(b.iso||'').localeCompare(String(a.iso||''));
+ });
+}
+function failedSig56(){
+ return JSON.stringify(failedPayments56().map(function(f){
+  return[f.serverId||f.id,f.orderId,f.methodKey,f.amount,f.email,
+   f.iso,f.time,f.rawStatus,f.recovery.state,f.recovery.at,
+   f.retryUrl];
+ }));
+}
+
+/* ---------- onglet Ventes refait, fixe ---------- */
+function ventesToggle56(key){
+ if(typeof pwaVibrate45==='function')pwaVibrate45();
+ ventes56[key]=!ventes56[key];
+ var y=window.scrollY||0;
+ pwaSig45='';syncPwaApp45(true);
+ window.scrollTo(0,y);
+ syncPwaLock56();
+}
+function ventesSaleRow56(s){
+ var title=s.client||s.email||s.label;
+ var meta=[];
+ if(s.label&&s.label!==title)meta.push(s.label);
+ meta.push(s.method);
+ meta.push(s.iso
+  ?pwaFmtDay45(s.iso)+(s.time?' · '+s.time:'')
+  :L('Sans date précise','No precise date'));
+ if(s.email&&s.email!==title)meta.push(s.email);
+ else if(s.contact&&s.contact!==title)meta.push(s.contact);
+ return '<div class="v56-sale"><span class="ic">'
+  +pwaIcon45(s.icon||(s.methodKey==='whop'?'card':'swap'))+'</span>'
+  +'<span class="grow"><b>'+esc(title)+'</b>'
+  +'<span class="meta">'+esc(meta.join(' · '))+'</span>'
+  +'<span class="status">✓ '+L('Payée · comptée au CA',
+      'Paid · counted in revenue')+'</span></span>'
+  +'<span class="side"><span class="amt">+'+money(s.amount)
+  +'</span></span></div>';
+}
+function ventesFailedRow56(f){
+ var title=f.client||f.email||f.label;
+ var meta=[];
+ if(f.label&&f.label!==title)meta.push(f.label);
+ meta.push(f.method);
+ meta.push(f.iso
+  ?pwaFmtDay45(f.iso)+(f.time?' · '+f.time:'')
+  :L('Sans date précise','No precise date'));
+ if(f.email&&f.email!==title)meta.push(f.email);
+ else if(f.contact&&f.contact!==title)meta.push(f.contact);
+ var status=f.cls==='refunded'
+  ?L('Remboursé · non compté au CA','Refunded · not counted')
+  :f.rawStatus==='expired'
+   ?L('Expiré · non compté au CA','Expired · not counted')
+   :f.rawStatus==='cancelled'||f.rawStatus==='canceled'
+    ?L('Annulé · non compté au CA','Cancelled · not counted')
+    :L('Échoué / refusé · non compté au CA',
+       'Failed / declined · not counted');
+ var recovery;
+ if(f.recovery.state==='sent'){
+  var dp=f.recovery.at&&typeof dateParts52==='function'
+   ?dateParts52(f.recovery.at):{iso:'',time:''};
+  recovery='✓ '+L('E-mail de reprise envoyé',
+    'Recovery email sent')
+   +(dp.iso?' · '+pwaFmtDay45(dp.iso)
+      +(dp.time?' · '+dp.time:''):'')
+   +' — '+L('le client peut retenter son achat.',
+      'the client can retry the purchase.');
+ }else if(f.recovery.state==='pending'){
+  recovery=L('E-mail de reprise en cours d’envoi — le client pourra retenter son achat.',
+             'Recovery email being sent — the client will be able to retry.');
+ }else{
+  recovery=L('E-mail de reprise automatique après l’échec, une seule fois — pour éviter le panier abandonné.',
+             'Automatic recovery email after the failure, once only — to avoid an abandoned cart.');
+ }
+ return '<div class="v56-sale failed"><span class="ic">'
+  +pwaIcon45(f.methodKey==='whop'?'card':'swap')+'</span>'
+  +'<span class="grow"><b>'+esc(title)+'</b>'
+  +'<span class="meta">'+esc(meta.join(' · '))+'</span>'
+  +'<span class="status">✕ '+esc(status)+'</span>'
+  +'<span class="recovery">'+esc(recovery)+'</span>'
+  +(f.retryUrl
+    ?'<a class="v56-retry" href="'+esc(f.retryUrl)+'">'
+     +L('Ouvrir le lien de reprise','Open recovery link')+'</a>'
+    :'')
+  +'</span><span class="side"><span class="amt">'
+  +money(f.amount)+'</span><span class="amt-sub">'
+  +L('non encaissé','not collected')+'</span></span></div>';
+}
+function ventesSection56(key,title,list,total,emptyTitle,emptySub,
+                         rowFn,limit,red){
+ var all=ventes56[key];
+ var shown=all?list:list.slice(0,limit);
+ return '<section class="v56-sec"><div class="v56-head"><h2>'
+  +esc(title)+'</h2><span class="cnt'+(red?' red':'')+'">'
+  +list.length+'</span>'
+  +(total!=null?'<span class="tot">'+money(total)+'</span>':'')
+  +'</div><div class="v56-list">'
+  +(list.length?shown.map(rowFn).join('')
+    :'<div class="v56-empty"><b>'+esc(emptyTitle)+'</b><span>'
+     +esc(emptySub)+'</span></div>')
+  +(list.length>limit
+    ?'<button type="button" class="v56-more" '
+     +'onclick="ventesToggle56(\''+key+'\')">'
+     +(all?L('Réduire la liste','Show less')
+       :L('Afficher les '+(list.length-limit)+' autres',
+          'Show the other '+(list.length-limit)))
+     +'</button>':'')
+  +'</div></section>';
+}
+function ventesFold56(key,title,sub,body){
+ var open=!!ventes56[key];
+ return '<div class="v56-fold">'
+  +'<button type="button" class="v56-fold-btn" aria-expanded="'
+  +open+'" onclick="ventesToggle56(\''+key+'\')">'
+  +'<span class="grow"><b>'+esc(title)+'</b>'
+  +'<span class="sub">'+esc(sub)+'</span></span>'
+  +'<span class="chev">'+pwaIcon45('chev')+'</span></button>'
+  +(open?'<div class="v56-fold-body">'+body+'</div>':'')
+  +'</div>';
+}
+function ventesMissingForm56(today){
+ var dr=ventes52.draft;
+ var productOptions=(typeof PRODUCTS!=='undefined'?PRODUCTS:[])
+  .map(function(p){
+   return '<option value="'+esc(p.name)+'"></option>';}).join('');
+ return '<form class="v52-form" onsubmit="submitMissingSale52(event)">'
+  +'<h2>'+L('Vente manquante','Missing sale')+'</h2>'
+  +'<p>'+L('Une vente Whop, NOWPayments ou un virement passé hors système ? Ajoute-la ici : elle est comptée dans ton CA à sa vraie date et enregistrée sur le serveur. Si elle y est déjà, elle ne sera pas comptée deux fois.',
+      'A Whop, NOWPayments or transfer sale that went through off-system? Add it here: it counts in your revenue at its real date and is saved on the server. If it is already there, it will not be counted twice.')
+  +'</p><div class="v52-fields">'
+  +'<div class="v52-field wide"><label for="v52Product">'
+  +L('Produit vendu','Product sold')+'</label>'
+  +'<input id="v52Product" list="v52Products" maxlength="200" value="'
+  +esc(dr.product)+'" placeholder="'
+  +L('Ex. Burst Gold EA — achat à vie','E.g. Burst Gold EA — lifetime')
+  +'" oninput="ventesDraft52(\'product\',this.value)">'
+  +'<datalist id="v52Products">'+productOptions+'</datalist></div>'
+  +'<div class="v52-field"><label for="v52Amount">'
+  +L('Montant (€)','Amount (€)')+'</label>'
+  +'<input id="v52Amount" type="number" min="0.01" step="0.01" '
+  +'inputmode="decimal" value="'+esc(dr.amount)
+  +'" placeholder="149,99" '
+  +'oninput="ventesDraft52(\'amount\',this.value)"></div>'
+  +'<div class="v52-field"><label for="v52Date">'
+  +L('Date de la vente','Sale date')+'</label>'
+  +'<input id="v52Date" type="date" value="'+esc(dr.date||today)
+  +'" onchange="ventesDraft52(\'date\',this.value)"></div>'
+  +'<div class="v52-field wide"><label for="v52Method">'
+  +L('Moyen de paiement','Payment method')+'</label>'
+  +'<select id="v52Method" onchange="ventesDraft52(\'method\',this.value)">'
+  +'<option value="whop"'+(dr.method==='whop'?' selected':'')+'>'
+  +L('Carte · Whop','Card · Whop')+'</option>'
+  +'<option value="nowpayments"'
+  +(dr.method==='nowpayments'?' selected':'')+'>'
+  +L('Crypto · NOWPayments','Crypto · NOWPayments')+'</option>'
+  +'<option value="virement"'
+  +(dr.method==='virement'?' selected':'')+'>'
+  +L('Virement / autre','Transfer / other')+'</option>'
+  +'</select></div>'
+  +'<div class="v52-field"><label for="v52Client">'
+  +L('Client','Client')+'</label>'
+  +'<input id="v52Client" maxlength="160" value="'+esc(dr.client)
+  +'" placeholder="'+L('Nom du client','Client name')
+  +'" oninput="ventesDraft52(\'client\',this.value)"></div>'
+  +'<div class="v52-field"><label for="v52Contact">'
+  +L('E-mail / contact','Email / contact')+'</label>'
+  +'<input id="v52Contact" maxlength="160" value="'+esc(dr.contact)
+  +'" placeholder="client@exemple.fr" '
+  +'oninput="ventesDraft52(\'contact\',this.value)"></div></div>'
+  +(ventes52.error?'<div class="v52-error">'
+    +esc(ventes52.error)+'</div>':'')
+  +'<div class="v52-form-actions">'
+  +'<button type="submit" class="pwa-bigbtn">'
+  +L('Ajouter au CA','Add to revenue')+'</button>'
+  +'<button type="button" class="pwa-ghostbtn" '
+  +'onclick="ventesToggleForm52(false)">'
+  +L('Annuler','Cancel')+'</button></div></form>';
+}
+pwaVentesHtml45=function(d){
+ var sales=(typeof salesLedger52==='function')
+  ?salesLedger52():(d.sales||[]);
+ var failed=failedPayments56();
+ var today=planTodayIso(),monthPrefix=today.slice(0,7),
+  yearPrefix=today.slice(0,4);
+ function sum(list){
+  return list.reduce(function(a,s){
+   return a+(Number(s.amount)||0);},0);
+ }
+ var todaySales=sales.filter(function(s){return s.iso===today;});
+ var monthSales=sales.filter(function(s){
+  return s.iso&&s.iso.slice(0,7)===monthPrefix;});
+ var yearSales=sales.filter(function(s){
+  return s.iso&&s.iso.slice(0,4)===yearPrefix;});
+ var history=sales.filter(function(s){return s.iso!==today;});
+ var monthLabel=new Date().toLocaleDateString(
+  LANG==='en'?'en-GB':'fr-FR',{month:'long'});
+ var serverCount=sales.filter(function(s){
+  return s.source==='server';}).length;
+ function caCard(label,amount,count,sub,inv){
+  var amt=money(amount);
+  var amtCls=amt.length>11?' xlong':amt.length>9?' long':'';
+  return '<div class="v56-ca-card'+(inv?' inv':'')+'">'
+   +'<span class="lbl">'+esc(label)+'</span>'
+   +'<span class="amt'+amtCls+'">'+amt+'</span>'
+   +'<span class="sub">'+count+' '
+   +L(count>1?'ventes payées':'vente payée',
+      count>1?'paid sales':'paid sale')
+   +(sub?' · '+esc(sub):'')+'</span></div>';
+ }
+ function manageRow(icon,label,sub,section,count,red){
+  return '<button type="button" class="pwa-row" '
+   +'onclick="pwaOpenSection45(\''+section+'\',\'ventes\')">'
+   +'<span class="ic">'+pwaIcon45(icon)+'</span>'
+   +'<span class="grow"><b>'+esc(label)+'</b><span>'
+   +esc(sub)+'</span></span>'
+   +(count?'<span class="count'+(red?' red':'')+'">'+count
+     +'</span>':'')
+   +'<span class="chev">'+pwaIcon45('chev')+'</span></button>';
+ }
+ var manageBody='<div class="v56-list">'
+  +manageRow('bag',L('Commandes','Orders'),
+    sales.length+' '+L('vente(s) payée(s) au CA',
+      'paid sale(s) in revenue'),'a-orders',
+    d.ordersPending||'',!!d.ordersPending)
+  +manageRow('card',L('Paiements','Payments'),
+    d.paymentsPending?d.paymentsPending+' '
+     +L('en attente de confirmation','awaiting confirmation')
+     :L('Carte Whop et crypto NOWPayments',
+        'Whop card and NOWPayments crypto'),
+    'a-payments',d.paymentsPending||'',!!d.paymentsPending)
+  +manageRow('swap',L('Virements manuels','Manual transfers'),
+    L('Lister ou corriger un paiement hors site',
+      'List or fix an off-site payment'),'a-manual','',false)
+  +manageRow('link',L('Liens de paiement','Payment links'),
+    (typeof PAY_LINKS!=='undefined'?PAY_LINKS.length:0)+' '
+     +L('lien(s) créé(s)','link(s) created'),'a-paylinks','',false)
+  +'</div>';
+ var caBody=(typeof caPanelHtml50==='function')
+  ?'<div class="pwa-ca50">'+caPanelHtml50('pwa')+'</div>'
+  :'<div class="v56-list"><div class="v56-empty"><b>'
+   +L('Total confirmé','Confirmed total')+' : '
+   +money(d.rev.totalSum)+'</b></div></div>';
+ return '<div class="ventes56">'
+  +pwaHead45(d)
+  +'<div class="pwa-screen-title"><h1>'+L('Ventes','Sales')
+  +'</h1><p>'
+  +L('Payées = comptées au CA. Échouées = listées à part, jamais comptées.',
+     'Paid = counted in revenue. Failed = listed separately, never counted.')
+  +'</p></div>'
+  +'<div class="v56-ca">'
+  +caCard(L('Aujourd’hui','Today'),sum(todaySales),
+    todaySales.length,'',true)
+  +caCard(L('Ce mois','This month'),sum(monthSales),
+    monthSales.length,monthLabel,false)
+  +caCard(L('Cette année','This year'),sum(yearSales),
+    yearSales.length,yearPrefix,false)
+  +'</div>'
+  +'<div class="v56-sync"><span class="dot" aria-hidden="true"></span>'
+  +'<span>'
+  +(typeof serverOrdersLoaded52!=='undefined'
+      &&serverOrdersLoaded52
+    ?L('Whop / NOWPayments synchronisés','Whop / NOWPayments synced')
+     +' · '+serverCount+' '
+     +L('vente(s) serveur au CA','server sale(s) in revenue')
+    :L('Synchronisation Whop / NOWPayments…',
+       'Syncing Whop / NOWPayments…'))
+  +'</span><button type="button" '
+  +'onclick="fetchServerOrders52(true)">'
+  +L('Actualiser','Refresh')+'</button></div>'
+  +ventesSection56('todayAll',L('Ventes du jour','Sales today'),
+    todaySales,sum(todaySales),
+    L('Aucune vente payée aujourd’hui','No paid sale today'),
+    L('Dès qu’un paiement Whop ou NOWPayments est accepté, il apparaît ici et dans le CA du jour.',
+      'As soon as a Whop or NOWPayments payment is accepted, it appears here and in today’s revenue.'),
+    ventesSaleRow56,8,false)
+  +'<section class="v56-sec"><div class="v56-head"><h2>'
+  +L('Paiements échoués','Failed payments')
+  +'</h2><span class="cnt red">'+failed.length+'</span></div>'
+  +'<p class="v56-note"><b>'
+  +L('Whop et NOWPayments, hors CA :','Whop and NOWPayments, outside revenue:')
+  +'</b> '
+  +L('ces montants ne sont comptés ni dans le CA, ni dans les statistiques, ni dans le badge. Le serveur envoie automatiquement un e-mail de reprise, une seule fois, pour que le client retente son achat.',
+     'these amounts count neither in revenue, nor statistics, nor the badge. The server automatically sends one recovery email so the client can retry.')
+  +'</p><div class="v56-list">'
+  +(failed.length
+    ?(ventes56.failedAll?failed:failed.slice(0,8))
+      .map(ventesFailedRow56).join('')
+    :'<div class="v56-empty"><b>'
+     +L('Aucun paiement échoué','No failed payment')+'</b><span>'
+     +L('Si un paiement Whop ou NOWPayments est refusé, expiré ou annulé, il sera listé ici sans toucher ton CA.',
+        'If a Whop or NOWPayments payment is declined, expired or cancelled, it will be listed here without touching your revenue.')
+     +'</span></div>')
+  +(failed.length>8
+    ?'<button type="button" class="v56-more" '
+     +'onclick="ventesToggle56(\'failedAll\')">'
+     +(ventes56.failedAll?L('Réduire la liste','Show less')
+       :L('Afficher les '+(failed.length-8)+' autres',
+          'Show the other '+(failed.length-8)))
+     +'</button>':'')
+  +'</div></section>'
+  +ventesSection56('historyAll',L('Historique','History'),
+    history,sum(history),
+    L('Aucune vente plus ancienne','No older sale'),
+    L('Les ventes payées des jours précédents apparaîtront ici.',
+      'Paid sales from previous days will appear here.'),
+    ventesSaleRow56,12,false)
+  +ventesFold56('caOpen',
+    L('CA par mois et par année','Revenue by month and year'),
+    L('Détail secondaire, replié pour garder l’écran propre',
+      'Secondary detail, folded to keep the screen clean'),
+    caBody)
+  +'<div class="v56-fold">'
+  +'<button type="button" class="v56-fold-btn" aria-expanded="'
+  +(ventes52.formOpen?'true':'false')
+  +'" onclick="ventesToggleForm52('
+  +(ventes52.formOpen?'false':'true')+')">'
+  +'<span class="grow"><b>'
+  +L('Ajouter une vente manquante','Add a missing sale')
+  +'</b><span class="sub">'
+  +L('Whop, NOWPayments ou virement passé hors système',
+     'Whop, NOWPayments or off-system transfer')
+  +'</span></span><span class="chev">'+pwaIcon45('chev')
+  +'</span></button>'
+  +(ventes52.formOpen?ventesMissingForm56(today):'')
+  +'</div>'
+  +ventesFold56('manageOpen',L('Gérer','Manage'),
+    L('Commandes, paiements, virements et liens',
+      'Orders, payments, transfers and links'),manageBody)
+  +'</div>';
+};
+/* re-rendu quand seuls les echoues changent (sig de base aveugle) */
+if(typeof pwaRenderApp45==='function'){
+ var _pwaRenderApp56=pwaRenderApp45;
+ pwaRenderApp45=function(force){
+  if(typeof pwaScreen45!=='undefined'&&pwaScreen45==='ventes'){
+   var sig=JSON.stringify([LANG,planTodayIso(),failedSig56(),
+    ventes56,ventes52.formOpen,ventes52.error,
+    typeof caState50!=='undefined'
+     ?[caState50.year,caState50.month]:[],
+    typeof serverOrdersLoaded52!=='undefined'
+     ?serverOrdersLoaded52:false]);
+   if(sig!==ventesRenderSig56){
+    ventesRenderSig56=sig;
+    pwaSig45='';
+   }
+  }
+  var r=_pwaRenderApp56(force);
+  syncPwaLock56();
+  return r;
+ };
+}
+if(typeof applyServerOrders52==='function'){
+ var _applyServerOrders56=applyServerOrders52;
+ applyServerOrders52=function(data){
+  var before=failedSig56();
+  var r=_applyServerOrders56(data);
+  if(failedSig56()!==before
+     &&document.body.classList.contains('pwa-app')){
+   pwaSig45='';syncPwaApp45();
+   if(typeof updateSalesBadge54==='function')
+    updateSalesBadge54(); /* badge : payees uniquement */
+  }
+  return r;
+ };
+}
+
+/* ---------- planning : relance terminee = supprimee ---------- */
+function refreshAfterRelanceDelete56(){
+ if(typeof renderPlanning==='function')renderPlanning();
+ if(typeof renderRelanceBanner==='function')
+  renderRelanceBanner();
+ if(typeof pwaUpdateBadge==='function')pwaUpdateBadge();
+ if(typeof updateSalesBadge54==='function')
+  updateSalesBadge54();
+ if(document.body.classList.contains('pwa-app')
+    &&typeof syncPwaApp45==='function'){
+  pwaSig45='';syncPwaApp45(true);
+ }
+ syncPwaLock56();
+}
+function deleteDoneRelance56(id,opts){
+ opts=opts||{};
+ var task=(typeof planById==='function')?planById(id):null;
+ if(!task||!isRelance(task)||deletingRelance56[id])return;
+ deletingRelance56[id]=true;
+ var snapshot=cloneJson(task,null);
+ PLANNING=PLANNING.filter(function(t){return t.id!==id;});
+ if(typeof planDeleteId!=='undefined'&&planDeleteId===id)
+  planDeleteId=null;
+ if(typeof planExpanded49!=='undefined')
+  delete planExpanded49[id];
+ if(typeof editingPlanId!=='undefined'&&editingPlanId===id){
+  editingPlanId=null;
+  planDraft={title:'',description:'',deadline:'',client:'',
+   status:'todo',type:'livraison',amount:'',contact:'',
+   notifyTime:'11:00',notifyChannels:['push','email']};
+ }
+ /* disparition immediate partout : liste, calendrier, bandeau,
+    badge et ecrans PWA lisent tous PLANNING */
+ refreshAfterRelanceDelete56();
+ var restore=function(){
+  if(!planById(id))PLANNING.push(snapshot);
+  refreshAfterRelanceDelete56();
+ };
+ var settle=function(result){
+  delete deletingRelance56[id];
+  /* la copie de secours ne doit jamais ressusciter une relance
+     terminee via une migration ulterieure */
+  if(typeof planRescue48!=='undefined'&&planRescue48[id]){
+   delete planRescue48[id];
+   if(typeof rescueSave48==='function')rescueSave48('planning');
+  }
+  if(result&&result.ok){
+   if(!opts.silent)
+    toast(L('✓ Relance terminée et supprimée complètement — confirmation serveur reçue.',
+            '✓ Follow-up done and fully deleted — server confirmation received.'));
+  }else if(result&&result.local){
+   if(typeof scheduleSiteSave==='function')scheduleSiteSave();
+   if(!opts.silent)
+    toast(L('✓ Relance terminée et supprimée complètement.',
+            '✓ Follow-up done and fully deleted.'));
+  }
+  /* echec serveur : deleteItem48 a restaure la relance et
+     explique pourquoi, on ne pretend pas qu'elle est supprimee */
+ };
+ if(typeof deleteItem48==='function'){
+  Promise.resolve(deleteItem48('planning',snapshot,restore))
+   .then(settle,function(){settle({ok:false});});
+ }else{
+  settle({ok:false,local:true});
+ }
+}
+var _togglePlanDone56=togglePlanDone;
+togglePlanDone=function(id,checked){
+ var task=planById(id);
+ if(task&&isRelance(task)&&checked){
+  deleteDoneRelance56(id);return;
+ }
+ return _togglePlanDone56(id,checked);
+};
+var _setPlanStatus56=setPlanStatus;
+setPlanStatus=function(id,status){
+ var task=planById(id);
+ if(task&&isRelance(task)&&status==='done'){
+  deleteDoneRelance56(id);return;
+ }
+ return _setPlanStatus56(id,status);
+};
+markRelanceDone=function(id){deleteDoneRelance56(id);};
+var _submitPlanTask56=submitPlanTask;
+submitPlanTask=function(e){
+ var valid=!!String(planDraft.title||'').trim()
+  &&planValidDate(String(planDraft.deadline||'').trim());
+ if(valid&&planDraft.type==='relance'
+    &&planDraft.status==='done'){
+  if(e&&e.preventDefault)e.preventDefault();
+  if(editingPlanId&&planById(editingPlanId)){
+   deleteDoneRelance56(editingPlanId);
+  }else{
+   planDraft={title:'',description:'',deadline:'',client:'',
+    status:'todo',type:'relance',amount:'',contact:'',
+    notifyTime:'11:00',notifyChannels:['push','email']};
+   renderPlanning();
+   toast(L('✓ Relance terminée : rien à conserver, elle n’a pas été gardée dans le planning.',
+           '✓ Follow-up done: nothing to keep, it was not kept in the planning.'));
+  }
+  return;
+ }
+ return _submitPlanTask56(e);
+};
+/* anciennes relances deja terminees : purgees, jamais ressuscitees */
+function purgeDoneRelances56(){
+ if(typeof adminAuthed==='undefined'||!adminAuthed)return;
+ if(typeof planRescue48!=='undefined'){
+  var rescueChanged=false;
+  Object.keys(planRescue48).forEach(function(id){
+   var t=planRescue48[id];
+   if(t&&t.type==='relance'&&t.done&&!deletingRelance56[id]){
+    delete planRescue48[id];rescueChanged=true;
+   }
+  });
+  if(rescueChanged&&typeof rescueSave48==='function')
+   rescueSave48('planning');
+ }
+ PLANNING.filter(function(t){
+  return isRelance(t)&&t.done;
+ }).forEach(function(t){
+  deleteDoneRelance56(t.id,{silent:true});
+ });
+}
+if(typeof captureCandidates48==='function'){
+ var _captureCandidates56=captureCandidates48;
+ captureCandidates48=function(){
+  var candidates=_captureCandidates56();
+  if(candidates&&Array.isArray(candidates.planning))
+   candidates.planning=candidates.planning.filter(function(t){
+    return !(t&&t.type==='relance'&&t.done);
+   });
+  return candidates;
+ };
+}
+if(typeof migrate48==='function'){
+ var _migrate56=migrate48;
+ migrate48=function(candidates,opts){
+  if(candidates&&Array.isArray(candidates.planning))
+   candidates.planning=candidates.planning.filter(function(t){
+    return !(t&&t.type==='relance'&&t.done);
+   });
+  var r=_migrate56(candidates,opts);
+  if(r&&typeof r.then==='function')
+   return r.then(function(v){purgeDoneRelances56();return v;});
+  purgeDoneRelances56();
+  return r;
+ };
+}
+if(typeof applySiteState==='function'){
+ var _applySiteState56=applySiteState;
+ applySiteState=function(state,source){
+  var r=_applySiteState56(state,source);
+  purgeDoneRelances56();
+  return r;
+ };
+}
+/* libelles honnetes : termine = supprime */
+function relabelRelanceDone56(root){
+ if(!root)return;
+ root.querySelectorAll(
+  'button[onclick*="markRelanceDone"]').forEach(function(btn){
+   btn.textContent='✓ '+L('Terminé · supprimer',
+                           'Done · delete');
+   btn.title=L('Marquer terminé et supprimer complètement cette relance',
+               'Mark done and fully delete this follow-up');
+  });
+}
+if(typeof renderPlanning==='function'){
+ var _renderPlanning56=renderPlanning;
+ renderPlanning=function(){
+  var r=_renderPlanning56();
+  relabelRelanceDone56($('planningAdmin'));
+  pushCopyDom56($('planningAdmin'));
+  return r;
+ };
+}
+if(typeof renderRelanceBanner==='function'){
+ var _renderRelanceBanner56=renderRelanceBanner;
+ renderRelanceBanner=function(){
+  var r=_renderRelanceBanner56();
+  relabelRelanceDone56($('relanceBanner'));
+  return r;
+ };
+}
+if(typeof pwaRelanceRow45==='function'){
+ var _pwaRelanceRow56=pwaRelanceRow45;
+ pwaRelanceRow45=function(t,withEdit){
+  return _pwaRelanceRow56(t,withEdit)
+   .split('✓ '+L('C’est fait','Done')).join(
+    '✓ '+L('Terminé · supprimer','Done · delete'));
+ };
+}
+if(typeof pwaRelancesHtml45==='function'){
+ var _pwaRelancesHtml56=pwaRelancesHtml45;
+ pwaRelancesHtml45=function(d){
+  return _pwaRelancesHtml56(d)
+   .split(L('Un tap sur « C’est fait » quand c’est relancé.',
+            'One tap on “Done” once chased.')).join(
+    L('« Terminé · supprimer » efface complètement la relance : liste, calendrier, bandeau et badge.',
+      '“Done · delete” fully removes the follow-up: list, calendar, banner and badge.'))
+   .split(L('Tu reçois un <b>e-mail chaque jour sur emyxsav@gmail.com</b> tant qu’une relance n’est pas marquée « C’est fait », en plus des notifications push.',
+            'You get an <b>email every day at emyxsav@gmail.com</b> until a follow-up is marked “Done”, on top of push notifications.')).join(
+    L('Rappels tant que la relance existe. Push normales <b>lun.–sam. 10h–17h</b> ; fin de journée active = <b>ventes uniquement</b>. « Terminé · supprimer » la supprime partout, confirmation serveur à l’appui.',
+      'Reminders while the follow-up exists. Normal pushes <b>Mon–Sat 10am–5pm</b>; end of day active = <b>sales only</b>. “Done · delete” removes it everywhere, with server confirmation.'));
+ };
+}
+
+/* init v56 */
+syncPwaLock56();
+purgeDoneRelances56();
+relabelRelanceDone56($('planningAdmin'));
+relabelRelanceDone56($('relanceBanner'));
+if(document.body.classList.contains('pwa-app')
+   &&typeof syncPwaApp45==='function'){
+ pwaSig45='';syncPwaApp45();
 }
 if(LANG==='en')applyLang();
 </script>
