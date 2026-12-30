@@ -52,7 +52,7 @@ async function whopCompany(H){
 async function whopCheckout(order){
   const H={'Authorization':`Bearer ${WHOP_API_KEY}`,'Content-Type':'application/json'};
   const company_id = await whopCompany(H);
-  const product={title:order.robot, external_identifier:'edgefx-'+order.robot.toLowerCase().replace(/[^a-z0-9]+/g,'-')};
+  const product={title:String(order.robot).slice(0,80), external_identifier:('edgefx-'+order.robot.toLowerCase().replace(/[^a-z0-9]+/g,'-')).slice(0,80)};
   const variant = order.plan==='monthly'
     ? {billing_type:'renewal', billing_period:30, initial_price:0, renewal_price:order.price, currency:'eur', product}
     : {billing_type:'one_time', initial_price:order.price, currency:'eur', product};
@@ -169,7 +169,7 @@ const server = http.createServer(async (req, res) => {
     const price = Number(b.price);
     if (!b.robot || !['monthly','lifetime'].includes(b.plan) || !(price > 0)) return json(res, 400, {error:'commande invalide'});
     if (!validEmail(b.email||'')) return json(res, 400, {error:'connecte-toi avec ton email avant de payer'});
-    const order = {id:'ord_'+crypto.randomBytes(8).toString('hex'), robot:String(b.robot), plan:b.plan, price, email:String(b.email).toLowerCase(), provider:b.provider, status:'pending', at:new Date().toISOString()};
+    const order = {id:'ord_'+crypto.randomBytes(8).toString('hex'), robot:String(b.robot), plan:b.plan, price, email:String(b.email).toLowerCase(), provider:b.provider, contact:String(b.contact||'').slice(0,120), name:String(b.name||'').slice(0,80), status:'pending', at:new Date().toISOString()};
     orders.set(order.id, order);
     try {
       let payment_url;
