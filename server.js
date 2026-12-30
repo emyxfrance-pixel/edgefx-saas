@@ -121,13 +121,13 @@ async function whopCheckout(order){
   const variant = order.plan==='monthly'
     ? {billing_type:'renewal', billing_period:30, initial_price:0, renewal_price:order.price, currency:'eur', product}
     : {billing_type:'one_time', initial_price:order.price, currency:'eur', product};
-  const r=await fetch('https://api.whop.com/api/v1/checkout_configurations',{method:'POST',headers:H,body:JSON.stringify({account_id:company_id, variant, metadata:{order_id:order.id,robot:order.robot,plan:order.plan,email:order.email}, redirect_url:SITE_URL+'/#/espace-client'})});
+  const r=await fetch('https://api.whop.com/api/v1/checkout_configurations',{method:'POST',headers:H,body:JSON.stringify({account_id:company_id, variant, metadata:{order_id:order.id,robot:order.robot,plan:order.plan,email:order.email}, redirect_url:SITE_URL+'/api/auth/claim?order='+order.id+'&token='+(order.claim||'')})});
   const d=await r.json().catch(()=>({}));
   if(!r.ok) throw new Error('Whop checkout: '+JSON.stringify(d).slice(0,300));
   return d.purchase_url && d.purchase_url.startsWith('http') ? d.purchase_url : 'https://whop.com'+(d.purchase_url||'');
 }
 async function nowCheckout(order){
-  const r=await fetch('https://api.nowpayments.io/v1/invoice',{method:'POST',headers:{'x-api-key':NOWPAYMENTS_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({price_amount:order.price,price_currency:'eur',order_id:order.id,order_description:`${order.robot} - ${order.plan==='monthly'?'1 mois':'à vie'}`,ipn_callback_url:SITE_URL+'/ipn/nowpayments',success_url:SITE_URL+'/#/espace-client',cancel_url:SITE_URL+'/#/marketplace'})});
+  const r=await fetch('https://api.nowpayments.io/v1/invoice',{method:'POST',headers:{'x-api-key':NOWPAYMENTS_API_KEY,'Content-Type':'application/json'},body:JSON.stringify({price_amount:order.price,price_currency:'eur',order_id:order.id,order_description:`${order.robot} - ${order.plan==='monthly'?'1 mois':'à vie'}`,ipn_callback_url:SITE_URL+'/ipn/nowpayments',success_url:SITE_URL+'/api/auth/claim?order='+order.id+'&token='+(order.claim||''),cancel_url:SITE_URL+'/#/marketplace'})});
   const d=await r.json().catch(()=>({})); if(!r.ok) throw new Error('NOWPayments: '+(d.message||r.status));
   return d.invoice_url;
 }
@@ -365,6 +365,16 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(200, {'Content-Type':'application/json','Set-Cookie':`edgefx_session=${t}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${30*24*3600}`});
     return res.end(JSON.stringify({ok:true, email, prenom:accounts.get(email).prenom}));
   }
+  if (p === '/api/auth/claim') {
+    const u=new URL(req.url,'http://x'); const o=orders.get(u.searchParams.get('order'));
+    if (o && o.claim && u.searchParams.get('token')===o.claim && o.status!=='failed') {
+      if(!accounts.has(o.email)) accounts.set(o.email,{prenom:o.name||'',createdAt:Date.now(),source:'achat'});
+      const t=crypto.randomBytes(24).toString('hex'); sessions.set(t,{email:o.email,exp:Date.now()+30*24*3600*1000});
+      res.writeHead(302,{Location:'/#/espace-client','Set-Cookie':`edgefx_session=${t}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${30*24*3600}`});
+      return res.end();
+    }
+    res.writeHead(302,{Location:'/#/espace-client'}); return res.end();
+  }
   if (p === '/api/auth/me') {
     const s = sessions.get(cookies(req).edgefx_session);
     if (!s || Date.now() > s.exp) return json(res, 401, {error:'non connecté'});
@@ -381,7 +391,7 @@ const server = http.createServer(async (req, res) => {
     const price = Number(b.price);
     if (!b.robot || !['monthly','lifetime'].includes(b.plan) || !(price > 0)) return json(res, 400, {error:'commande invalide'});
     if (!validEmail(b.email||'')) return json(res, 400, {error:'connecte-toi avec ton email avant de payer'});
-    const order = {id:'ord_'+crypto.randomBytes(8).toString('hex'), robot:String(b.robot), plan:b.plan, price, email:String(b.email).toLowerCase(), provider:b.provider, contact:String(b.contact||'').slice(0,120), name:String(b.name||'').slice(0,80), kind:String(b.kind||'robot').slice(0,20), withLicense:!!b.withLicense, licenseMonths:parseInt(b.licenseMonths,10)||0, delivery:String(b.delivery||'').slice(0,20), status:'pending', at:new Date().toISOString()};
+    const order = {id:'ord_'+crypto.randomBytes(8).toString('hex'), robot:String(b.robot), plan:b.plan, price, email:String(b.email).toLowerCase(), provider:b.provider, contact:String(b.contact||'').slice(0,120), name:String(b.name||'').slice(0,80), kind:String(b.kind||'robot').slice(0,20), withLicense:!!b.withLicense, licenseMonths:parseInt(b.licenseMonths,10)||0, delivery:String(b.delivery||'').slice(0,20), status:'pending', at:new Date().toISOString(), claim:crypto.randomBytes(16).toString('hex')};
     orders.set(order.id, order); saveOrders();
     try {
       let payment_url;
