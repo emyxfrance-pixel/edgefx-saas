@@ -1684,11 +1684,14 @@ body.tiktok-mode header,body.tiktok-mode footer,body.tiktok-mode .tabbar,body.ti
     <h3 style="font-size:19px;margin-bottom:16px">Récapitulatif</h3>
     <div style="display:flex;justify-content:space-between;margin-bottom:6px"><span class="muted">Total aujourd’hui</span><b id="cartTotal" class="mono" style="font-size:20px">0,00 €</b></div>
     <p class="small muted" id="cartNote" style="margin-bottom:18px"></p>
-    <div style="border:1px solid var(--line2);background:var(--glass);border-radius:17px;padding:16px;margin-bottom:18px">
-     <b style="display:block;margin-bottom:4px">Ton espace client</b>
-     <p class="small muted" style="margin-bottom:13px">Après le paiement, ton compte et ta licence sont rattachés à cet e-mail. Tu te connecteras avec un code reçu par e-mail.</p>
-     <div class="field" style="margin-bottom:11px"><label for="checkoutName">Nom</label><input id="checkoutName" type="text" autocomplete="name" placeholder="Ton nom"></div>
-     <div class="field"><label for="checkoutEmail">E-mail du compte client</label><input id="checkoutEmail" type="email" autocomplete="email" placeholder="ton@email.fr"></div>
+    <div id="checkoutAccountBox" style="border:1px solid var(--line2);background:var(--glass);border-radius:17px;padding:16px;margin-bottom:18px">
+     <div id="checkoutGuest">
+      <b style="display:block;margin-bottom:4px">Ton espace client</b>
+      <p class="small muted" style="margin-bottom:13px">Après le paiement, ton compte et ta licence sont rattachés à cet e-mail. Tu te connecteras avec un code reçu par e-mail.</p>
+      <div class="field" style="margin-bottom:11px"><label for="checkoutName">Nom</label><input id="checkoutName" type="text" autocomplete="name" placeholder="Ton nom"></div>
+      <div class="field"><label for="checkoutEmail">E-mail du compte client</label><input id="checkoutEmail" type="email" autocomplete="email" placeholder="ton@email.fr"></div>
+     </div>
+     <div id="checkoutConnected" hidden></div>
     </div>
     <p class="small" style="font-weight:700;margin-bottom:2px">Moyen de paiement</p>
     <div class="paygrid" role="radiogroup" aria-label="Moyen de paiement" style="grid-template-columns:1fr">
@@ -8080,6 +8083,69 @@ if(LANG==='en')applyLang();
 renderAll();
 if(curView==='robot')renderRobotDetail();
 fetchPayHealth().then(function(){renderPayConfigAdmin();});
+</script>
+
+<style>
+/* v20 : panier — compte déjà connecté, aucune ressaisie */
+.checkout-connected{display:flex;align-items:center;gap:13px}
+.checkout-connected .identity-avatar{width:44px;height:44px;font-size:18px}
+.checkout-connected-main{flex:1;min-width:0}
+.checkout-connected-main b{display:block;font-size:15px;overflow-wrap:anywhere}
+.checkout-connected-main span{display:block;color:var(--muted);font-size:13px;line-height:1.45;margin-top:2px;overflow-wrap:anywhere}
+</style>
+<script>
+/* ===== v20 : si le client est déjà connecté, le panier ne redemande ni nom ni e-mail.
+   Le bloc « Ton espace client » est remplacé par un récapitulatif du compte connecté,
+   et le paiement rattache la licence directement à cet e-mail. ===== */
+var _checkoutLastEmail20='';
+function syncCheckoutAccount(){
+ var guest=$('checkoutGuest'),conn=$('checkoutConnected');
+ if(!guest||!conn)return;
+ var email=(typeof clientSession!=='undefined'&&clientSession.email)||'';
+ if(email){
+  _checkoutLastEmail20=email;
+  guest.hidden=true;conn.hidden=false;
+  /* les champs restent dans le DOM (masqués) : le paiement lit le compte connecté */
+  if($('checkoutEmail'))$('checkoutEmail').value=email;
+  if($('checkoutName')&&clientSession.name)$('checkoutName').value=clientSession.name;
+  var name=(clientSession.name||'').trim();
+  var initial=(firstNameOf(name,email).charAt(0)||'@').toUpperCase();
+  conn.innerHTML='<div class="checkout-connected">'
+   +'<div class="identity-avatar" aria-hidden="true">'+esc(initial)+'</div>'
+   +'<div class="checkout-connected-main">'
+   +'<b>'+L('Connecté : ','Signed in: ')+esc(name||email)+'</b>'
+   +'<span>'+(name?esc(email)+' · ':'')
+   +L('ta licence sera rattachée automatiquement à ce compte. Rien à ressaisir.',
+       'your licence will be linked to this account automatically. Nothing to re-enter.')
+   +'</span></div></div>';
+ }else{
+  conn.hidden=true;conn.innerHTML='';guest.hidden=false;
+  /* après déconnexion, on ne laisse pas l'e-mail du compte précédent pré-rempli */
+  if(_checkoutLastEmail20){
+   if($('checkoutEmail')&&normEmail($('checkoutEmail').value)===_checkoutLastEmail20)$('checkoutEmail').value='';
+   if($('checkoutName'))$('checkoutName').value='';
+   _checkoutLastEmail20='';
+  }
+ }
+}
+var _renderCart20=renderCart;
+renderCart=function(){_renderCart20();syncCheckoutAccount();};
+var _go20=go;
+go=function(v){_go20(v);syncCheckoutAccount();};
+var _renderClient20=renderClient;
+renderClient=function(){_renderClient20();syncCheckoutAccount();};
+var _clientLogout20=clientLogout;
+clientLogout=function(){
+ var r=_clientLogout20();
+ if(r&&typeof r.then==='function')r.then(syncCheckoutAccount,syncCheckoutAccount);
+ syncCheckoutAccount();
+ return r;
+};
+if(typeof applyLang==='function'){
+ var _applyLang20=applyLang;
+ applyLang=function(){_applyLang20();syncCheckoutAccount();};
+}
+syncCheckoutAccount();
 </script>
 
 </body>
