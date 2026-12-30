@@ -145,6 +145,48 @@ async function sendBrevo(to, subject, html, attachments) {
   return {ok:r.ok, data};
 }
 
+// ---- Rappels planning -> emyxsav@gmail.com (J-1 et jour J) ----
+async function planningReminders(){
+  try{
+    const items=(siteState&&siteState.planning)||[];
+    const today=new Date(); today.setHours(0,0,0,0);
+    let changed=false;
+    for(const it of items){
+      if(!it||!it.deadline||it.done) continue;
+      const d=new Date(it.deadline); d.setHours(0,0,0,0);
+      const days=Math.round((d-today)/86400000);
+      const tag=days===1?'J-1':days===0?'J':days<0?'retard':null;
+      if(!tag) continue;
+      it.reminded=it.reminded||{};
+      if(it.reminded[tag]) continue;
+      const when=days===1?'demain':days===0?"aujourd'hui":'en retard de '+Math.abs(days)+' jour(s)';
+      const r=await sendBrevo('emyxsav@gmail.com',`Rappel EDGEFX : ${it.title} — livraison ${when}`,
+        emailHtml('Rappel de livraison',`<b>${it.title}</b><br>${it.description||''}<br><br>Date maximum de livraison : <b>${d.toLocaleDateString('fr-FR')}</b> (${when}).${it.client?`<br>Client : <b>${it.client}</b>`:''}<br><br>Ouvre ton superadmin, onglet Planning, pour le détail.`,null));
+      if(r.ok){ it.reminded[tag]=new Date().toISOString(); changed=true; }
+    }
+    if(changed){ fs.writeFile(STATE_FILE, JSON.stringify(siteState), ()=>{}); ghPut('state.json', siteState); }
+  }catch(e){}
+}
+setInterval(planningReminders, 3600000);
+setTimeout(planningReminders, 30000);
+
+// ---- Rappel quotidien 19h (heure de Paris) : lister les virements ----
+let lastDailyReminder='';
+async function dailyReminder19h(){
+  try{
+    const now=new Date();
+    const paris=new Date(now.toLocaleString('en-US',{timeZone:'Europe/Paris'}));
+    const key=paris.toISOString().slice(0,10);
+    if(paris.getHours()===19 && lastDailyReminder!==key){
+      lastDailyReminder=key;
+      await sendBrevo('emyxsav@gmail.com','Rappel EDGEFX 19h : as-tu encaissé un virement aujourd\'hui ?',
+        emailHtml('Rappel quotidien',`Petit rappel de 19h : si tu as encaissé un paiement par <b>virement bancaire</b> aujourd'hui, pense à le lister dans ton superadmin (section Paiements manuels) pour qu'il soit comptabilisé dans ton chiffre d'affaires.<br><br>Si rien aujourd'hui, ignore ce message. Bonne soirée !`,null));
+    }
+  }catch(e){}
+}
+setInterval(dailyReminder19h, 600000);
+setTimeout(dailyReminder19h, 45000);
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   const p = url.pathname;
@@ -249,12 +291,19 @@ const server = http.createServer(async (req, res) => {
     return json(res, 200, {ok:true});
   }
 
-  if (p === '/api/state' && req.method === 'GET') return json(res, 200, {state: siteState});
+  if (p === '/api/state' && req.method === 'GET') {
+    if (adminSessions.has(cookies(req).edgefx_admin)) return json(res, 200, {state: siteState});
+    const pub = siteState ? {...siteState} : null; if (pub) { delete pub.planning; delete pub.manualPayments; }
+    return json(res, 200, {state: pub});
+  }
   if (p === '/api/state' && req.method === 'PUT') {
     if (!adminSessions.has(cookies(req).edgefx_admin)) return json(res, 401, {error:'admin requis'});
     const raw = await readRaw(req);
     if (raw.length > 8000000) return json(res, 413, {error:'état trop volumineux'});
-    try { siteState = JSON.parse(raw); } catch(e) { return json(res, 400, {error:'JSON invalide'}); }
+    let incoming; try { incoming = JSON.parse(raw); } catch(e) { return json(res, 400, {error:'JSON invalide'}); }
+    if (incoming && !Array.isArray(incoming.planning) && siteState && Array.isArray(siteState.planning)) incoming.planning = siteState.planning;
+    if (incoming && !Array.isArray(incoming.manualPayments) && siteState && Array.isArray(siteState.manualPayments)) incoming.manualPayments = siteState.manualPayments;
+    siteState = incoming;
     fs.writeFile(STATE_FILE, JSON.stringify(siteState), ()=>{}); ghPut('state.json', siteState);
     return json(res, 200, {ok:true});
   }

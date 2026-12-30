@@ -1768,7 +1768,7 @@ header{top:calc(14px + env(safe-area-inset-top,0px));margin-top:calc(14px + env(
   <div class="pagehead" style="padding-bottom:26px;max-width:none;display:flex;justify-content:space-between;gap:20px;align-items:end;flex-wrap:wrap">
    <div><span class="k">Superadmin EDGEFX</span>
    <h1>Tout gérer, au même endroit.</h1>
-   <p>Devis reçus, commandes, paiements, clients, robots de la marketplace, projets de codage, prestataires et tickets.</p></div>
+   <p>Planning, devis reçus, commandes, paiements, paiements manuels, clients, robots de la marketplace, projets de codage, prestataires et tickets.</p></div>
    <button class="btn ghost" type="button" onclick="adminLogout()">Déconnexion admin</button>
   </div>
   <div class="kpis" id="adminKpis" data-dyn></div>
@@ -3048,10 +3048,11 @@ function renderPaymentsAdmin(){
 var _renderAdmin=renderAdmin;
 renderAdmin=function(){
  _renderAdmin();
- /* CA confirmé : robots + services (liens de paiement) + devis.
+ /* CA confirmé : robots + services (liens de paiement) + devis
+    + paiements manuels (virements et autres moyens hors site, v42).
     Paiements confirmés, plus commandes payées/actives sans paiement
     rattaché (jamais de double comptage). */
- var revBy={robots:0,services:0,devis:0};
+ var revBy={robots:0,services:0,devis:0,manuels:0};
  function revKind(items,pay){
   items=items||[];
   if(items.some(function(i){return i.serviceId||i.mode==='service';})
@@ -3069,7 +3070,9 @@ renderAdmin=function(){
    return (o.status==='paid'||o.status==='active')
     &&!DB.payments.some(function(p){return p.orderId===o.id;});
   }).forEach(function(o){revBy[revKind(o.items,null)]+=Number(o.total)||0;});
- var revenue=revBy.robots+revBy.services+revBy.devis;
+ (typeof MANUAL_PAYMENTS!=='undefined'?MANUAL_PAYMENTS:[])
+  .forEach(function(p){revBy.manuels+=Number(p.amount)||0;});
+ var revenue=revBy.robots+revBy.services+revBy.devis+revBy.manuels;
  if($('adminKpis')){
   $('adminKpis').classList.add('admin-kpis');
   $('adminKpis').innerHTML=
@@ -3077,7 +3080,8 @@ renderAdmin=function(){
   +'<div class="small muted" style="margin-top:6px;line-height:1.55">'
   +L('Robots','Robots')+' : '+money(revBy.robots)+'<br>'
   +L('Services (liens de paiement)','Services (payment links)')+' : '+money(revBy.services)+'<br>'
-  +L('Devis','Quotes')+' : '+money(revBy.devis)+'</div></div>'
+  +L('Devis','Quotes')+' : '+money(revBy.devis)+'<br>'
+  +L('Virements manuels','Manual transfers')+' : '+money(revBy.manuels)+'</div></div>'
   +'<div class="kpi glass"><span>'+L('Paiements en attente','Pending payments')+'</span><b>'+DB.payments.filter(function(p){return p.status==='pending';}).length+'</b></div>'
   +'<div class="kpi glass"><span>'+L('Devis à traiter','Quotes to handle')+'</span><b>'+DB.quotes.filter(function(q){return q.status==='new'||q.status==='inprogress';}).length+'</b></div>'
   +'<div class="kpi glass"><span>'+L('Commandes','Orders')+'</span><b>'+DB.orders.length+'</b></div>'
@@ -12175,6 +12179,989 @@ finishSiteStateLoad=function(){
   if(curView==='robot')renderRobotDetail();else go('robot');
  }
 })();
+</script>
+<style>
+/* ===== v40 : superadmin Planning (calendrier des livraisons) ===== */
+.plan-note{border:1px solid var(--line2);background:var(--glass);border-radius:15px;padding:13px 16px;margin-bottom:16px}
+.plan-note b{color:var(--ink)}
+.plan-sum{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.plan-sum span{border:1px solid var(--line2);background:var(--glass);border-radius:999px;padding:7px 13px;font-size:13px;font-weight:700;color:var(--muted)}
+.plan-sum span b{color:var(--ink)}
+.plan-sum span.late{border-color:rgba(217,45,32,.55);color:#d92d20}
+.plan-sum span.late b{color:#d92d20}
+.plan-cal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.plan-cal-head h3{font-size:21px;margin:0;text-transform:capitalize}
+.plan-cal-nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.plan-cal-nav .btn{min-height:44px}
+.plan-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.plan-dow{font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);text-align:center;padding:2px 0 6px}
+.plan-day{min-height:96px;border:1px solid var(--line);background:var(--glass);border-radius:13px;padding:7px;display:flex;flex-direction:column;gap:5px;cursor:pointer;min-width:0}
+.plan-day:hover{border-color:var(--line2);background:var(--glass2)}
+.plan-day:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.plan-day.out{opacity:.42}
+.plan-day.today{border-color:var(--inv);box-shadow:inset 0 0 0 1px var(--inv)}
+.plan-daynum{font-size:13px;font-weight:800;color:var(--muted);width:26px;height:26px;display:grid;place-items:center;border-radius:50%;flex:none}
+.plan-day.today .plan-daynum{background:var(--inv);color:var(--inv-ink)}
+.plan-chip{display:block;width:100%;text-align:left;border:1px solid var(--line2);background:var(--glass3);color:var(--ink);border-radius:8px;padding:4px 7px;font-size:11.5px;font-weight:700;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;min-height:26px}
+.plan-chip.doing{border-style:dashed}
+.plan-chip.late{border-color:rgba(217,45,32,.6);background:rgba(217,45,32,.13);color:#d92d20}
+.plan-chip.done{opacity:.55;text-decoration:line-through;font-weight:600}
+.plan-more{font-size:11px;font-weight:700;color:var(--muted);padding:0 2px}
+.plan-legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;font-size:12.5px;color:var(--muted);font-weight:600}
+.plan-legend i{display:inline-block;width:11px;height:11px;border-radius:3px;border:1px solid var(--line2);background:var(--glass3);margin-right:6px;vertical-align:-1px}
+.plan-legend i.late{border-color:rgba(217,45,32,.6);background:rgba(217,45,32,.2)}
+.plan-legend i.today{border-color:var(--inv);box-shadow:inset 0 0 0 1px var(--inv)}
+.plan-count{font-weight:800;white-space:nowrap}
+.plan-count.late{color:#d92d20}
+.plan-count.today{color:var(--ink)}
+.plan-check{width:24px;height:24px;flex:none;accent-color:var(--inv);cursor:pointer;margin:0}
+.plan-row-done b{text-decoration:line-through;opacity:.6}
+.plan-badge{margin-left:auto;background:var(--inv);color:var(--inv-ink);border-radius:999px;min-width:24px;height:24px;padding:0 7px;display:grid;place-items:center;font-size:12px;font-weight:800;flex:none}
+.plan-badge.late{background:#d92d20;color:#fff}
+.plan-del-confirm{border-color:rgba(217,45,32,.6)!important;color:#d92d20!important}
+@media(max-width:640px){
+ .plan-day{min-height:66px;padding:5px 4px;border-radius:10px;gap:4px}
+ .plan-daynum{font-size:12px;width:22px;height:22px}
+ .plan-chip{font-size:10px;padding:3px 5px;min-height:22px;border-radius:6px}
+ .plan-grid{gap:4px}
+ .plan-cal-head h3{font-size:18px}
+}
+</style>
+<script>
+/* ===== v40 : superadmin Planning — premier onglet, calendrier des
+   demandes avec date maximum de livraison + rappels e-mail =====
+   - Onglet « Planning » injecté en PREMIER dans le superadmin et
+     ouvert par défaut à chaque connexion admin.
+   - Calendrier mensuel (mois précédent / suivant, aujourd'hui mis en
+     évidence, tâches placées sur leur date maximum de livraison,
+     clic sur un jour pour ajouter une tâche à cette date).
+   - Liste des prochaines échéances triée par date, compte à rebours
+     (dans X jours / demain / aujourd'hui / en retard en rouge).
+   - Tâche : titre, description, date maximum de livraison,
+     client/contact optionnel, statut à faire / en cours / terminé,
+     case terminé, modification, suppression (confirmation en 2 clics).
+   - Stockage : état sauvegardé du site, clé « planning », tableau
+     d'objets {id,title,description,deadline,client,done,status} —
+     sauvegardé sur le serveur / GitHub comme les robots et les liens
+     de paiement. Le serveur envoie les rappels e-mail à
+     emyxsav@gmail.com la veille, le jour J et en retard.
+   - Si l'état sauvegardé ne contient pas encore de planning, une
+     première tâche réelle est pré-remplie (livraison EA du
+     02/01/2027), modifiable et supprimable ; un planning sauvegardé
+     vide reste vide (la tâche d'exemple ne revient pas). */
+var PLANNING_SEED={id:'plan-ea-edgefx-20270102',
+ title:'Expert advisor MT5 Edgefx — livraison client',
+ description:'Livraison de l’Expert Advisor MT5 au client (lien de paiement 49,99 €). Vérifier la licence attribuée, envoyer le fichier du robot et le guide d’installation, puis confirmer la réception sur Telegram.',
+ deadline:'2027-01-02',client:'',done:false,status:'todo'};
+var PLANNING=[cloneJson(PLANNING_SEED,{})];
+var planningSeedPending=true;
+var planCursor=null,planCursorTouched=false;
+var editingPlanId=null,planDeleteId=null,planWasAuthed=false;
+var planDraft={title:'',description:'',deadline:'',client:'',status:'todo'};
+
+function planValidDate(s){
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(String(s||'')))return false;
+ var p=String(s).split('-'),d=new Date(+p[0],+p[1]-1,+p[2]);
+ return d.getFullYear()===+p[0]&&d.getMonth()===+p[1]-1
+  &&d.getDate()===+p[2];
+}
+function normalizePlanTask(raw){
+ if(!raw||typeof raw!=='object'||!raw.id||!raw.title)return null;
+ var status=['todo','doing','done'].indexOf(raw.status)>=0
+  ?raw.status:(raw.done?'done':'todo');
+ return{id:String(raw.id),title:String(raw.title),
+  description:strOr(raw.description),
+  deadline:planValidDate(raw.deadline)?raw.deadline:'',
+  client:strOr(raw.client),done:status==='done',status:status};
+}
+function planById(id){
+ return PLANNING.filter(function(t){return t.id===id;})[0]||null;
+}
+function planTodayIso(){
+ var d=new Date();
+ return d.getFullYear()+'-'
+  +String(d.getMonth()+1).padStart(2,'0')+'-'
+  +String(d.getDate()).padStart(2,'0');
+}
+function planDiffDays(deadline){
+ if(!planValidDate(deadline))return null;
+ var a=planTodayIso().split('-'),b=deadline.split('-');
+ return Math.round((Date.UTC(+b[0],+b[1]-1,+b[2])
+  -Date.UTC(+a[0],+a[1]-1,+a[2]))/86400000);
+}
+function planCountdown(t){
+ if(t.done)return{cls:'',txt:L('Terminé','Done')};
+ var d=planDiffDays(t.deadline);
+ if(d===null)return{cls:'',txt:L('Sans date','No date')};
+ if(d<0)return{cls:'late',txt:L(
+  'En retard de '+(-d)+' jour'+(-d>1?'s':''),
+  (-d)+' day'+(-d>1?'s':'')+' late')};
+ if(d===0)return{cls:'today',txt:L('Aujourd’hui','Today')};
+ if(d===1)return{cls:'today',txt:L('Demain','Tomorrow')};
+ return{cls:'',txt:L('Dans '+d+' jours','In '+d+' days')};
+}
+function planFmtDate(iso){
+ if(!planValidDate(iso))return L('Date à définir','Date to set');
+ var p=iso.split('-');
+ var d=new Date(+p[0],+p[1]-1,+p[2]);
+ return d.toLocaleDateString(LANG==='en'?'en-GB':'fr-FR',
+  {weekday:'short',day:'numeric',month:'short',year:'numeric'});
+}
+function planStatusLabel(s){
+ return s==='done'?L('Terminé','Done')
+  :s==='doing'?L('En cours','In progress'):L('À faire','To do');
+}
+function planSorted(list){
+ return list.slice().sort(function(a,b){
+  if(a.done!==b.done)return a.done?1:-1;
+  return String(a.deadline||'9999').localeCompare(
+   String(b.deadline||'9999'));
+ });
+}
+function planEnsureCursor(){
+ if(planCursor&&planCursorTouched)return;
+ var open=planSorted(PLANNING.filter(function(t){return !t.done;}));
+ var ref=open.length&&planValidDate(open[0].deadline)
+  ?open[0].deadline:planTodayIso();
+ var p=ref.split('-');
+ planCursor={y:+p[0],m:+p[1]-1};
+}
+
+/* --- injection : premier onglet + premier panneau --- */
+function injectPlanningAdmin(){
+ var aside=document.querySelector('#view-admin .side');
+ var shell=document.querySelector('#view-admin .shell');
+ if(!aside||!shell||$('a-planning'))return;
+ var btn=document.createElement('button');
+ btn.setAttribute('data-tab','a-planning');
+ btn.setAttribute('role','tab');
+ btn.setAttribute('aria-selected','true');
+ btn.innerHTML='<span class="ic">▦</span> <span id="planningTabLbl">'
+  +L('Planning','Planning')+'</span>'
+  +'<span class="plan-badge" id="planningTabBadge" hidden></span>';
+ btn.onclick=function(){activatePlanningTab();};
+ aside.insertBefore(btn,aside.firstChild);
+ var pane=document.createElement('div');
+ pane.className='tabpane';pane.id='a-planning';
+ pane.innerHTML='<div id="planningAdmin" data-dyn></div>';
+ shell.children[1].insertBefore(pane,shell.children[1].firstChild);
+ activatePlanningTab();
+}
+function activatePlanningTab(){
+ var aside=document.querySelector('#view-admin .side');
+ if(!aside)return;
+ aside.querySelectorAll('button').forEach(function(b){
+  var on=b.getAttribute('data-tab')==='a-planning';
+  b.classList.toggle('on',on);
+  b.setAttribute('aria-selected',on?'true':'false');
+ });
+ document.querySelectorAll('#view-admin .tabpane').forEach(function(p){
+  p.hidden=p.id!=='a-planning';
+ });
+ renderPlanning();
+}
+
+/* --- rendu --- */
+function planDraftSet(field,value){planDraft[field]=value;}
+function planCalendarHtml(){
+ planEnsureCursor();
+ var y=planCursor.y,m=planCursor.m;
+ var first=new Date(y,m,1);
+ var startOffset=(first.getDay()+6)%7; /* lundi = 0 */
+ var daysInMonth=new Date(y,m+1,0).getDate();
+ var daysInPrev=new Date(y,m,0).getDate();
+ var today=planTodayIso();
+ var byDay={};
+ PLANNING.forEach(function(t){
+  if(planValidDate(t.deadline)){
+   (byDay[t.deadline]=byDay[t.deadline]||[]).push(t);
+  }
+ });
+ var dows=LANG==='en'
+  ?['Mon','Tue','Wed','Thu','Fri','Sat','Sun']
+  :['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'];
+ var cells=dows.map(function(d){
+  return '<div class="plan-dow">'+d+'</div>';}).join('');
+ for(var i=0;i<42;i++){
+  var dayNum,cellY=y,cellM=m,out=false;
+  if(i<startOffset){
+   dayNum=daysInPrev-startOffset+1+i;out=true;
+   cellM=m-1;if(cellM<0){cellM=11;cellY=y-1;}
+  }else if(i>=startOffset+daysInMonth){
+   dayNum=i-startOffset-daysInMonth+1;out=true;
+   cellM=m+1;if(cellM>11){cellM=0;cellY=y+1;}
+  }else dayNum=i-startOffset+1;
+  var iso=cellY+'-'+String(cellM+1).padStart(2,'0')+'-'
+   +String(dayNum).padStart(2,'0');
+  var tasks=planSorted(byDay[iso]||[]);
+  var chips=tasks.slice(0,3).map(function(t){
+   var late=!t.done&&planDiffDays(t.deadline)<0;
+   return '<button type="button" class="plan-chip'
+    +(t.done?' done':late?' late':t.status==='doing'?' doing':'')
+    +'" title="'+esc(t.title)+'" onclick="event.stopPropagation();'
+    +'editPlanTask(\''+t.id+'\')">'+esc(t.title)+'</button>';
+  }).join('');
+  if(tasks.length>3)chips+='<span class="plan-more">+'
+   +(tasks.length-3)+' '+L('autre(s)','more')+'</span>';
+  cells+='<div class="plan-day'+(out?' out':'')
+   +(iso===today?' today':'')+'" role="button" tabindex="0"'
+   +' aria-label="'+esc(planFmtDate(iso))+' — '
+   +L('cliquer pour ajouter une tâche','click to add a task')+'"'
+   +' onclick="planPickDay(\''+iso+'\')"'
+   +' onkeydown="if(event.key===\'Enter\'||event.key===\' \')'
+   +'{event.preventDefault();planPickDay(\''+iso+'\');}">'
+   +'<span class="plan-daynum">'+dayNum+'</span>'+chips+'</div>';
+  if(i>=startOffset+daysInMonth&&i%7===6)break;
+ }
+ var monthLabel=first.toLocaleDateString(
+  LANG==='en'?'en-GB':'fr-FR',{month:'long',year:'numeric'});
+ return '<div>'
+  +'<div class="plan-cal-head"><h3>'+esc(monthLabel)+'</h3>'
+  +'<div class="plan-cal-nav">'
+  +'<button class="btn ghost sm" type="button" onclick="planMoveMonth(-1)" aria-label="'
+  +L('Mois précédent','Previous month')+'">← '
+  +L('Précédent','Previous')+'</button>'
+  +'<button class="btn ghost sm" type="button" onclick="planGoToday()">'
+  +L('Aujourd’hui','Today')+'</button>'
+  +'<button class="btn ghost sm" type="button" onclick="planMoveMonth(1)" aria-label="'
+  +L('Mois suivant','Next month')+'">'+L('Suivant','Next')+' →</button>'
+  +'</div></div>'
+  +'<div class="plan-grid">'+cells+'</div>'
+  +'<div class="plan-legend">'
+  +'<span><i class="today"></i>'+L('Aujourd’hui','Today')+'</span>'
+  +'<span><i></i>'+L('Date maximum de livraison','Latest delivery date')+'</span>'
+  +'<span><i class="late"></i>'+L('En retard','Late')+'</span>'
+  +'<span>'+L('Clique sur un jour pour ajouter une tâche, sur une tâche pour la modifier.',
+              'Click a day to add a task, a task to edit it.')+'</span>'
+  +'</div></div>';
+}
+function planRowHtml(t){
+ var cd=planCountdown(t);
+ var confirming=planDeleteId===t.id;
+ return '<div class="rowline'+(t.done?' plan-row-done':'')+'">'
+  +'<input type="checkbox" class="plan-check" '+(t.done?'checked ':'')
+  +'aria-label="'+L('Marquer comme terminé','Mark as done')+' : '
+  +esc(t.title)+'" onchange="togglePlanDone(\''+t.id+'\',this.checked)">'
+  +'<div class="grow"><b>'+esc(t.title)+'</b> '
+  +statusPill({todo:['À faire','To do'],doing:['En cours','In progress'],
+   done:['Terminé','Done']},t.status)
+  +'<div class="small muted">'+L('Livraison au plus tard','Deliver by')
+  +' : <b style="color:var(--ink)">'+esc(planFmtDate(t.deadline))
+  +'</b> · <span class="plan-count '+cd.cls+'">'+esc(cd.txt)+'</span>'
+  +(t.client?' · '+L('Client / contact','Client / contact')+' : '
+    +esc(t.client):'')+'</div>'
+  +(t.description?'<div class="small muted">'+esc(t.description)
+    +'</div>':'')
+  +'</div>'
+  +'<select class="status-sel" aria-label="'+L('Statut','Status')
+  +' : '+esc(t.title)+'" onchange="setPlanStatus(\''+t.id
+  +'\',this.value)">'
+  +['todo','doing','done'].map(function(s){
+     return '<option value="'+s+'"'+(t.status===s?' selected':'')
+      +'>'+planStatusLabel(s)+'</option>';}).join('')
+  +'</select>'
+  +'<button class="btn ghost sm" type="button" onclick="editPlanTask(\''
+  +t.id+'\')">'+L('Modifier','Edit')+'</button>'
+  +'<button class="btn ghost sm'+(confirming?' plan-del-confirm':'')
+  +'" type="button" onclick="deletePlanTask(\''+t.id+'\')">'
+  +(confirming?L('Confirmer la suppression ?','Confirm deletion?')
+              :L('Supprimer','Delete'))+'</button>'
+  +'</div>';
+}
+function renderPlanning(){
+ var box=$('planningAdmin');if(!box)return;
+ if(typeof adminAuthed==='undefined'||!adminAuthed){box.innerHTML='';return;}
+ var lbl=$('planningTabLbl');
+ if(lbl)lbl.textContent=L('Planning','Planning');
+ var open=PLANNING.filter(function(t){return !t.done;});
+ var late=open.filter(function(t){
+  return planDiffDays(t.deadline)<0;});
+ var badge=$('planningTabBadge');
+ if(badge){
+  badge.hidden=!open.length;
+  badge.textContent=open.length;
+  badge.classList.toggle('late',late.length>0);
+  badge.title=open.length+' '+L('tâche(s) en cours','open task(s)')
+   +(late.length?' · '+late.length+' '+L('en retard','late'):'');
+ }
+ var d=planDraft;
+ var upcoming=planSorted(open);
+ var doneList=planSorted(PLANNING.filter(function(t){return t.done;}));
+ box.innerHTML='<div class="card glass">'
+  +'<h3 class="adm-h">'+L('Planning — demandes & livraisons',
+                          'Planning — requests & deliveries')+'</h3>'
+  +'<div class="plan-note small muted">'
+  +L('Place chaque demande dans le calendrier avec sa <b>date maximum de livraison</b>. Tu reçois un <b>rappel par e-mail sur emyxsav@gmail.com</b> la veille, le jour J et si la tâche passe en retard (tant qu’elle n’est pas cochée « terminé »). Le planning est sauvegardé automatiquement, comme les robots et les liens de paiement.',
+     'Place each request in the calendar with its <b>latest delivery date</b>. You get an <b>email reminder at emyxsav@gmail.com</b> the day before, on the day, and if the task becomes late (until it is ticked “done”). The planning is saved automatically, just like robots and payment links.')
+  +'</div>'
+  +'<div class="plan-sum">'
+  +'<span><b>'+open.length+'</b> '+L('à livrer','to deliver')+'</span>'
+  +(late.length?'<span class="late"><b>'+late.length+'</b> '
+    +L('en retard','late')+'</span>':'')
+  +'<span><b>'+doneList.length+'</b> '+L('terminée(s)','done')+'</span>'
+  +'</div>'
+  +planCalendarHtml()
+  +'</div>'
+  +'<div class="card glass" style="margin-top:18px" id="planFormCard">'
+  +'<h3 class="adm-h">'+(editingPlanId
+    ?L('Modifier la tâche','Edit task')
+    :L('Ajouter une demande au planning','Add a request to the planning'))
+  +'</h3>'
+  +'<form class="form" onsubmit="submitPlanTask(event)">'
+  +'<div class="field"><label for="planTitle">'
+  +L('Titre de la demande','Request title')
+  +'</label><input id="planTitle" required maxlength="160" value="'
+  +esc(d.title)+'" placeholder="'
+  +L('Ex. Application mobile white label — livraison client',
+       'E.g. White-label mobile app — client delivery')
+  +'" oninput="planDraftSet(\'title\',this.value)"></div>'
+  +'<div class="field"><label for="planDesc">'
+  +L('Description — ce que tu dois faire','Description — what you need to do')
+  +'</label><textarea id="planDesc" maxlength="2000" placeholder="'
+  +L('Détails de la demande, ce qui est inclus, les étapes avant livraison…',
+       'Request details, what is included, steps before delivery…')
+  +'" oninput="planDraftSet(\'description\',this.value)">'
+  +esc(d.description)+'</textarea></div>'
+  +'<div class="f2">'
+  +'<div class="field"><label for="planDeadline">'
+  +L('Date maximum de livraison','Latest delivery date')
+  +'</label><input id="planDeadline" type="date" required value="'
+  +esc(d.deadline)+'" onchange="planDraftSet(\'deadline\',this.value)"></div>'
+  +'<div class="field"><label for="planClient">'
+  +L('Client / contact (optionnel)','Client / contact (optional)')
+  +'</label><input id="planClient" maxlength="160" value="'
+  +esc(d.client)+'" placeholder="'
+  +L('Nom, pseudo Telegram ou WhatsApp','Name, Telegram username or WhatsApp')
+  +'" oninput="planDraftSet(\'client\',this.value)"></div>'
+  +'</div>'
+  +'<div class="field"><label for="planStatus">'
+  +L('Statut','Status')+'</label>'
+  +'<select id="planStatus" onchange="planDraftSet(\'status\',this.value)">'
+  +['todo','doing','done'].map(function(s){
+     return '<option value="'+s+'"'+(d.status===s?' selected':'')
+      +'>'+planStatusLabel(s)+'</option>';}).join('')
+  +'</select></div>'
+  +'<div style="display:flex;gap:10px;flex-wrap:wrap">'
+  +'<button class="btn solid sm" type="submit">'
+  +(editingPlanId?L('Enregistrer les modifications','Save changes')
+                 :L('Ajouter au planning','Add to planning'))+'</button>'
+  +(editingPlanId
+    ?'<button class="btn ghost sm" type="button" onclick="newPlanTask()">'
+     +L('Nouvelle tâche','New task')+'</button>':'')
+  +'</div></form></div>'
+  +'<div class="card glass" style="margin-top:18px">'
+  +'<h3 class="adm-h">'+L('Prochaines échéances','Upcoming deadlines')
+  +'</h3>'
+  +(upcoming.length?upcoming.map(planRowHtml).join('')
+    :emptyBox('Rien à livrer pour le moment. Ajoute une demande ci-dessus ou clique sur un jour du calendrier.',
+              'Nothing to deliver right now. Add a request above or click a day in the calendar.'))
+  +(doneList.length
+    ?'<h3 class="adm-h" style="margin-top:26px">'
+     +L('Terminées','Done')+'</h3>'+doneList.map(planRowHtml).join('')
+    :'')
+  +'</div>';
+}
+
+/* --- actions --- */
+function planSaveAndRender(msg){
+ scheduleSiteSave();
+ renderPlanning();
+ if(msg)toast(msg);
+}
+function submitPlanTask(e){
+ e.preventDefault();
+ var title=String(planDraft.title||'').trim();
+ var deadline=String(planDraft.deadline||'').trim();
+ if(!title||!planValidDate(deadline)){
+  toast(L('Indique un titre et une date maximum de livraison.',
+          'Enter a title and a latest delivery date.'));
+  return;
+ }
+ var status=['todo','doing','done'].indexOf(planDraft.status)>=0
+  ?planDraft.status:'todo';
+ var data={title:title,
+  description:String(planDraft.description||'').trim(),
+  deadline:deadline,client:String(planDraft.client||'').trim(),
+  status:status,done:status==='done'};
+ if(editingPlanId&&planById(editingPlanId)){
+  var t=planById(editingPlanId);
+  Object.keys(data).forEach(function(k){t[k]=data[k];});
+  planSaveAndRender(L('Tâche mise à jour et sauvegardée. Rappel e-mail programmé sur emyxsav@gmail.com.',
+                      'Task updated and saved. Email reminder scheduled to emyxsav@gmail.com.'));
+ }else{
+  var id='plan-'+Date.now().toString(36)
+   +Math.random().toString(36).slice(2,7);
+  PLANNING.push(Object.assign({id:id},data));
+  editingPlanId=id;
+  planSaveAndRender(L('Tâche ajoutée au planning et sauvegardée. Rappel e-mail programmé sur emyxsav@gmail.com.',
+                      'Task added to the planning and saved. Email reminder scheduled to emyxsav@gmail.com.'));
+ }
+}
+function editPlanTask(id){
+ var t=planById(id);if(!t)return;
+ editingPlanId=id;planDeleteId=null;
+ planDraft={title:t.title,description:t.description,
+  deadline:t.deadline,client:t.client,status:t.status};
+ renderPlanning();
+ var el=$('planTitle');
+ if(el){el.focus({preventScroll:true});
+  el.scrollIntoView({behavior:'smooth',block:'center'});}
+}
+function newPlanTask(){
+ editingPlanId=null;planDeleteId=null;
+ planDraft={title:'',description:'',deadline:'',client:'',status:'todo'};
+ renderPlanning();
+ var el=$('planTitle');if(el)el.focus();
+}
+function planPickDay(iso){
+ planDraft.deadline=iso;
+ renderPlanning();
+ var el=$('planTitle');
+ if(el){el.focus({preventScroll:true});
+  el.scrollIntoView({behavior:'smooth',block:'center'});}
+ toast(L('Date maximum de livraison : ','Latest delivery date: ')
+  +planFmtDate(iso)
+  +L(' — complète le titre puis « Ajouter au planning ».',
+     ' — fill in the title, then “Add to planning”.'));
+}
+function planMoveMonth(delta){
+ planEnsureCursor();
+ planCursorTouched=true;
+ var m=planCursor.m+delta,y=planCursor.y;
+ if(m<0){m=11;y--;}if(m>11){m=0;y++;}
+ planCursor={y:y,m:m};
+ renderPlanning();
+}
+function planGoToday(){
+ planCursorTouched=true;
+ var p=planTodayIso().split('-');
+ planCursor={y:+p[0],m:+p[1]-1};
+ renderPlanning();
+}
+function togglePlanDone(id,checked){
+ var t=planById(id);if(!t)return;
+ t.done=!!checked;
+ t.status=t.done?'done':'todo';
+ if(editingPlanId===id)planDraft.status=t.status;
+ planSaveAndRender(t.done
+  ?L('Tâche terminée : plus de rappel e-mail pour celle-ci.',
+     'Task done: no more email reminders for this one.')
+  :L('Tâche rouverte : les rappels e-mail reprennent.',
+     'Task reopened: email reminders are back on.'));
+}
+function setPlanStatus(id,status){
+ var t=planById(id);if(!t)return;
+ if(['todo','doing','done'].indexOf(status)<0)return;
+ t.status=status;t.done=status==='done';
+ if(editingPlanId===id)planDraft.status=status;
+ planSaveAndRender(L('Statut mis à jour et sauvegardé.',
+                     'Status updated and saved.'));
+}
+function deletePlanTask(id){
+ var t=planById(id);if(!t)return;
+ if(planDeleteId!==id){
+  planDeleteId=id;renderPlanning();
+  toast(L('Clique encore sur « Confirmer la suppression ? » pour supprimer définitivement.',
+          'Click “Confirm deletion?” again to delete for good.'));
+  return;
+ }
+ PLANNING=PLANNING.filter(function(x){return x.id!==id;});
+ planDeleteId=null;
+ if(editingPlanId===id)newPlanTask();
+ planSaveAndRender(L('Tâche supprimée du planning.',
+                     'Task deleted from the planning.'));
+}
+
+/* --- état sauvegardé : clé planning --- */
+var _collectSiteState40=collectSiteState;
+collectSiteState=function(){
+ var state=_collectSiteState40();
+ state.planning=cloneJson(PLANNING,[]);
+ return state;
+};
+var _applySiteState40=applySiteState;
+applySiteState=function(state,source){
+ if(state&&typeof state==='object'&&Array.isArray(state.products)){
+  if(Array.isArray(state.planning)){
+   var seen={},list=[];
+   state.planning.forEach(function(raw){
+    var t=normalizePlanTask(cloneJson(raw,null));
+    if(t&&!seen[t.id]){seen[t.id]=1;list.push(t);}
+   });
+   PLANNING=list; /* vide reste vide : l'exemple ne revient pas */
+   planningSeedPending=false;
+  }else{
+   /* planning absent de l'état reçu : avec un backend, l'état public
+      chargé au démarrage ne contient pas le planning (privé), donc
+      tant que l'admin n'est pas connecté le planning est inconnu —
+      pas de tâche d'exemple affichée, aucune sauvegarde. Le vrai
+      planning est rechargé après la connexion admin serveur (v41) ;
+      si l'état complet reçu n'en contient toujours pas, la première
+      tâche est pré-remplie et sauvegardée. Sans backend (local),
+      comportement inchangé : exemple pré-rempli. */
+   var planningPrivate=typeof backendState!=='undefined'
+    &&backendState.present
+    &&!(typeof adminAuthed!=='undefined'&&adminAuthed);
+   PLANNING=planningPrivate?[]:[cloneJson(PLANNING_SEED,{})];
+   planningSeedPending=true;
+   if(!planningPrivate
+      &&typeof adminAuthed!=='undefined'&&adminAuthed){
+    planningSeedPending=false;
+    scheduleSiteSave();
+   }
+  }
+  if(!planCursorTouched)planCursor=null;
+ }
+ var r=_applySiteState40(state,source);
+ renderPlanning();
+ return r;
+};
+var _finishSiteStateLoad40=finishSiteStateLoad;
+finishSiteStateLoad=function(){
+ _finishSiteStateLoad40();
+ renderPlanning();
+};
+
+/* --- ouvert par défaut à la connexion admin + rendu --- */
+var _syncAdminGate40=syncAdminGate;
+syncAdminGate=function(){
+ _syncAdminGate40();
+ var now=typeof adminAuthed!=='undefined'&&adminAuthed;
+ if(now&&!planWasAuthed){
+  activatePlanningTab();
+  /* avec un backend, ne rien sauvegarder à la connexion : l'état
+     public ne contient pas le planning privé, et sauvegarder ici
+     l'écraserait sur le serveur. Le rechargement de l'état complet
+     après connexion admin (v41) applique le vrai planning, ou
+     pré-remplit puis sauvegarde la première tâche s'il n'y en a pas
+     encore. Sans backend (local), sauvegarde de l'exemple inchangée. */
+  if(planningSeedPending
+     &&!(typeof backendState!=='undefined'&&backendState.present)){
+   planningSeedPending=false;
+   scheduleSiteSave();
+  }
+ }
+ planWasAuthed=now;
+};
+var _renderAdmin40=renderAdmin;
+renderAdmin=function(){_renderAdmin40();renderPlanning();};
+
+/* traductions des textes statiques mis à jour */
+Object.assign(I18N,{
+ "Planning, devis reçus, commandes, paiements, paiements manuels, clients, robots de la marketplace, projets de codage, prestataires et tickets.":
+  "Planning, quotes received, orders, payments, manual payments, clients, marketplace robots, coding projects, providers and tickets."
+});
+
+/* init v40 */
+injectPlanningAdmin();
+renderPlanning();
+if(LANG==='en')applyLang();
+</script>
+<script>
+/* ===== v41 : planning privé — rechargement après connexion admin =====
+   L'état public chargé au démarrage (GET /api/state sans cookie admin)
+   ne contient ni le planning ni les paiements manuels (v42), qui
+   doivent rester privés. Après une connexion admin serveur réussie,
+   on recharge donc l'état complet depuis GET /api/state — apiCall
+   envoie le cookie admin (credentials same-origin) — et on
+   l'applique : le planning et les paiements manuels reçus remplacent
+   l'état local et s'affichent dans le superadmin.
+   Pendant la connexion et ce rechargement, les sauvegardes sont
+   différées : sinon une sauvegarde en attente d'avant la connexion
+   partirait avec l'état public (sans planning, ou avec la tâche
+   d'exemple) et écraserait le planning privé sur le serveur.
+   Une fois l'état complet appliqué, la sauvegarde différée repart
+   avec le vrai planning. Sans backend (aperçu / fichier téléchargé),
+   aucun rechargement : le planning local reste tel quel. */
+var planningReloadGate41=false,planningSaveDeferred41=false;
+var _saveSiteStateNow41=saveSiteStateNow;
+saveSiteStateNow=function(){
+ if(planningReloadGate41){planningSaveDeferred41=true;return;}
+ return _saveSiteStateNow41();
+};
+function reloadAdminState41(){
+ return apiCall('/api/state','GET',undefined,8000)
+  .then(function(result){
+   if(result.ok&&result.data&&result.data.state){
+    /* état complet (avec cookie admin) : planning privé inclus */
+    applySiteState(result.data.state,'server');
+    return true;
+   }
+   if(result.ok&&result.data&&result.data.state===null){
+    /* serveur sans état sauvegardé : première tâche pré-remplie,
+       sauvegardée comme le reste de l'état */
+    siteState.source='server-empty';
+    if(planningSeedPending){
+     planningSeedPending=false;
+     PLANNING=[cloneJson(PLANNING_SEED,{})];
+     renderPlanning();
+     scheduleSiteSave();
+    }
+    return true;
+   }
+   toast(L('Planning et paiements manuels non rechargés : le serveur n’a pas renvoyé l’état complet. Déconnecte-toi puis reconnecte-toi au superadmin pour les relire avant de les modifier.',
+           'Planning and manual payments not reloaded: the server did not return the full state. Sign out, then sign back in to the super admin to read them before editing them.'));
+   return false;
+  });
+}
+var _adminLogin41=adminLogin;
+adminLogin=function(e){
+ planningReloadGate41=true;planningSaveDeferred41=false;
+ var r;
+ try{r=_adminLogin41(e);}
+ catch(err){planningReloadGate41=false;throw err;}
+ return Promise.resolve(r).then(function(){
+  var serverAuthed=typeof backendState!=='undefined'
+   &&backendState.present&&adminAuthed&&adminServer.authed;
+  if(!serverAuthed){
+   /* connexion échouée ou mode sans backend : rien à recharger.
+      En local, une sauvegarde différée repart normalement ; sans
+      session admin, elle ne part pas. */
+   planningReloadGate41=false;
+   if(planningSaveDeferred41&&adminAuthed){
+    planningSaveDeferred41=false;saveSiteStateNow();
+   }else planningSaveDeferred41=false;
+   return;
+  }
+  return reloadAdminState41().then(function(loaded){
+   planningReloadGate41=false;
+   if(loaded&&planningSaveDeferred41){
+    planningSaveDeferred41=false;
+    saveSiteStateNow();
+   }else planningSaveDeferred41=false;
+   updateSiteStateStatus();
+  });
+ });
+};
+</script>
+<script>
+/* ===== v42 : superadmin Paiements manuels (virements hors site) =====
+   - Onglet « Paiements manuels » dans le superadmin, après Paiements :
+     lister un paiement reçu hors site (virement bancaire tiers ou
+     autre moyen) avec client, contact Telegram/WhatsApp ou e-mail,
+     montant, date d'encaissement, description/service et moyen
+     (virement par défaut). Liste modifiable et supprimable
+     (confirmation en 2 clics, comme le planning).
+   - Stockage : état sauvegardé du site, clé « manualPayments »,
+     tableau d'objets {id,client,contact,amount,date,description,
+     method} — sauvegardé sur le serveur / GitHub comme le planning.
+   - Privé, comme le planning : l'état public chargé au démarrage ne
+     contient pas manualPayments ; après la connexion admin serveur,
+     le rechargement de l'état complet (v41, GET /api/state avec le
+     cookie admin) applique le planning ET les paiements manuels.
+   - Comptabilisés dans le chiffre d'affaires du superadmin, en
+     détail séparé « Virements manuels » (robots / services / devis /
+     virements manuels), avec le total du mois en cours ci-dessous.
+   - Rappel : le serveur envoie chaque jour à 19h un e-mail à
+     emyxsav@gmail.com pour penser à lister les virements reçus. */
+var MANUAL_PAYMENTS=[];
+var editingManualId=null,manualDeleteId=null;
+var manualDraft={client:'',contact:'',amount:'',date:'',
+ description:'',method:'virement'};
+var MANUAL_METHODS=[
+ ['virement','Virement bancaire','Bank transfer'],
+ ['especes','Espèces','Cash'],
+ ['paypal','PayPal','PayPal'],
+ ['crypto','Crypto','Crypto'],
+ ['autre','Autre moyen','Other method']
+];
+function manualMethodLabel(method){
+ for(var i=0;i<MANUAL_METHODS.length;i++)
+  if(MANUAL_METHODS[i][0]===method)
+   return L(MANUAL_METHODS[i][1],MANUAL_METHODS[i][2]);
+ return method||L('Virement bancaire','Bank transfer');
+}
+function normalizeManualPayment(raw){
+ if(!raw||typeof raw!=='object'||!raw.id)return null;
+ var amount=numOr(raw.amount,0);
+ if(!(amount>0))return null;
+ return{id:String(raw.id),client:strOr(raw.client),
+  contact:strOr(raw.contact),amount:amount,
+  date:planValidDate(raw.date)?raw.date:'',
+  description:strOr(raw.description),
+  method:strOr(raw.method,'virement')||'virement'};
+}
+function manualById(id){
+ return MANUAL_PAYMENTS.filter(function(p){return p.id===id;})[0]||null;
+}
+function manualSorted(list){
+ return list.slice().sort(function(a,b){
+  return String(b.date||'').localeCompare(String(a.date||''));
+ });
+}
+function manualMonthTotal(){
+ var prefix=planTodayIso().slice(0,7); /* mois en cours, AAAA-MM */
+ return MANUAL_PAYMENTS.filter(function(p){
+  return String(p.date||'').slice(0,7)===prefix;
+ }).reduce(function(sum,p){return sum+(Number(p.amount)||0);},0);
+}
+function manualTotal(){
+ return MANUAL_PAYMENTS.reduce(function(sum,p){
+  return sum+(Number(p.amount)||0);},0);
+}
+
+/* --- injection : onglet après Paiements + panneau --- */
+function injectManualPaymentsAdmin(){
+ var aside=document.querySelector('#view-admin .side');
+ var shell=document.querySelector('#view-admin .shell');
+ if(!aside||!shell||$('a-manual'))return;
+ var btn=document.createElement('button');
+ btn.setAttribute('data-tab','a-manual');
+ btn.setAttribute('role','tab');
+ btn.setAttribute('aria-selected','false');
+ btn.innerHTML='<span class="ic">⇄</span> <span id="manualTabLbl">'
+  +L('Paiements manuels','Manual payments')+'</span>';
+ btn.onclick=function(){tab(btn);renderManualPayments();};
+ var paymentsBtn=aside.querySelector('[data-tab="a-payments"]');
+ aside.insertBefore(btn,
+  paymentsBtn?paymentsBtn.nextSibling:null);
+ var pane=document.createElement('div');
+ pane.className='tabpane';pane.id='a-manual';pane.hidden=true;
+ pane.innerHTML='<div id="manualPaymentsAdmin" data-dyn></div>';
+ shell.children[1].appendChild(pane);
+}
+
+/* --- rendu --- */
+function manualDraftSet(field,value){manualDraft[field]=value;}
+function manualRowHtml(p){
+ var confirming=manualDeleteId===p.id;
+ return '<div class="rowline"><div class="grow"><b>'+esc(p.client)
+  +'</b> · <b style="color:var(--ink)">'+money(p.amount)+'</b>'
+  +'<div class="small muted">'
+  +L('Encaissé le','Received on')+' : <b style="color:var(--ink)">'
+  +esc(planFmtDate(p.date))+'</b> · '+esc(manualMethodLabel(p.method))
+  +(p.contact?' · '+esc(p.contact):'')+'</div>'
+  +(p.description?'<div class="small muted">'+esc(p.description)
+    +'</div>':'')
+  +'</div>'
+  +'<button class="btn ghost sm" type="button" '
+  +'onclick="editManualPayment(\''+p.id+'\')">'
+  +L('Modifier','Edit')+'</button>'
+  +'<button class="btn ghost sm'+(confirming?' plan-del-confirm':'')
+  +'" type="button" onclick="deleteManualPayment(\''+p.id+'\')">'
+  +(confirming?L('Confirmer la suppression ?','Confirm deletion?')
+              :L('Supprimer','Delete'))+'</button>'
+  +'</div>';
+}
+function renderManualPayments(){
+ var box=$('manualPaymentsAdmin');if(!box)return;
+ if(typeof adminAuthed==='undefined'||!adminAuthed){
+  box.innerHTML='';return;
+ }
+ var lbl=$('manualTabLbl');
+ if(lbl)lbl.textContent=L('Paiements manuels','Manual payments');
+ if(!manualDraft.date)manualDraft.date=planTodayIso();
+ var d=manualDraft;
+ var monthLabel=new Date().toLocaleDateString(
+  LANG==='en'?'en-GB':'fr-FR',{month:'long',year:'numeric'});
+ var list=manualSorted(MANUAL_PAYMENTS);
+ box.innerHTML='<div class="card glass">'
+  +'<h3 class="adm-h">'+L('Paiements manuels — virements & hors site',
+                          'Manual payments — transfers & off-site')
+  +'</h3>'
+  +'<div class="plan-note small muted">'
+  +L('Liste ici chaque paiement reçu <b>hors site</b> (virement bancaire tiers ou autre moyen) : il est <b>comptabilisé dans ton chiffre d’affaires</b>, en détail séparé « Virements manuels », et sauvegardé automatiquement comme le planning. <b>Rappel automatique : chaque jour à 19h, le serveur t’envoie un e-mail sur emyxsav@gmail.com pour penser à lister les virements reçus.</b>',
+     'List here every payment received <b>off-site</b> (third-party bank transfer or other method): it is <b>counted in your revenue</b>, as a separate “Manual transfers” line, and saved automatically like the planning. <b>Automatic reminder: every day at 7pm, the server emails you at emyxsav@gmail.com so you remember to list the transfers received.</b>')
+  +'</div>'
+  +'<div class="plan-sum">'
+  +'<span>'+L('Total du mois en cours','Current month total')
+  +' ('+esc(monthLabel)+') : <b>'+money(manualMonthTotal())
+  +'</b></span>'
+  +'<span>'+L('Total général','Overall total')+' : <b>'
+  +money(manualTotal())+'</b></span>'
+  +'<span><b>'+MANUAL_PAYMENTS.length+'</b> '
+  +L('paiement(s) manuel(s)','manual payment(s)')+'</span>'
+  +'</div>'
+  +(list.length?list.map(manualRowHtml).join('')
+    :emptyBox('Aucun paiement manuel pour le moment. Liste le premier virement reçu avec le formulaire ci-dessous.',
+              'No manual payments yet. List the first transfer received with the form below.'))
+  +'</div>'
+  +'<div class="card glass" style="margin-top:18px" id="manualFormCard">'
+  +'<h3 class="adm-h">'+(editingManualId
+    ?L('Modifier le paiement manuel','Edit manual payment')
+    :L('Lister un paiement reçu','List a payment received'))
+  +'</h3>'
+  +'<form class="form" onsubmit="submitManualPayment(event)">'
+  +'<div class="f2">'
+  +'<div class="field"><label for="manualClient">'
+  +L('Client','Client')
+  +'</label><input id="manualClient" required maxlength="160" value="'
+  +esc(d.client)+'" placeholder="'
+  +L('Nom du client','Client name')
+  +'" oninput="manualDraftSet(\'client\',this.value)"></div>'
+  +'<div class="field"><label for="manualContact">'
+  +L('Contact Telegram / WhatsApp ou e-mail',
+      'Telegram / WhatsApp contact or email')
+  +'</label><input id="manualContact" maxlength="160" value="'
+  +esc(d.contact)+'" placeholder="'
+  +L('@pseudo Telegram, numéro WhatsApp ou e-mail',
+       'Telegram @username, WhatsApp number or email')
+  +'" oninput="manualDraftSet(\'contact\',this.value)"></div>'
+  +'</div>'
+  +'<div class="f2">'
+  +'<div class="field"><label for="manualAmount">'
+  +L('Montant encaissé (€)','Amount received (€)')
+  +'</label><input id="manualAmount" type="number" required '
+  +'min="0.01" step="0.01" inputmode="decimal" value="'
+  +esc(d.amount)+'" placeholder="49,99" '
+  +'oninput="manualDraftSet(\'amount\',this.value)"></div>'
+  +'<div class="field"><label for="manualDate">'
+  +L('Date d’encaissement','Date received')
+  +'</label><input id="manualDate" type="date" required value="'
+  +esc(d.date)+'" onchange="manualDraftSet(\'date\',this.value)">'
+  +'</div></div>'
+  +'<div class="field"><label for="manualDesc">'
+  +L('Description / service','Description / service')
+  +'</label><input id="manualDesc" maxlength="300" value="'
+  +esc(d.description)+'" placeholder="'
+  +L('Ex. Expert Advisor MT5, application white label, support…',
+       'E.g. MT5 Expert Advisor, white-label app, support…')
+  +'" oninput="manualDraftSet(\'description\',this.value)"></div>'
+  +'<div class="field"><label for="manualMethod">'
+  +L('Moyen de paiement','Payment method')+'</label>'
+  +'<select id="manualMethod" '
+  +'onchange="manualDraftSet(\'method\',this.value)">'
+  +MANUAL_METHODS.map(function(m){
+     return '<option value="'+m[0]+'"'
+      +(d.method===m[0]?' selected':'')+'>'+L(m[1],m[2])
+      +'</option>';}).join('')
+  +(MANUAL_METHODS.some(function(m){return m[0]===d.method;})?''
+    :'<option value="'+esc(d.method)+'" selected>'
+     +esc(d.method)+'</option>')
+  +'</select></div>'
+  +'<div style="display:flex;gap:10px;flex-wrap:wrap">'
+  +'<button class="btn solid sm" type="submit">'
+  +(editingManualId?L('Enregistrer les modifications','Save changes')
+    :L('Ajouter au chiffre d’affaires','Add to revenue'))+'</button>'
+  +(editingManualId
+    ?'<button class="btn ghost sm" type="button" '
+     +'onclick="newManualPayment()">'
+     +L('Nouveau paiement','New payment')+'</button>':'')
+  +'</div></form></div>';
+}
+
+/* --- actions --- */
+function manualSaveAndRender(msg){
+ scheduleSiteSave();
+ renderAdmin(); /* CA + liste à jour immédiatement */
+ if(msg)toast(msg);
+}
+function submitManualPayment(e){
+ e.preventDefault();
+ var client=String(manualDraft.client||'').trim();
+ var amount=parseFloat(String(manualDraft.amount||'')
+  .replace(',','.'));
+ var date=String(manualDraft.date||'').trim();
+ if(!client||!(amount>0)||!planValidDate(date)){
+  toast(L('Indique le client, un montant supérieur à 0 et la date d’encaissement.',
+          'Enter the client, an amount above 0 and the date received.'));
+  return;
+ }
+ var data={client:client,
+  contact:String(manualDraft.contact||'').trim(),
+  amount:Math.round(amount*100)/100,date:date,
+  description:String(manualDraft.description||'').trim(),
+  method:String(manualDraft.method||'virement')||'virement'};
+ if(editingManualId&&manualById(editingManualId)){
+  var p=manualById(editingManualId);
+  Object.keys(data).forEach(function(k){p[k]=data[k];});
+  manualSaveAndRender(L('Paiement manuel mis à jour : chiffre d’affaires recalculé et sauvegardé.',
+                        'Manual payment updated: revenue recalculated and saved.'));
+ }else{
+  var id='man-'+Date.now().toString(36)
+   +Math.random().toString(36).slice(2,7);
+  MANUAL_PAYMENTS.push(Object.assign({id:id},data));
+  /* formulaire prêt pour le virement suivant, même date et moyen */
+  manualDraft={client:'',contact:'',amount:'',date:date,
+   description:'',method:data.method};
+  manualSaveAndRender(L('Paiement manuel ajouté : comptabilisé dans le chiffre d’affaires et sauvegardé.',
+                        'Manual payment added: counted in revenue and saved.'));
+ }
+}
+function editManualPayment(id){
+ var p=manualById(id);if(!p)return;
+ editingManualId=id;manualDeleteId=null;
+ manualDraft={client:p.client,contact:p.contact,
+  amount:String(p.amount),date:p.date||planTodayIso(),
+  description:p.description,method:p.method};
+ renderManualPayments();
+ var el=$('manualClient');
+ if(el){el.focus({preventScroll:true});
+  el.scrollIntoView({behavior:'smooth',block:'center'});}
+}
+function newManualPayment(){
+ editingManualId=null;manualDeleteId=null;
+ manualDraft={client:'',contact:'',amount:'',
+  date:planTodayIso(),description:'',method:'virement'};
+ renderManualPayments();
+ var el=$('manualClient');if(el)el.focus();
+}
+function deleteManualPayment(id){
+ var p=manualById(id);if(!p)return;
+ if(manualDeleteId!==id){
+  manualDeleteId=id;renderManualPayments();
+  toast(L('Clique encore sur « Confirmer la suppression ? » pour supprimer définitivement.',
+          'Click “Confirm deletion?” again to delete for good.'));
+  return;
+ }
+ MANUAL_PAYMENTS=MANUAL_PAYMENTS.filter(function(x){
+  return x.id!==id;});
+ manualDeleteId=null;
+ if(editingManualId===id){
+  editingManualId=null;
+  manualDraft={client:'',contact:'',amount:'',
+   date:planTodayIso(),description:'',method:'virement'};
+ }
+ manualSaveAndRender(L('Paiement manuel supprimé : chiffre d’affaires recalculé.',
+                       'Manual payment deleted: revenue recalculated.'));
+}
+
+/* --- état sauvegardé : clé manualPayments (privée) --- */
+var _collectSiteState42=collectSiteState;
+collectSiteState=function(){
+ var state=_collectSiteState42();
+ state.manualPayments=cloneJson(MANUAL_PAYMENTS,[]);
+ return state;
+};
+var _applySiteState42=applySiteState;
+applySiteState=function(state,source){
+ if(state&&typeof state==='object'&&Array.isArray(state.products)){
+  if(Array.isArray(state.manualPayments)){
+   var seen={},list=[];
+   state.manualPayments.forEach(function(raw){
+    var p=normalizeManualPayment(cloneJson(raw,null));
+    if(p&&!seen[p.id]){seen[p.id]=1;list.push(p);}
+   });
+   MANUAL_PAYMENTS=list;
+  }else{
+   /* manualPayments absent : état public (privé, inconnu tant que
+      l'admin n'est pas connecté — le rechargement après connexion
+      v41 applique la vraie liste), état complet sans paiement
+      manuel, ou ancien état local. Dans tous les cas : liste vide
+      ici, et les sauvegardes sont différées pendant la connexion
+      (v41) pour ne pas écraser la liste privée du serveur. */
+   MANUAL_PAYMENTS=[];
+  }
+ }
+ var r=_applySiteState42(state,source);
+ renderManualPayments();
+ return r;
+};
+var _finishSiteStateLoad42=finishSiteStateLoad;
+finishSiteStateLoad=function(){
+ _finishSiteStateLoad42();
+ renderManualPayments();
+};
+var _renderAdmin42=renderAdmin;
+renderAdmin=function(){
+ _renderAdmin42();
+ renderManualPayments();
+};
+
+/* init v42 */
+injectManualPaymentsAdmin();
+renderManualPayments();
+if(LANG==='en')applyLang();
 </script>
 </body>
 </html>
