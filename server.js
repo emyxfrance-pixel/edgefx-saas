@@ -375,11 +375,36 @@ const server = http.createServer(async (req, res) => {
     let incoming; try { incoming = JSON.parse(raw); } catch(e) { return json(res, 400, {error:'JSON invalide'}); }
     if (incoming && !Array.isArray(incoming.planning) && siteState && Array.isArray(siteState.planning)) incoming.planning = siteState.planning;
     if (incoming && !Array.isArray(incoming.manualPayments) && siteState && Array.isArray(siteState.manualPayments)) incoming.manualPayments = siteState.manualPayments;
+    if (incoming && siteState && Array.isArray(siteState.payLinks)) {
+      const inc=Array.isArray(incoming.payLinks)?incoming.payLinks:[];
+      const ids=new Set(inc.map(l=>l.id));
+      incoming.payLinks=[...inc, ...siteState.payLinks.filter(l=>!ids.has(l.id))];
+    }
     siteState = incoming;
     fs.writeFile(STATE_FILE, JSON.stringify(siteState), ()=>{}); ghPut('state.json', siteState);
     return json(res, 200, {ok:true});
   }
 
+  if (p === '/api/paylinks' && req.method === 'GET') {
+    return json(res,200,{payLinks:(siteState&&siteState.payLinks)||[]});
+  }
+  if (p === '/api/paylinks' && req.method === 'POST') {
+    if (!adminSessions.has(cookies(req).edgefx_admin)) return json(res,401,{error:'admin requis, reconnecte-toi au superadmin'});
+    const b=await readBody(req);
+    if(!b||!b.id||!b.title) return json(res,400,{error:'lien invalide'});
+    siteState=siteState||{}; siteState.payLinks=Array.isArray(siteState.payLinks)?siteState.payLinks:[];
+    const i=siteState.payLinks.findIndex(l=>l.id===b.id);
+    if(i>=0) siteState.payLinks[i]=b; else siteState.payLinks.push(b);
+    fs.writeFile(STATE_FILE,JSON.stringify(siteState),()=>{}); ghPut('state.json',siteState);
+    return json(res,200,{ok:true,count:siteState.payLinks.length});
+  }
+  if (p.startsWith('/api/paylinks/') && req.method === 'DELETE') {
+    if (!adminSessions.has(cookies(req).edgefx_admin)) return json(res,401,{error:'admin requis'});
+    const id=decodeURIComponent(p.slice('/api/paylinks/'.length));
+    if(siteState&&Array.isArray(siteState.payLinks)) siteState.payLinks=siteState.payLinks.filter(l=>l.id!==id);
+    fs.writeFile(STATE_FILE,JSON.stringify(siteState),()=>{}); ghPut('state.json',siteState);
+    return json(res,200,{ok:true});
+  }
   if (p === '/api/reviews' && req.method === 'GET') return json(res, 200, {reviews});
   if (p === '/api/reviews' && req.method === 'POST') {
     const sess = sessions.get(cookies(req).edgefx_session);

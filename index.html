@@ -15157,5 +15157,562 @@ buildPwaBar45();
 syncPwaApp45();
 if(LANG==='en')applyLang();
 </script>
+<style>
+/* ===== v47 : liens de paiement confirmés en ligne ===== */
+.pl-online-badge{display:inline-flex;align-items:center;margin-left:8px;
+ padding:3px 10px;border-radius:999px;border:1px solid var(--line2);
+ background:var(--glass2);color:var(--muted);font-size:12px;
+ font-weight:800;vertical-align:middle;white-space:nowrap}
+.pl-online-badge.online{background:var(--inv);color:var(--inv-ink);
+ border-color:var(--inv)}
+.pl-online-badge.offline{border-color:rgba(217,45,32,.6);color:#d92d20;
+ background:rgba(217,45,32,.1)}
+.pl-sync-note{border:1px solid var(--line2);background:var(--glass);
+ border-radius:15px;padding:13px 16px;margin:0 0 14px;font-size:13.5px;
+ line-height:1.55;color:var(--muted)}
+.pl-sync-note b{color:var(--ink)}
+.pl-sync-note.warn{border-color:rgba(217,45,32,.55)}
+.pl-sync-note.warn b{color:#d92d20}
+</style>
+<script>
+/* ===== v47 : tous les liens de paiement en ligne, confirmés =====
+   Cause du bug : un lien créé dans le superadmin pouvait rester
+   seulement dans le navigateur (sauvegarde de l'état échouée ou
+   écrasée) : il s'affichait dans la liste, mais la page
+   #/payer/<id> du client répondait « indisponible ».
+   Correctif côté page, branché sur les routes serveur dédiées :
+   - création / modification / activation / masquage d'un lien :
+     POST /api/paylinks avec l'objet lien complet, et message clair
+     de succès ou d'échec (401 : « reconnecte-toi au superadmin,
+     le lien n'est pas encore en ligne ») ;
+   - suppression : DELETE /api/paylinks/<id> ; si le serveur ne
+     confirme pas, le lien est remis dans la liste pour réessayer ;
+   - à la connexion admin serveur : migration automatique — tous
+     les liens locaux absents du serveur (mémoire, copie de secours
+     locale, ancien état local du navigateur) sont envoyés en
+     POST /api/paylinks, pour récupérer un lien resté local ;
+   - page #/payer/<id> : si le lien est introuvable (ou masqué)
+     dans l'état chargé, GET /api/paylinks frais (sans cache) est
+     tenté avant d'afficher « indisponible » ;
+   - liste superadmin : badge « En ligne » / « Pas encore en
+     ligne » par lien, selon sa présence confirmée sur le serveur,
+     bouton « Mettre en ligne » pour réessayer, et avertissement
+     si on copie un lien pas encore en ligne.
+   Un lien non confirmé est conservé en copie de secours locale
+   (comme l'état du site en mode sans serveur) jusqu'à sa mise en
+   ligne : rien n'est perdu si l'onglet est fermé entre-temps. */
+var PAY47_RESCUE_KEY='edgefx-paylinks-rescue-v1';
+var payKnown47={},payChecked47=false,payBusy47={};
+var payRefreshBusy47=false,payRefreshAt47=0,payRefreshPromise47=null;
+var payMigrateTried47={},payPayerFresh47={};
+var payRescue47={};
+(function(){
+ try{
+  var raw=localStorage.getItem(PAY47_RESCUE_KEY);
+  var list=raw?JSON.parse(raw):[];
+  (Array.isArray(list)?list:[]).forEach(function(item){
+   var l=normalizePayLink(cloneJson(item,null));
+   if(l&&l.id&&l.price>0)payRescue47[l.id]=l;
+  });
+ }catch(e){}
+})();
+function payRescueSave47(){
+ try{
+  localStorage.setItem(PAY47_RESCUE_KEY,JSON.stringify(
+   Object.keys(payRescue47).map(function(id){return payRescue47[id];})));
+ }catch(e){}
+}
+function payRescueAdd47(link){
+ if(link&&link.id){payRescue47[link.id]=cloneJson(link,null);
+  payRescueSave47();}
+}
+function payRescueRemove47(id){
+ if(payRescue47[id]){delete payRescue47[id];payRescueSave47();}
+}
+function payApi47(path,method,body,timeoutMs){
+ if(!/^https?:$/.test(location.protocol)||typeof fetch!=='function')
+  return Promise.resolve({status:0,ok:false,data:null,network:true});
+ var ctrl=null,timer=null;
+ var opts={method:method||'GET',credentials:'same-origin',
+  cache:'no-store',headers:{'Accept':'application/json'}};
+ if(body!==undefined){
+  opts.headers['Content-Type']='application/json';
+  opts.body=JSON.stringify(body);
+ }
+ if(typeof AbortController!=='undefined'){
+  ctrl=new AbortController();opts.signal=ctrl.signal;
+  timer=setTimeout(function(){try{ctrl.abort();}catch(e){}},
+   timeoutMs||9000);
+ }
+ return fetch(path,opts).then(function(res){
+  if(timer)clearTimeout(timer);
+  return res.text().then(function(text){
+   var data=null;
+   if(text){try{data=JSON.parse(text);}catch(e){data=null;}}
+   return{status:res.status,ok:res.ok,data:data,network:false};
+  });
+ }).catch(function(){
+  if(timer)clearTimeout(timer);
+  return{status:0,ok:false,data:null,network:true};
+ });
+}
+function payListFrom47(data){
+ if(Array.isArray(data))return data;
+ if(!data||typeof data!=='object')return null;
+ var keys=['payLinks','paylinks','links','items','data','results'];
+ for(var i=0;i<keys.length;i++)
+  if(Array.isArray(data[keys[i]]))return data[keys[i]];
+ if(data.state&&Array.isArray(data.state.payLinks))
+  return data.state.payLinks;
+ return null;
+}
+function payNormalizeList47(rawList){
+ var seen={},out=[];
+ (rawList||[]).forEach(function(raw){
+  var l=normalizePayLink(cloneJson(raw,null));
+  if(l&&l.id&&l.price>0&&!seen[l.id]){seen[l.id]=1;out.push(l);}
+ });
+ return out;
+}
+function paySameLink47(a,b){
+ var na=normalizePayLink(cloneJson(a,null));
+ var nb=normalizePayLink(cloneJson(b,null));
+ return !!na&&!!nb&&JSON.stringify(na)===JSON.stringify(nb);
+}
+/* présence serveur = vérité pour les badges ; les liens locaux non
+   confirmés (secours / envoi en cours) ne sont jamais écrasés ici */
+function payMergeServer47(links,pruneAbsentId){
+ var ids={};
+ links.forEach(function(l){ids[l.id]=1;});
+ payKnown47=ids;payChecked47=true;
+ links.forEach(function(sl){
+  var idx=-1;
+  PAY_LINKS.forEach(function(l,i){if(l.id===sl.id)idx=i;});
+  var rescue=payRescue47[sl.id];
+  var rescueDiffers=rescue&&!paySameLink47(rescue,sl);
+  if(idx<0)PAY_LINKS.push(cloneJson(sl,null));
+  else if(!rescueDiffers&&!payBusy47[sl.id])
+   PAY_LINKS[idx]=cloneJson(sl,null);
+ });
+ if(pruneAbsentId&&!ids[pruneAbsentId]&&!adminAuthed)
+  PAY_LINKS=PAY_LINKS.filter(function(l){
+   return l.id!==pruneAbsentId;});
+}
+function fetchPayLinks47(){
+ return payApi47('/api/paylinks','GET',undefined,9000)
+  .then(function(result){
+   var list=result.ok?payListFrom47(result.data):null;
+   if(result.ok&&list)
+    return{ok:true,status:result.status,
+     links:payNormalizeList47(list)};
+   return{ok:false,status:result.status,
+    network:!!result.network,links:null};
+  });
+}
+function refreshPayLinks47(force){
+ if(!backendState.present)
+  return Promise.resolve({ok:false,links:null});
+ if(payRefreshBusy47&&payRefreshPromise47)
+  return payRefreshPromise47;
+ var now=Date.now();
+ if(!force&&now-payRefreshAt47<15000)
+  return Promise.resolve({ok:payChecked47,links:null,skipped:true});
+ payRefreshAt47=now;payRefreshBusy47=true;
+ payRefreshPromise47=fetchPayLinks47().then(function(res){
+  payRefreshBusy47=false;
+  if(res.ok){
+   payMergeServer47(res.links);
+   if(adminAuthed)renderPayLinksAdmin();
+  }
+  return res;
+ });
+ return payRefreshPromise47;
+}
+function payLinkStatus47(link){
+ if(payBusy47[link.id])return'busy';
+ if(backendState.checked&&!backendState.present)return'local';
+ if(payKnown47[link.id])return'online';
+ if(payChecked47)return'offline';
+ return'checking';
+}
+function postPayLink47(link){
+ var payload=cloneJson(link,null);
+ payload.link=cloneJson(link,null);
+ payload.payLink=cloneJson(link,null);
+ return payApi47('/api/paylinks','POST',payload,12000)
+  .then(function(result){
+   var ok=result.ok&&(!result.data||result.data.ok!==false);
+   if(ok){
+    payKnown47[link.id]=true;payChecked47=true;
+    payRescueRemove47(link.id);
+    var list=payListFrom47(result.data);
+    if(list){
+     var ids={};
+     payNormalizeList47(list).forEach(function(x){ids[x.id]=1;});
+     if(ids[link.id])payKnown47=ids;
+    }
+    var cur=payLinkById(link.id);
+    if(cur)Object.keys(link).forEach(function(k){cur[k]=link[k];});
+   }
+   return{ok:ok,status:result.status,network:!!result.network};
+  });
+}
+/* envoi confirmé d'un lien, avec message clair succès / échec */
+function syncPayLink47(id,opts){
+ opts=opts||{};
+ var link=payLinkById(id);
+ if(!link)return Promise.resolve({ok:false});
+ var snapshot=cloneJson(link,null);
+ payRescueAdd47(snapshot);
+ var run=function(){
+  if(!backendState.present){
+   renderPayLinksAdmin();
+   return{ok:false,local:true};
+  }
+  payBusy47[id]=true;renderPayLinksAdmin();
+  return postPayLink47(snapshot).then(function(res){
+   delete payBusy47[id];
+   renderPayLinksAdmin();
+   if(opts.announce!==false){
+    if(res.ok)
+     toast(opts.successMsg||L(
+      'Lien en ligne ✓ Il fonctionne maintenant pour ton client.',
+      'Link online ✓ It now works for your client.'));
+    else if(res.status===401||res.status===403)
+     toast(L('Reconnecte-toi au superadmin : le lien n’est pas encore en ligne. Il reste dans ta liste ci-dessous (badge « Pas encore en ligne »), rien n’est perdu.',
+             'Sign in to the super admin again: the link is not online yet. It stays in your list below (“Not online yet” badge), nothing is lost.'));
+    else
+     toast(L('Le lien n’est pas encore en ligne : le serveur ne l’a pas confirmé. Il reste dans ta liste — clique « Mettre en ligne » pour réessayer avant de l’envoyer à ton client.',
+             'The link is not online yet: the server did not confirm it. It stays in your list — click “Put online” to retry before sending it to your client.'));
+   }
+   return res;
+  });
+ };
+ if(!backendState.checked&&backendReady)
+  return backendReady.then(run);
+ return Promise.resolve(run());
+}
+function syncPayLinkOnline47(id){
+ payMigrateTried47[id]=true;
+ return syncPayLink47(id,{successMsg:L(
+  'Lien en ligne ✓ Il fonctionne maintenant pour ton client, comme tous tes autres liens.',
+  'Link online ✓ It now works for your client, like all your other links.')});
+}
+/* --- candidats locaux à récupérer (migration) --- */
+function payLocalStorageLinks47(){
+ try{
+  var raw=localStorage.getItem(SITE_STATE_KEY);
+  if(!raw)return[];
+  var parsed=JSON.parse(raw);
+  if(parsed&&Array.isArray(parsed.payLinks))
+   return payNormalizeList47(parsed.payLinks);
+ }catch(e){}
+ return[];
+}
+function capturePayCandidates47(){
+ var byId={};
+ payLocalStorageLinks47().forEach(function(l){byId[l.id]=l;});
+ PAY_LINKS.forEach(function(l){
+  if(!payKnown47[l.id])byId[l.id]=cloneJson(l,null);
+ });
+ Object.keys(payRescue47).forEach(function(id){
+  var l=normalizePayLink(cloneJson(payRescue47[id],null));
+  if(l&&l.price>0)byId[id]=l;
+ });
+ return Object.keys(byId).map(function(id){return byId[id];});
+}
+function migratePayLinks47(candidates,opts){
+ opts=opts||{};
+ if(!backendState.present||!adminAuthed)
+  return Promise.resolve({ok:0,fail:0});
+ return refreshPayLinks47(true).then(function(res){
+  if(!res.ok){
+   candidates.forEach(function(c){
+    if(!payLinkById(c.id))PAY_LINKS.unshift(cloneJson(c,null));
+    payRescueAdd47(c);
+   });
+   renderPayLinksAdmin();
+   if(opts.announce&&candidates.length)
+    toast(L('Impossible de vérifier tes liens de paiement sur le serveur pour le moment. Ils restent dans ta liste : reconnecte-toi au superadmin ou clique « Mettre en ligne » sur chaque lien avant de l’envoyer.',
+            'Could not verify your payment links on the server right now. They stay in your list: sign in to the super admin again or click “Put online” on each link before sending it.'));
+   return{ok:0,fail:candidates.length};
+  }
+  var serverById={};
+  res.links.forEach(function(l){serverById[l.id]=l;});
+  var todo=[];
+  candidates.forEach(function(c){
+   var s=serverById[c.id];
+   if(!s){todo.push(c);return;}
+   var rescue=payRescue47[c.id];
+   if(rescue&&!paySameLink47(rescue,s)){
+    todo.push(normalizePayLink(cloneJson(rescue,null)));
+    return;
+   }
+   payRescueRemove47(c.id); /* déjà en ligne, à l’identique */
+  });
+  if(opts.quiet)
+   todo=todo.filter(function(c){return !payMigrateTried47[c.id];});
+  todo.forEach(function(c){
+   payMigrateTried47[c.id]=true;
+   if(!payLinkById(c.id))PAY_LINKS.unshift(cloneJson(c,null));
+   payRescueAdd47(c);
+  });
+  if(todo.length)renderPayLinksAdmin();
+  var ok=0,fail=0,chain=Promise.resolve();
+  todo.forEach(function(c){
+   chain=chain.then(function(){
+    payBusy47[c.id]=true;renderPayLinksAdmin();
+    return postPayLink47(cloneJson(c,null)).then(function(r){
+     delete payBusy47[c.id];
+     if(r.ok)ok++;else fail++;
+     renderPayLinksAdmin();
+    });
+   });
+  });
+  return chain.then(function(){
+   renderPayLinksAdmin();
+   if(todo.length&&fail===0)
+    toast(ok>1
+     ?L(ok+' liens de paiement récupérés et mis en ligne ✓ Tous tes liens fonctionnent maintenant pour tes clients.',
+        ok+' payment links recovered and put online ✓ All your links now work for your clients.')
+     :L('Lien de paiement récupéré et mis en ligne ✓ Il fonctionne maintenant pour ton client.',
+        'Payment link recovered and put online ✓ It now works for your client.'));
+   else if(todo.length&&opts.announce)
+    toast(L(fail+' lien(s) pas encore en ligne : reconnecte-toi au superadmin, puis clique « Mettre en ligne » sur chaque lien concerné. Rien n’est perdu, ils restent dans ta liste.',
+            fail+' link(s) not online yet: sign in to the super admin again, then click “Put online” on each link concerned. Nothing is lost, they stay in your list.'));
+   return{ok:ok,fail:fail};
+  });
+ });
+}
+/* --- liste superadmin : badges + bouton « Mettre en ligne » --- */
+function decoratePayLinks47(){
+ var box=$('payLinksAdmin');
+ if(!box||!adminAuthed)return;
+ var inputs=box.querySelectorAll('.pl-url input');
+ var online=0,offline=0,pending=0;
+ inputs.forEach(function(input){
+  var m=String(input.value||'').match(/\/payer\/([a-zA-Z0-9_-]+)/);
+  if(!m)return;
+  var id=m[1],link=payLinkById(id);
+  if(!link)return;
+  var row=input.parentElement;
+  while(row&&!(row.classList&&row.classList.contains('rowline')))
+   row=row.parentElement;
+  if(!row)return;
+  var grow=row.querySelector('.grow');
+  if(!grow)return;
+  var st=payLinkStatus47(link);
+  if(st==='online')online++;
+  else if(st==='offline')offline++;
+  else if(st==='busy'||st==='checking')pending++;
+  var badge=document.createElement('span');
+  badge.className='pl-online-badge '+st;
+  badge.textContent=st==='online'?L('● En ligne','● Online')
+   :st==='offline'?L('● Pas encore en ligne','● Not online yet')
+   :st==='busy'?L('Envoi au serveur…','Sending to server…')
+   :st==='local'?L('Aperçu local (sans serveur)',
+                   'Local preview (no server)')
+   :L('Vérification…','Checking…');
+  var pill=grow.querySelector('.status');
+  if(pill&&pill.nextSibling)
+   grow.insertBefore(badge,pill.nextSibling);
+  else grow.appendChild(badge);
+  if((st==='offline'||st==='checking')&&backendState.present){
+   var btn=document.createElement('button');
+   btn.type='button';btn.className='btn solid sm';
+   btn.textContent=L('Mettre en ligne','Put online');
+   btn.onclick=function(){syncPayLinkOnline47(id);};
+   var url=row.querySelector('.pl-url');
+   if(url)row.insertBefore(btn,url);else row.appendChild(btn);
+  }
+ });
+ if(inputs.length&&backendState.present){
+  var note=document.createElement('div');
+  note.className='pl-sync-note'+(offline?' warn':'');
+  note.innerHTML=offline
+   ?'<b>'+offline+' '+L('lien(s) pas encore en ligne',
+        'link(s) not online yet')+'</b> — '
+    +L('un lien « Pas encore en ligne » ne fonctionne pas chez ton client. Clique « Mettre en ligne » (ou reconnecte-toi au superadmin) et attends le badge « En ligne » avant de l’envoyer.',
+       'a “Not online yet” link does not work for your client. Click “Put online” (or sign in to the super admin again) and wait for the “Online” badge before sending it.')
+   :pending
+    ?L('Vérification de tes liens sur le serveur…',
+       'Checking your links on the server…')
+    :'<b>'+online+' '+L('lien(s) en ligne','link(s) online')
+     +'</b> — '
+     +L('chaque lien ci-dessous est confirmé sur le serveur : tu peux en créer plusieurs, ils fonctionneront tous chez tes clients.',
+        'every link below is confirmed on the server: you can create several, they will all work for your clients.');
+  var firstRow=box.querySelector('.rowline');
+  if(firstRow)box.insertBefore(note,firstRow);
+ }
+}
+var _renderPayLinksAdmin47=renderPayLinksAdmin;
+renderPayLinksAdmin=function(){
+ _renderPayLinksAdmin47();
+ decoratePayLinks47();
+ if(adminAuthed&&backendState.present&&adminServer.authed){
+  var stale=!payChecked47||Date.now()-payRefreshAt47>60000;
+  if(stale&&Date.now()-payRefreshAt47>15000)
+   refreshPayLinks47(false).then(function(res){
+    if(res&&res.ok){
+     var candidates=capturePayCandidates47();
+     var absent=candidates.filter(function(c){
+      return !payKnown47[c.id]&&!payMigrateTried47[c.id];});
+     if(absent.length)
+      migratePayLinks47(candidates,{quiet:true});
+    }
+   });
+ }
+};
+/* --- création / modification : POST confirmé --- */
+var _submitPayLink47=submitPayLink;
+submitPayLink=function(e){
+ var title=String(payLinkDraft.title||'').trim();
+ var price=parseFloat(String(payLinkDraft.price).replace(',','.'));
+ var valid=!!title&&price>0;
+ var before={};
+ PAY_LINKS.forEach(function(l){before[l.id]=1;});
+ _submitPayLink47(e);
+ if(!valid)return;
+ var link=payLinkById(editingPayLinkId);
+ if(!link)
+  link=PAY_LINKS.filter(function(l){return !before[l.id];})[0];
+ if(!link)return;
+ var created=!before[link.id];
+ syncPayLink47(link.id,{successMsg:created
+  ?L('Lien créé et en ligne ✓ Copie-le ci-dessous et envoie-le à ton client : il fonctionne pour tout le monde, comme tes autres liens.',
+     'Link created and online ✓ Copy it below and send it to your client: it works for everyone, like your other links.')
+  :L('Modifications en ligne ✓ Le lien est à jour pour ton client.',
+     'Changes online ✓ The link is up to date for your client.')});
+};
+/* --- activer / masquer : POST confirmé --- */
+var _togglePayLink47=togglePayLink;
+togglePayLink=function(id){
+ _togglePayLink47(id);
+ var link=payLinkById(id);
+ if(!link)return;
+ syncPayLink47(id,{successMsg:link.active
+  ?L('Lien activé et en ligne ✓ Le client peut payer.',
+     'Link activated and online ✓ The client can pay.')
+  :L('Lien masqué en ligne : la page de paiement affiche « indisponible » pour les clients.',
+     'Link hidden online: the payment page shows “unavailable” to clients.')});
+};
+/* --- suppression : DELETE confirmé, sinon le lien revient --- */
+var _deletePayLink47=deletePayLink;
+deletePayLink=function(id){
+ var existing=payLinkById(id);
+ var snapshot=existing?cloneJson(existing,null):null;
+ _deletePayLink47(id);
+ payRescueRemove47(id);
+ var run=function(){
+  if(!backendState.present)return;
+  payApi47('/api/paylinks/'+encodeURIComponent(id),
+   'DELETE',undefined,12000).then(function(result){
+   var ok=(result.ok&&(!result.data||result.data.ok!==false))
+    ||result.status===404;
+   if(ok){
+    delete payKnown47[id];
+    toast(L('Lien supprimé en ligne : il ne fonctionne plus pour les clients.',
+            'Link deleted online: it no longer works for clients.'));
+    renderPayLinksAdmin();
+    return;
+   }
+   if(snapshot&&!payLinkById(id))PAY_LINKS.unshift(snapshot);
+   if(result.status===401||result.status===403)
+    toast(L('Reconnecte-toi au superadmin : le lien est peut-être encore en ligne, la suppression n’a pas été confirmée. Il est remis dans ta liste pour réessayer.',
+            'Sign in to the super admin again: the link may still be online, deletion was not confirmed. It is back in your list so you can retry.'));
+   else
+    toast(L('Suppression pas confirmée par le serveur : le lien est remis dans ta liste, réessaie avant de considérer qu’il est hors ligne.',
+            'Deletion not confirmed by the server: the link is back in your list, retry before considering it offline.'));
+   renderPayLinksAdmin();
+  });
+ };
+ if(!backendState.checked&&backendReady)backendReady.then(run);
+ else run();
+};
+/* --- copie : avertir si le lien n'est pas encore en ligne --- */
+var _copyPayLink47=copyPayLink;
+copyPayLink=function(id){
+ var link=payLinkById(id);
+ if(link&&backendState.present&&payChecked47
+    &&!payKnown47[id]&&!payBusy47[id]){
+  copyText12(payLinkUrl(id),L(
+   'Lien copié, mais attention : il n’est pas encore en ligne, il ne fonctionnera pas chez ton client. Clique « Mettre en ligne » et attends le badge « En ligne ».',
+   'Link copied, but careful: it is not online yet and will not work for your client. Click “Put online” and wait for the “Online” badge.'));
+  return;
+ }
+ _copyPayLink47(id);
+};
+/* --- état serveur appliqué : ne jamais perdre un lien local --- */
+var _applySiteState47=applySiteState;
+applySiteState=function(state,source){
+ var incoming=null;
+ if(state&&Array.isArray(state.payLinks)){
+  incoming={};
+  state.payLinks.forEach(function(raw){
+   var l=normalizePayLink(cloneJson(raw,null));
+   if(l)incoming[l.id]=1;
+  });
+ }
+ if(source==='server'&&incoming&&adminAuthed)
+  PAY_LINKS.forEach(function(l){
+   if(!incoming[l.id])payRescueAdd47(l);
+  });
+ var r=_applySiteState47(state,source);
+ if(source==='server'&&incoming){
+  Object.keys(incoming).forEach(function(id){
+   payKnown47[id]=true;});
+  if(adminAuthed){
+   Object.keys(payRescue47).forEach(function(id){
+    if(!payLinkById(id))
+     PAY_LINKS.unshift(cloneJson(payRescue47[id],null));
+   });
+   renderPayLinksAdmin();
+  }
+ }
+ return r;
+};
+/* --- connexion admin serveur : migration des liens locaux --- */
+var _adminLogin47=adminLogin;
+adminLogin=function(e){
+ var candidates=capturePayCandidates47();
+ var r=_adminLogin47(e);
+ return Promise.resolve(r).then(function(){
+  if(backendState.present&&adminAuthed&&adminServer.authed)
+   return migratePayLinks47(candidates,{announce:true});
+ });
+};
+/* --- page client : GET /api/paylinks frais avant le verdict --- */
+var _renderPayerPage47=renderPayerPage;
+renderPayerPage=function(){
+ var id=(typeof directId39==='function'
+  ?directId39('#/payer/'):'')||curPayLinkId;
+ if(id)curPayLinkId=id;
+ var link=id?payLinkById(id):null;
+ if(id&&siteState.loadSettled&&backendState.present
+    &&(!link||!link.active)){
+  var slot=payPayerFresh47[id];
+  if(slot&&slot.busy){
+   if(typeof payerLoading39==='function')payerLoading39();
+   return;
+  }
+  if(!slot||Date.now()-slot.triedAt>30000){
+   payPayerFresh47[id]={busy:true,triedAt:Date.now()};
+   if(typeof payerLoading39==='function')payerLoading39();
+   fetchPayLinks47().then(function(res){
+    payPayerFresh47[id].busy=false;
+    if(res.ok)payMergeServer47(res.links,id);
+    _renderPayerPage47();
+   });
+   return;
+  }
+ }
+ _renderPayerPage47();
+};
+/* init v47 */
+if(backendReady)backendReady.then(function(){
+ if(adminAuthed)renderPayLinksAdmin();
+});
+if(LANG==='en')applyLang();
+</script>
 </body>
 </html>
