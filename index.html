@@ -1228,7 +1228,7 @@ header{top:calc(14px + env(safe-area-inset-top,0px));margin-top:calc(14px + env(
   </div>
   <div class="filters" id="filters"></div>
   <div class="pgrid" id="pgrid"></div>
-  <p class="small muted" style="margin-top:16px">Prix mensuel et prix à vie propres à chaque robot. Clique sur un robot pour voir sa fiche complète. Paiement par <b>Whop Payments</b> ou en <b>crypto via NOWPayments</b>.</p>
+  <p class="small muted" style="margin-top:16px">Prix mensuel et prix à vie propres à chaque robot. Clique sur un robot pour voir sa fiche complète. Paiement par <b>carte bancaire</b> ou en <b>crypto</b>.</p>
 
   <section class="blk">
    <div class="secttl"><div><h2>Installé en 4 étapes</h2><p>Aucune compétence technique requise. Le guide complet est fourni avec chaque licence.</p></div></div>
@@ -1661,10 +1661,10 @@ header{top:calc(14px + env(safe-area-inset-top,0px));margin-top:calc(14px + env(
      <div class="card glass" style="margin-top:18px">
       <h3 style="font-size:18px">Moyens de paiement acceptés</h3>
       <div class="paygrid">
-       <div class="payopt on"><span class="pic">W</span><span><b>Whop Payments</b><span>Carte bancaire et moyens de paiement Whop</span></span></div>
-       <div class="payopt"><span class="pic">₿</span><span><b>NOWPayments</b><span>Paiement en cryptomonnaies</span></span></div>
+       <div class="payopt on"><span class="pic">▭</span><span><b>Carte bancaire</b><span>Paiement sécurisé par carte</span></span></div>
+       <div class="payopt"><span class="pic">₿</span><span><b>Crypto</b><span>Paiement en cryptomonnaies</span></span></div>
       </div>
-      <p class="small muted" style="margin-top:10px">Tu choisis ton moyen de paiement à chaque commande : Whop Payments ou crypto via NOWPayments.</p>
+      <p class="small muted" style="margin-top:10px">Tu choisis ton moyen de paiement à chaque commande : carte bancaire ou crypto.</p>
      </div>
     </div>
     <div class="tabpane" id="c-tickets" hidden>
@@ -1855,12 +1855,12 @@ header{top:calc(14px + env(safe-area-inset-top,0px));margin-top:calc(14px + env(
     </div>
     <p class="small" style="font-weight:700;margin-bottom:2px">Moyen de paiement</p>
     <div class="paygrid" role="radiogroup" aria-label="Moyen de paiement" style="grid-template-columns:1fr">
-     <button type="button" class="payopt on" id="pay-whop" role="radio" aria-checked="true" onclick="setPay('whop')"><span class="pic">W</span><span><b>Whop Payments</b><span>Carte bancaire via Whop</span></span></button>
-     <button type="button" class="payopt" id="pay-crypto" role="radio" aria-checked="false" onclick="setPay('crypto')"><span class="pic">₿</span><span><b>NOWPayments</b><span>Crypto : BTC, ETH ou USDT</span></span></button>
+     <button type="button" class="payopt on" id="pay-whop" role="radio" aria-checked="true" onclick="setPay('whop')"><span class="pic">▭</span><span><b>Carte bancaire</b><span>Paiement sécurisé par carte</span></span></button>
+     <button type="button" class="payopt" id="pay-crypto" role="radio" aria-checked="false" onclick="setPay('crypto')"><span class="pic">₿</span><span><b>Crypto</b><span>Crypto : BTC, ETH ou USDT</span></span></button>
     </div>
-    <button class="btn solid" id="checkoutBtn" style="width:100%;margin-top:16px" onclick="checkout()">Payer avec Whop Payments</button>
+    <button class="btn solid" id="checkoutBtn" style="width:100%;margin-top:16px" onclick="checkout()">Payer par carte bancaire</button>
     <button class="btn ghost" type="button" style="width:100%;margin-top:10px" onclick="go('market')">Continuer mes achats</button>
-    <p class="small muted" style="text-align:center;margin-top:12px">Paiement par Whop Payments ou en crypto via NOWPayments.</p>
+    <p class="small muted" style="text-align:center;margin-top:12px">Paiement par carte bancaire ou en crypto.</p>
    </aside>
   </div>
  </div>
@@ -1933,7 +1933,7 @@ header{top:calc(14px + env(safe-area-inset-top,0px));margin-top:calc(14px + env(
      <a class="btn solid sm" href="https://t.me/edgefxsav" data-support-telegram="1" target="_blank" rel="noopener">Support Telegram</a>
      <a class="btn ghost sm" href="https://wa.me/33773333588" target="_blank" rel="noopener">WhatsApp · +33 7 73 33 35 88</a>
     </div>
-    <p class="small muted" style="margin-top:14px">Paiements : Whop Payments · crypto via NOWPayments</p>
+    <p class="small muted" style="margin-top:14px">Paiements : carte bancaire · crypto</p>
    </div>
    <nav aria-label="Pied de page">
     <a href="#/market" data-go="market">Marketplace de robots</a>
@@ -1943,7 +1943,7 @@ header{top:calc(14px + env(safe-area-inset-top,0px));margin-top:calc(14px + env(
     <a href="#/client" data-go="client">Espace client</a>
    </nav>
   </div>
-  <div class="risk"><b style="color:var(--ink2)">Avertissement risque.</b> Le trading comporte un risque de perte en capital. Les robots, stratégies et performances passées présentés sur cette page ne garantissent aucun résultat futur. Ne trade jamais avec de l'argent que tu ne peux pas te permettre de perdre, et teste toute stratégie en compte démo avant de l'utiliser en réel. Paiements traités par Whop Payments ou NOWPayments.</div>
+  <div class="risk"><b style="color:var(--ink2)">Avertissement risque.</b> Le trading comporte un risque de perte en capital. Les robots, stratégies et performances passées présentés sur cette page ne garantissent aucun résultat futur. Ne trade jamais avec de l'argent que tu ne peux pas te permettre de perdre, et teste toute stratégie en compte démo avant de l'utiliser en réel. Paiement par carte bancaire ou en crypto.</div>
  </div>
 </footer>
 
@@ -1960,32 +1960,9 @@ header{top:calc(14px + env(safe-area-inset-top,0px));margin-top:calc(14px + env(
 </div><!-- /appShell -->
 
 <script>
-var PRODUCTS=[
- {id:'burst-gold',name:'Burst Gold EA',cat:'Or',market:'XAUUSD · M5–M15',rent:29.99,buy:149.99,pop:98,
-  desc:'Stratégie d\'impulsion sur l\'or, pensée pour les sessions de Londres et New York.',
-  points:['Entrées sur cassure d\'impulsion avec confirmation','Gestion du risque en % du capital','Filtre de session et protection anti-spread','Paramètres prêts à l\'emploi, réglables'],
-  line:'0,66 30,58 58,62 88,44 118,50 148,32 178,38 208,18 240,10'},
- {id:'aura',name:'AURA Impulse',cat:'Indices',market:'Indices · M15',rent:24.99,buy:149.99,pop:91,
-  desc:'Détection d\'impulsions directionnelles sur indices, avec sorties progressives.',
-  points:['Lecture d\'impulsion multi-timeframe','Sorties partielles automatiques','Stop suiveur intégré','Profils prudent / équilibré / dynamique'],
-  line:'0,60 30,64 58,48 88,54 118,36 148,42 178,24 208,30 240,14'},
- {id:'forex-burst',name:'Forex Burst',cat:'Forex',market:'EURUSD · GBPUSD · M15',rent:19.99,buy:149.99,pop:87,
-  desc:'Stratégie de momentum sur les paires majeures, sessions européennes et américaines.',
-  points:['Paires majeures filtrées par volatilité','Gestion du risque par trade','Évitement des annonces majeures','Journal d\'exécution intégré'],
-  line:'0,56 30,48 58,54 88,40 118,46 148,30 178,36 208,22 240,16'},
- {id:'btc-burst',name:'BTC Burst',cat:'Crypto',market:'BTCUSD · M15–H1',rent:34.99,buy:149.99,pop:84,
-  desc:'Momentum crypto adapté à la volatilité du Bitcoin, protections renforcées.',
-  points:['Adaptation automatique à la volatilité','Protections anti-mèche et anti-gap','Risque plafonné par position','Fonctionne 24h/24 sur MT5'],
-  line:'0,68 30,52 58,60 88,34 118,48 148,26 178,40 208,16 240,8'},
- {id:'risk-manager',name:'Risk Manager Pro',cat:'Utilitaires',market:'Tous marchés · MT5',rent:9.99,buy:149.99,pop:76,
-  desc:'L\'utilitaire qui protège ton compte : limites journalières, coupe-circuit, taille de lot auto.',
-  points:['Perte journalière maximale configurable','Calcul automatique de la taille de lot','Coupe-circuit sur drawdown','Alertes dans le terminal MT5'],
-  line:'0,44 30,42 58,46 88,38 118,41 148,34 178,37 208,30 240,27'},
- {id:'session-filter',name:'Session & News Filter',cat:'Utilitaires',market:'Tous marchés · MT5',rent:7.99,buy:149.99,pop:69,
-  desc:'Filtre les heures creuses et les annonces économiques pour tes robots et ton trading manuel.',
-  points:['Calendrier économique intégré','Fenêtres de session personnalisables','Pause automatique avant annonces','Compatible avec tes autres EA'],
-  line:'0,50 30,50 58,34 88,34 118,50 148,50 178,28 208,28 240,42'}
-];
+/* Aucun robot d'exemple intégré : la marketplace ne montre que les robots
+   publiés dans le superadmin et sauvegardés (serveur / navigateur). */
+var PRODUCTS=[];
 var CATS=['Tous','Or','Forex','Crypto','Indices','Utilitaires'];
 var curCat='Tous', cart=[], curView='home', quoteService='Service de codage', payMethod='whop';
 
@@ -2148,7 +2125,7 @@ function setPay(m){
 }
 function checkout(){
  if(!cart.length){toast('Ton panier est vide.');return;}
- var via=payMethod==='crypto'?'NOWPayments (crypto)':'Whop Payments';
+ var via=payMethod==='crypto'?'Crypto':L('Carte bancaire','Bank card');
  cart=[];renderCart();closeAll();
  toast('Commande simulée via '+via+' : tes licences apparaîtraient dans ton espace client.');
  setTimeout(function(){go('client');},700);
@@ -2610,7 +2587,7 @@ renderCart=function(){
 };
 checkout=function(){
  if(!cart.length){toast(L('Ton panier est vide.','Your cart is empty.'));return;}
- var via=payMethod==='crypto'?'NOWPayments (crypto)':'Whop Payments';
+ var via=payMethod==='crypto'?'Crypto':L('Carte bancaire','Bank card');
  var items=cart.map(function(i){var p=PRODUCTS.filter(function(x){return x.id===i.id;})[0];
   return {name:p.name,mode:i.mode,price:i.mode==='rent'?p.rent:p.buy};});
  var total=items.reduce(function(a,i){return a+i.price;},0);
@@ -2751,7 +2728,7 @@ Object.assign(I18N,{
 "Support et prix prestataires":"Support and provider price","Lien support Telegram":"Telegram support link","Lien WhatsApp":"WhatsApp link",
 "Prix prestataires sans IB (€/mois)":"Provider price without IB (€/month)","Enregistrer les réglages":"Save settings",
 "Les liens et le prix principal sont mis à jour immédiatement et sauvegardés automatiquement.":"Links and the main price update immediately and are saved automatically.",
-"Carte bancaire via Whop":"Bank card via Whop","Crypto : BTC, ETH ou USDT":"Crypto: BTC, ETH or USDT","Payer avec Whop Payments":"Pay with Whop Payments"
+"Paiement sécurisé par carte":"Secure card payment","Crypto : BTC, ETH ou USDT":"Crypto: BTC, ETH or USDT","Payer par carte bancaire":"Pay by card"
 });
 Object.assign(I18N_ATTR,{
 "Aperçu du prototype":"Prototype preview","Format d’aperçu":"Preview format","Thème d’aperçu":"Preview theme",
@@ -2847,7 +2824,7 @@ myLicences=function(){
 var _setPay=setPay;
 setPay=function(m){
  _setPay(m);
- $('checkoutBtn').textContent=m==='crypto'?L('Payer en crypto avec NOWPayments','Pay in crypto with NOWPayments'):L('Payer avec Whop Payments','Pay with Whop Payments');
+ $('checkoutBtn').textContent=m==='crypto'?L('Payer en crypto','Pay with crypto'):L('Payer par carte bancaire','Pay by card');
 };
 function cartTotalValue(){return cart.reduce(function(a,i){var p=PRODUCTS.filter(function(x){return x.id===i.id;})[0];return a+(i.mode==='rent'?p.rent:p.buy);},0);}
 checkout=function(){
@@ -2856,7 +2833,7 @@ checkout=function(){
  var total=items.reduce(function(a,i){return a+i.price;},0);
  var provider=payMethod==='crypto'?'now':'whop';
  var order={id:'CMD-'+(323+DB.orders.length),client:'Alex Martin',mail:'client@exemple.fr',items:items,total:total,
-  pay:provider==='now'?'NOWPayments (crypto)':'Whop Payments',status:'pending',date:L('Aujourd’hui','Today'),mine:true};
+  pay:provider==='now'?'Crypto':L('Carte bancaire','Bank card'),status:'pending',date:L('Aujourd’hui','Today'),mine:true};
  DB.orders.unshift(order);
  var payment={id:'PAY-'+(504+DB.payments.length),orderId:order.id,client:order.client,mail:order.mail,provider:provider,amount:total,status:'pending',asset:provider==='now'?currentCrypto:'Carte',date:order.date};
  DB.payments.unshift(payment);
@@ -2881,7 +2858,7 @@ function paySummary(p){
 function renderWhopFlow(){
  var p=paymentById(currentPaymentId);if(!p)return;
  $('checkoutFlow').innerHTML='<div style="display:flex;justify-content:space-between;gap:14px;align-items:start"><div>'
-  +'<span class="tag">Whop Payments</span><h3 style="font-size:27px;margin:12px 0 6px">'+L('Payer par carte avec Whop','Pay by card with Whop')+'</h3>'
+  +'<span class="tag">'+L('Carte bancaire','Bank card')+'</span><h3 style="font-size:27px;margin:12px 0 6px">'+L('Payer par carte bancaire','Pay by card')+'</h3>'
   +'<p class="muted">'+L('Parcours de démonstration : aucun paiement réel, aucune carte débitée.','Demo flow: no real payment and no card charged.')+'</p></div>'
   +'<button class="x" onclick="go(\'cart\')" aria-label="'+L('Fermer','Close')+'">✕</button></div>'
   +'<form class="pay-flow" style="margin-top:20px" onsubmit="submitWhop(event)">'+paySummary(p)
@@ -2889,13 +2866,13 @@ function renderWhopFlow(){
   +'<div class="field"><label for="whopCard">'+L('Numéro de carte de démonstration','Demo card number')+'</label><input id="whopCard" inputmode="numeric" autocomplete="cc-number" required value="4242 4242 4242 4242"></div>'
   +'<div class="f2"><div class="field"><label for="whopExpiry">'+L('Expiration','Expiry')+'</label><input id="whopExpiry" required value="12/28"></div>'
   +'<div class="field"><label for="whopCvc">CVC</label><input id="whopCvc" inputmode="numeric" required value="123"></div></div>'
-  +'<button class="btn solid" type="submit" style="width:100%">'+L('Payer','Pay')+' '+money(p.amount)+' '+L('avec Whop Payments','with Whop Payments')+'</button>'
+  +'<button class="btn solid" type="submit" style="width:100%">'+L('Payer','Pay')+' '+money(p.amount)+' '+L('par carte bancaire','by card')+'</button>'
   +'<p class="small muted" style="text-align:center">'+L('La commande reste « en attente » dans ton espace client et le superadmin jusqu’à confirmation.','The order stays “pending” in your client area and the super admin until confirmation.')+'</p></form>';
 }
 function submitWhop(e){
  e.preventDefault();var p=paymentById(currentPaymentId);if(!p)return;
  $('checkoutFlow').innerHTML='<div style="text-align:center;padding:28px 8px"><div class="spinner" aria-hidden="true"></div>'
-  +'<h3 style="font-size:24px;margin:14px 0 8px">'+L('Whop Payments traite le paiement…','Whop Payments is processing…')+'</h3>'
+  +'<h3 style="font-size:24px;margin:14px 0 8px">'+L('Paiement par carte en cours…','Card payment in progress…')+'</h3>'
   +'<p class="muted">'+L('Confirmation simulée du paiement par carte.','Simulated card payment confirmation.')+'</p></div>';
  setTimeout(function(){validatePayment(p.id);},950);
 }
@@ -2917,7 +2894,7 @@ function renderNowFlow(){
  p.asset=currentCrypto;
  var amt=cryptoAmount(p),amtTxt=currentCrypto==='USDT'?amt.toFixed(2):amt.toFixed(6);
  $('checkoutFlow').innerHTML='<div style="display:flex;justify-content:space-between;gap:14px;align-items:start"><div>'
-  +'<span class="tag">NOWPayments · Crypto</span><h3 style="font-size:27px;margin:12px 0 6px">'+L('Payer en crypto avec NOWPayments','Pay in crypto with NOWPayments')+'</h3>'
+  +'<span class="tag">Crypto</span><h3 style="font-size:27px;margin:12px 0 6px">'+L('Payer en crypto','Pay with crypto')+'</h3>'
   +'<p class="muted">'+L('Choisis ta cryptomonnaie, puis simule la confirmation. Adresse et QR de démonstration : ne rien envoyer.','Choose your cryptocurrency, then simulate confirmation. Demo address and QR: do not send anything.')+'</p></div>'
   +'<button class="x" onclick="go(\'cart\')" aria-label="'+L('Fermer','Close')+'">✕</button></div>'
   +'<div class="pay-flow" style="margin-top:20px">'+paySummary(p)
@@ -2931,7 +2908,7 @@ function renderNowFlow(){
   +'<div class="address-box"><code id="nowAddress">'+cryptoAddress()+'</code><button class="btn ghost sm" type="button" onclick="copyNowAddress()">'+L('Copier','Copy')+'</button></div>'
   +'<div class="fee-note"><span class="ic">◷</span><p><b>'+L('Statut : en attente de confirmation.','Status: awaiting confirmation.')+'</b> '
   +L('La commande est déjà visible dans ton espace client et le superadmin.','The order is already visible in your client area and the super admin.')+'</p></div>'
-  +'<button class="btn solid" type="button" style="width:100%;position:sticky;bottom:0;box-shadow:var(--shadow)" onclick="validatePayment(\''+p.id+'\')">'+L('Simuler la confirmation NOWPayments','Simulate NOWPayments confirmation')+'</button>'
+  +'<button class="btn solid" type="button" style="width:100%;position:sticky;bottom:0;box-shadow:var(--shadow)" onclick="validatePayment(\''+p.id+'\')">'+L('Simuler la confirmation crypto','Simulate crypto confirmation')+'</button>'
   +'</div>';
  renderAll();
 }
@@ -2946,10 +2923,10 @@ function validatePayment(paymentId){
  p.status='confirmed';var o=orderById(p.orderId);
  if(o)o.status=o.items.some(function(i){return i.mode==='rent';})?'active':'paid';
  renderAll();
- $('checkoutFlow').innerHTML='<div style="text-align:center;padding:18px 4px"><span class="tag">'+(p.provider==='now'?'NOWPayments':'Whop Payments')+'</span>'
+ $('checkoutFlow').innerHTML='<div style="text-align:center;padding:18px 4px"><span class="tag">'+(p.provider==='now'?'Crypto':L('Carte bancaire','Bank card'))+'</span>'
   +'<div style="width:72px;height:72px;border-radius:50%;background:var(--inv);color:var(--inv-ink);display:grid;place-items:center;font-size:34px;font-weight:800;margin:22px auto">✓</div>'
   +'<h3 style="font-size:27px;margin-bottom:8px">'+L('Paiement confirmé (simulation)','Payment confirmed (simulation)')+'</h3>'
-  +'<p class="muted">'+p.id+' · '+money(p.amount)+' · '+esc(p.provider==='now'?('NOWPayments · '+p.asset):'Whop Payments')+'<br>'
+  +'<p class="muted">'+p.id+' · '+money(p.amount)+' · '+esc(p.provider==='now'?('Crypto · '+p.asset):L('Carte bancaire','Bank card'))+'<br>'
   +L('Licence active dans ton espace client, commande confirmée dans le superadmin.','Licence active in your client area, order confirmed in the super admin.')+'</p>'
   +'<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:24px">'
   +'<button class="btn solid" onclick="goClientTab(\'c-robots\')">'+L('Voir mes licences','View my licences')+'</button>'
@@ -2984,7 +2961,7 @@ renderClient=function(){
 function renderPaymentsAdmin(){
  if(!$('adminPayments'))return;
  $('adminPayments').innerHTML=DB.payments.length?DB.payments.map(function(p){
-  return '<div class="rowline"><div class="grow"><b>'+(p.provider==='now'?'NOWPayments':'Whop Payments')+' · '+money(p.amount)+'</b>'
+  return '<div class="rowline"><div class="grow"><b>'+(p.provider==='now'?'Crypto':L('Carte bancaire','Bank card'))+' · '+money(p.amount)+'</b>'
    +'<div class="small muted">'+p.id+' · '+p.orderId+' · '+esc(p.client)+' · '+esc(p.mail)+' · '+esc(p.asset)+' · '+p.date+'</div></div>'
    +statusSelect(PSTATUS,p.status,"setPaymentStatus('"+p.id+"',this.value)")+'</div>';
  }).join(''):emptyBox('Aucun paiement pour le moment.','No payments yet.');
@@ -3148,7 +3125,7 @@ Object.assign(I18N,{
 "Tes robots":"Your robots","Licence automatique.":"Automatic licence.",
 "Location = licence 1 mois avec date d’expiration automatique. Achat = licence à vie. La clé apparaît dans ton espace client dès le paiement confirmé.":"Rental = 1-month licence with automatic expiry date. Purchase = lifetime licence. The key appears in your client area as soon as payment is confirmed.",
 "Récapitulatif":"Summary","Total aujourd’hui":"Total today","Continuer mes achats":"Continue shopping",
-"Paiement par Whop Payments ou en crypto via NOWPayments.":"Pay with Whop Payments or in crypto via NOWPayments.",
+"Paiement par carte bancaire ou en crypto.":"Pay by card or with crypto.",
 "← Retour au panier":"← Back to cart","Paiement":"Checkout",
 "Finalise ta commande ci-dessous. Dès la confirmation, ta licence robot est créée automatiquement dans ton espace client.":"Complete your order below. As soon as it is confirmed, your robot licence is created automatically in your client area.",
 "Un souci pendant le paiement ?":"A problem during checkout?",
@@ -3312,17 +3289,17 @@ renderWhopFlow=function(){
  if(!configured.length){_renderWhopFlow12();return;}
  var first=configured[0];
  $('checkoutFlow').innerHTML='<div style="display:flex;justify-content:space-between;gap:14px;align-items:start"><div>'
-  +'<span class="tag">Whop Payments · Checkout</span><h3 style="font-size:27px;margin:12px 0 6px">'
-  +L('Payer par carte avec Whop','Pay by card with Whop')+'</h3>'
-  +'<p class="muted">'+L('Checkout Whop configuré dans le superadmin pour ce robot : paie directement ci-dessous, ou ouvre-le en plein écran.','Whop checkout configured in the super admin for this robot: pay directly below, or open it full screen.')+'</p></div>'
+  +'<span class="tag">'+L('Carte bancaire','Bank card')+'</span><h3 style="font-size:27px;margin:12px 0 6px">'
+  +L('Payer par carte bancaire','Pay by card')+'</h3>'
+  +'<p class="muted">'+L('Paie par carte directement ci-dessous, ou ouvre le paiement en plein écran.','Pay by card directly below, or open the payment full screen.')+'</p></div>'
   +'<button class="x" onclick="go(\'cart\')" aria-label="'+L('Fermer','Close')+'">✕</button></div>'
   +'<div class="pay-flow" style="margin-top:20px">'+paySummary(p)
   +'<iframe class="whop-frame" src="'+esc(first.whopUrl)+'" title="Whop Checkout — '+esc(first.name)+'" loading="lazy" allow="payment" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"></iframe>'
   +configured.map(function(prod){
     return '<a class="btn '+(prod===first?'ghost':'solid')+'" style="width:100%" href="'+esc(prod.whopUrl)+'" target="_blank" rel="noopener">'
-     +L('Ouvrir le checkout Whop','Open Whop checkout')+' — '+esc(prod.name)+(prod.whopPlan?' · '+esc(prod.whopPlan):'')+' ↗</a>';
+     +L('Ouvrir le paiement par carte','Open card payment')+' — '+esc(prod.name)+(prod.whopPlan?' · '+esc(prod.whopPlan):'')+' ↗</a>';
    }).join('')
-  +'<div class="fee-note"><span class="ic">◷</span><p><b>'+L('Après ton paiement Whop, reviens ici.','After your Whop payment, come back here.')+'</b> '
+  +'<div class="fee-note"><span class="ic">◷</span><p><b>'+L('Après ton paiement, reviens ici.','After your payment, come back here.')+'</b> '
   +L('En production, le webhook Whop confirmera automatiquement la commande et générera ta licence. Dans ce prototype, confirme ci-dessous pour générer la licence de démonstration.','In production, the Whop webhook will automatically confirm the order and generate your licence. In this prototype, confirm below to generate the demo licence.')+'</p></div>'
   +'<button class="btn solid" type="button" style="width:100%" onclick="validatePayment(\''+p.id+'\')">'
   +L('J’ai terminé le paiement Whop — activer ma licence (simulation)','I finished the Whop payment — activate my licence (simulation)')+'</button>'
@@ -3777,7 +3754,7 @@ function renderRobotDetail(){
   +'<p><span class="lic-badge">'+L('Licence à vie','Lifetime licence')+'</span></p>'
   +'<p>'+L('Paiement unique : licence '+platformOf(p)+' à vie, aucune expiration, aucun renouvellement. La clé est générée automatiquement après confirmation.','One-time payment: lifetime '+platformOf(p)+' licence, no expiry, no renewal. The key is generated automatically after confirmation.')+'</p>'
   +'<button class="btn" onclick="addCart(\''+p.id+'\',\'buy\')">'+L('Acheter à vie','Buy lifetime')+' · '+money(p.buy)+'</button></div>'
-  +'<p class="small muted" style="text-align:center">'+L('Tarif de location de démonstration dans ce prototype. Paiement Whop Payments ou crypto NOWPayments.','Demo rental price in this prototype. Pay with Whop Payments or NOWPayments crypto.')+'</p>';
+  +'<p class="small muted" style="text-align:center">'+L('Tarif de location de démonstration dans ce prototype. Paiement par carte bancaire ou en crypto.','Demo rental price in this prototype. Pay by card or with crypto.')+'</p>';
  $('robotDetail').innerHTML=
   '<div class="rd-back"><button class="btn ghost sm" type="button" onclick="go(\'market\')">← '+L('Retour à la marketplace','Back to the marketplace')+'</button></div>'
   +'<div class="rd-head"><span class="tag">'+esc(LANG==='en'?(p.catEn||p.cat):p.cat)+' · '+esc(platformOf(p))+'</span>'
@@ -4533,7 +4510,7 @@ checkout=function(){
  var total=items.reduce(function(a,i){return a+i.price;},0);
  var provider=payMethod==='crypto'?'now':'whop';
  var order={id:'CMD-'+(323+DB.orders.length),client:name,mail:email,items:items,total:total,
-  pay:provider==='now'?'NOWPayments (crypto)':'Whop Payments',status:'pending',
+  pay:provider==='now'?'Crypto':L('Carte bancaire','Bank card'),status:'pending',
   date:L('Aujourd’hui','Today'),mine:clientSession.email===email};
  DB.orders.unshift(order);
  var payment={id:'PAY-'+(504+DB.payments.length),orderId:order.id,client:name,mail:email,provider:provider,
@@ -4887,7 +4864,7 @@ renderRobotDetail=function(){
   buyOpts+='<p class="small muted" style="text-align:center">'
    +((rent&&buy)?L('Deux choix : location 1 mois ou achat à vie. ','Two choices: 1-month rental or lifetime purchase. ')
                 :L('Offre unique pour ce robot : '+offersLabel(p).toLowerCase()+'. ','Single offer for this robot: '+offersLabel(p).toLowerCase()+'. '))
-   +L('Paiement Whop Payments ou crypto NOWPayments.','Pay with Whop Payments or NOWPayments crypto.')+'</p>';
+   +L('Paiement par carte bancaire ou en crypto.','Pay by card or with crypto.')+'</p>';
  }
  $('robotDetail').innerHTML=
   '<div class="rd-back"><button class="btn ghost sm" type="button" onclick="go(\'market\')">← '+L('Retour à la marketplace','Back to the marketplace')+'</button></div>'
@@ -6178,8 +6155,8 @@ renderClient=function(){
  if(!mineOrders.length&&$('clientOrders')){
   $('clientOrders').innerHTML='<div class="empty glass empty-cta"><b>'
    +L('Aucun achat ni location pour le moment.','No purchase or rental yet.')+'</b>'
-   +'<p>'+L('Quand tu achèteras ou loueras un robot avec '+esc(clientSession.email)+', ta commande, ton paiement (Whop Payments ou NOWPayments) et ta licence seront rattachés ici.',
-            'When you buy or rent a robot with '+esc(clientSession.email)+', your order, payment (Whop Payments or NOWPayments) and licence will be linked here.')+'</p>'
+   +'<p>'+L('Quand tu achèteras ou loueras un robot avec '+esc(clientSession.email)+', ta commande, ton paiement (carte bancaire ou crypto) et ta licence seront rattachés ici.',
+            'When you buy or rent a robot with '+esc(clientSession.email)+', your order, payment (card or crypto) and licence will be linked here.')+'</p>'
    +'<div class="cta-row"><a class="btn solid sm" href="#/market" data-go="market">'+L('Découvrir les robots','Discover the robots')+'</a></div></div>';
  }
 };
@@ -8170,7 +8147,7 @@ function startRealCheckout(provider,email,name){
   if(result.ok&&/^https:\/\//i.test(String(url))){
    var order={id:'CMD-'+(323+DB.orders.length),client:name,mail:email,
     items:[{id:p.id,name:p.name,mode:i.mode,price:price}],total:price,
-    pay:provider==='nowpayments'?'NOWPayments (crypto)':'Whop Payments',
+    pay:provider==='nowpayments'?'Crypto':L('Carte bancaire','Bank card'),
     status:'pending',date:L('Aujourd’hui','Today'),
     mine:clientSession.email===email,real:true};
    DB.orders.unshift(order);
@@ -8182,7 +8159,7 @@ function startRealCheckout(provider,email,name){
    cart=[];renderCart();closeAll();renderAll();go('checkout');
    if($('checkoutFlow'))$('checkoutFlow').innerHTML=
     '<div style="text-align:center;padding:22px 6px">'
-    +'<span class="tag">'+(provider==='nowpayments'?'NOWPayments':'Whop Payments')+'</span>'
+    +'<span class="tag">'+(provider==='nowpayments'?'Crypto':L('Carte bancaire','Bank card'))+'</span>'
     +'<h3 style="font-size:26px;margin:14px 0 8px">'
     +L('Redirection vers le paiement sécurisé…','Redirecting to secure checkout…')+'</h3>'
     +'<p class="muted">'+esc(p.name)+' — '+modeLabel(i.mode)+' · '+money(price)
@@ -8241,12 +8218,12 @@ checkout=function(){
    return;
   }
   simPayNote=h.present
-   ?L((provider==='whop'?'Whop Payments':'NOWPayments')
+   ?L((provider==='whop'?L('Le paiement par carte bancaire','Card payment'):L('Le paiement en crypto','Crypto payment'))
       +' n’est pas encore configuré côté serveur (variables Render à remplir dans le superadmin → Paiements) : ce parcours est une simulation, aucune carte ni crypto ne sera débitée.',
-      (provider==='whop'?'Whop Payments':'NOWPayments')
+      (provider==='whop'?'Card payment':'Crypto payment')
       +' is not configured on the server yet (Render variables to fill in super admin → Payments): this flow is a simulation, no card or crypto will be charged.')
-   :L('Le serveur de paiement n’est pas détecté ici (aperçu) : ce parcours est une simulation. Sur edgefx.fr, dès que Whop / NOWPayments sont configurés côté serveur, le paiement réel démarre automatiquement au prix du robot.',
-      'The payment server is not detected here (preview): this flow is a simulation. On edgefx.fr, once Whop / NOWPayments are configured on the server, real checkout starts automatically at the robot’s price.');
+   :L('Le serveur de paiement n’est pas détecté ici (aperçu) : ce parcours est une simulation. Sur edgefx.fr, dès que le paiement par carte et en crypto est configuré côté serveur, le paiement réel démarre automatiquement au prix du robot.',
+      'The payment server is not detected here (preview): this flow is a simulation. On edgefx.fr, once card and crypto payments are configured on the server, real checkout starts automatically at the robot’s price.');
   _checkout19();
   addSimPayNote();
  });
@@ -8777,6 +8754,221 @@ if(window.MutationObserver){
 if(LANG==='en')applyLang();
 syncBrowserChrome();
 syncViewMode26();
+</script>
+
+
+<style>
+/* ===== v27 : espace client plein ecran mobile + choix paiement sans scroll ===== */
+.site-state-status.save-error{background:var(--inv);color:var(--inv-ink);border-radius:16px;
+ padding:15px 17px;font-weight:800}
+.site-state-status .save-retry{display:inline-flex;align-items:center;min-height:44px;margin-top:11px;
+ padding:9px 17px;border-radius:12px;border:1.5px solid var(--inv-ink);background:transparent;
+ color:var(--inv-ink);font-weight:800;font-size:14px;cursor:pointer}
+.site-state-status .save-retry:active{transform:scale(.96)}
+.paybar-methods,.paybar-row{display:none}
+@media(max-width:860px){
+ /* espace client : plein ecran, app bars haut et bas cachees (focus-mode),
+    connexion / inscription / espace connecte sans distraction */
+ body.view-client{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+ #view-client .wrap{padding-bottom:34px}
+ #view-client .client-gate{min-height:calc(100dvh - 118px - env(safe-area-inset-top,0px) - max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  padding:14px 0 18px}
+ body.view-client .pagehead{padding:20px 0 14px}
+ body.view-client .pagehead h1{font-size:31px}
+ #view-client .shell{padding-bottom:8px;gap:14px}
+ #view-client .side button{min-height:54px}
+ #view-client .kpis{gap:10px}
+ /* panier : choix carte / crypto dans la barre fixe, visible sans scroll */
+ body.view-cart .cart-paybar{flex-direction:column;align-items:stretch;gap:10px;
+  padding-top:12px}
+ .paybar-methods{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+ .paybar-method{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;
+  padding:10px 8px;border-radius:15px;border:1.5px solid var(--line2);background:var(--bg);
+  color:var(--ink);font-weight:800;font-size:15px;cursor:pointer;transition:background .18s,color .18s,transform .15s}
+ .paybar-method .pic{font-size:17px;line-height:1}
+ .paybar-method.on{background:var(--inv);color:var(--inv-ink);border-color:transparent}
+ .paybar-method:active{transform:scale(.97)}
+ .paybar-row{display:flex;align-items:center;gap:14px}
+ #view-cart .checkout-grid{padding-bottom:212px}
+ #view-cart .rowline{padding:12px 0}
+ #view-cart .fee-note{margin-top:12px!important}
+}
+@media(prefers-reduced-motion:reduce){.paybar-method{transition:none}}
+</style>
+<script>
+/* ===== v27 : plein ecran mobile client + paiement carte/crypto sans scroll
+   - espace client (connexion, inscription, connecte) : header et app bar
+     caches sur mobile, bouton retour, aucun bouton Telegram/WhatsApp
+   - panier mobile : choix « Carte bancaire / Crypto » directement dans la
+     barre fixe du bas, visible sans aucun scroll, bouton renomme
+     « Payer par carte bancaire » / « Payer en crypto »
+   - robots : aucun robot par defaut dans le code (PRODUCTS vide) ; seuls
+     les robots de l'etat sauvegarde serveur/navigateur s'affichent
+   - sauvegarde admin : echec affiche en pleine largeur avec bouton
+     Reessayer / Se reconnecter ; a la premiere connexion admin quand le
+     serveur n'a encore aucun etat, l'etat courant est enregistre tout de
+     suite (session admin serveur prouvee, plus de 401 silencieux) */
+Object.assign(I18N,{
+ "carte bancaire":"bank card","crypto":"crypto",
+ "Paiements : carte bancaire · crypto":"Payments: bank card · crypto",
+ "Tu choisis ton moyen de paiement à chaque commande : carte bancaire ou crypto.":
+  "Choose your payment method at each order: bank card or crypto.",
+ "Paiement en cryptomonnaies":"Payment in cryptocurrencies",
+ "Espace client":"Client area","Accueil":"Home",
+ "Prix mensuel et prix à vie propres à chaque robot. Clique sur un robot pour voir sa fiche complète. Paiement par":
+  "Monthly and lifetime prices are specific to each robot. Click a robot to see its full page. Pay by",
+ "ou en":"or with",
+ "Le trading comporte un risque de perte en capital. Les robots, stratégies et performances passées présentés sur cette page ne garantissent aucun résultat futur. Ne trade jamais avec de l'argent que tu ne peux pas te permettre de perdre, et teste toute stratégie en compte démo avant de l'utiliser en réel. Paiement par carte bancaire ou en crypto.":
+  "Trading involves a risk of losing capital. The robots, strategies and past performance shown on this page do not guarantee any future results. Never trade with money you cannot afford to lose, and test every strategy on a demo account before using it live. Pay by card or with crypto."
+});
+
+/* --- barre retour de l'espace client (mobile plein ecran) --- */
+var clientTopBar27=document.createElement('div');
+clientTopBar27.className='focus-topbar';
+clientTopBar27.innerHTML='<button class="backbtn" type="button" onclick="go(\'home\')" '
+ +'aria-label="'+L('Retour à l’accueil','Back to home')+'"><span aria-hidden="true">←</span> '
+ +'<span id="clientBackLbl">'+L('Retour','Back')+'</span></button>'
+ +'<b id="clientTopTitle">'+L('Espace client','Client area')+'</b>'
+ +'<span class="focus-topbar-spacer" aria-hidden="true"></span>';
+(function(){
+ var wrap=document.querySelector('#view-client .wrap');
+ if(wrap)wrap.insertBefore(clientTopBar27,wrap.firstChild);
+})();
+
+function syncViewMode27(){
+ var b=document.body;if(!b)return;
+ b.classList.toggle('view-client',curView==='client');
+ b.classList.toggle('view-cart',curView==='cart');
+ b.classList.toggle('view-checkout',curView==='checkout');
+ b.classList.toggle('focus-mode',
+  curView==='cart'||curView==='checkout'||curView==='client');
+ b.classList.toggle('client-auth',
+  curView==='client'&&!(window.clientSession&&clientSession.email));
+ syncPayBar27();
+}
+var _go27=go;
+go=function(v){_go27(v);syncViewMode27();};
+var _renderClient27=renderClient;
+renderClient=function(){_renderClient27();syncViewMode27();};
+var _renderClientGate27=renderClientGate;
+renderClientGate=function(){_renderClientGate27();syncViewMode27();};
+
+/* --- barre de paiement fixe : choix du moyen + total + payer --- */
+var payBar27=document.querySelector('.cart-paybar');
+if(payBar27){
+ payBar27.innerHTML=
+  '<div class="paybar-methods" role="radiogroup" aria-label="'+L('Moyen de paiement','Payment method')+'">'
+  +'<button type="button" class="paybar-method" id="payBarCard" role="radio" aria-checked="true" onclick="setPay(\'whop\')">'
+  +'<span class="pic" aria-hidden="true">▭</span><span id="payBarCardLbl">'+L('Carte bancaire','Bank card')+'</span></button>'
+  +'<button type="button" class="paybar-method" id="payBarCrypto" role="radio" aria-checked="false" onclick="setPay(\'crypto\')">'
+  +'<span class="pic" aria-hidden="true">₿</span><span>Crypto</span></button></div>'
+  +'<div class="paybar-row"><div class="cart-paybar-total"><span id="payBarTotalLbl">'
+  +L('Total','Total')+'</span><b id="cartPayTotal" class="mono">0,00 €</b></div>'
+  +'<button type="button" class="btn solid" id="cartPayBtn" onclick="checkout()"></button></div>';
+}
+function payLabel27(){
+ return payMethod==='crypto'
+  ?L('Payer en crypto','Pay with crypto')
+  :L('Payer par carte bancaire','Pay by card');
+}
+function syncPayBar27(){
+ if(!payBar27)return;
+ var has=typeof cart!=='undefined'&&cart.length>0;
+ payBar27.hidden=!(curView==='cart'&&has);
+ var t=$('cartTotal'),pt=$('cartPayTotal');
+ if(t&&pt)pt.textContent=t.textContent;
+ var card=$('payBarCard'),crypto=$('payBarCrypto');
+ if(card){card.classList.toggle('on',payMethod!=='crypto');
+  card.setAttribute('aria-checked',payMethod!=='crypto'?'true':'false');}
+ if(crypto){crypto.classList.toggle('on',payMethod==='crypto');
+  crypto.setAttribute('aria-checked',payMethod==='crypto'?'true':'false');}
+ var btn=$('checkoutBtn'),pb=$('cartPayBtn');
+ if(pb){
+  pb.textContent=(btn&&btn.disabled)?btn.textContent:payLabel27();
+  pb.disabled=!!(btn&&btn.disabled);
+  pb.style.opacity=(btn&&btn.disabled)?'.55':'';
+ }
+}
+var _setPay27=setPay;
+setPay=function(m){
+ _setPay27(m);
+ var btn=$('checkoutBtn');
+ if(btn&&!btn.disabled)btn.textContent=payLabel27();
+ syncPayBar27();
+};
+var _renderCart27=renderCart;
+renderCart=function(){_renderCart27();syncPayBar27();};
+if(window.MutationObserver){
+ var mo27=new MutationObserver(syncPayBar27);
+ ['checkoutBtn','cartTotal'].forEach(function(id){
+  var el=$(id);if(el)mo27.observe(el,{childList:true,characterData:true,subtree:true,attributes:true});
+ });
+}
+
+/* --- sauvegarde admin : echec impossible a manquer + reessai --- */
+function retrySiteSave27(){
+ if(typeof backendState!=='undefined'&&backendState.present
+    &&!(window.adminServer&&adminServer.authed)){
+  adminAuthed=false;syncAdminGate();
+  toast(L('Reconnecte-toi au superadmin : la sauvegarde repartira automatiquement sur le serveur.',
+          'Sign in to the super admin again: saving will resume automatically on the server.'));
+  var i=$('adminPassword');if(i)setTimeout(function(){i.focus();},80);
+  return;
+ }
+ siteState.errorKind='';saveSiteStateNow();
+}
+var _updateSiteStateStatus27=updateSiteStateStatus;
+updateSiteStateStatus=function(){
+ _updateSiteStateStatus27();
+ var el=$('siteStateStatus');if(!el)return;
+ var failed=!!siteState.errorKind;
+ el.classList.toggle('save-error',failed);
+ if(failed&&!el.querySelector('.save-retry')){
+  var b=document.createElement('button');
+  b.type='button';b.className='save-retry';
+  b.textContent=(siteState.errorKind==='login')
+   ?L('Se reconnecter pour sauvegarder','Sign in again to save')
+   :L('Réessayer la sauvegarde','Retry saving');
+  b.onclick=retrySiteSave27;
+  el.appendChild(document.createElement('br'));
+  el.appendChild(b);
+ }
+};
+/* premiere connexion admin, serveur sans etat : on enregistre l'etat
+   courant immediatement, ce qui prouve la session admin serveur et
+   verrouille la liste des robots telle qu'elle est affichee */
+var _adminLogin27=adminLogin;
+adminLogin=function(e){
+ var r=_adminLogin27(e);
+ Promise.resolve(r).then(function(){
+  if(adminAuthed&&typeof backendState!=='undefined'&&backendState.present
+     &&siteState.loadSettled&&siteState.source==='server-empty'
+     &&!siteState.dirty&&!siteState.saving){
+   saveSiteStateNow();
+  }
+  updateSiteStateStatus();
+ });
+ return r;
+};
+
+/* --- langue : libelles v27 toujours synchronises --- */
+if(typeof applyLang==='function'){
+ var _applyLang27=applyLang;
+ applyLang=function(){
+  _applyLang27();
+  var t=$('clientTopTitle');if(t)t.textContent=L('Espace client','Client area');
+  var bl=$('clientBackLbl');if(bl)bl.textContent=L('Retour','Back');
+  var cl=$('payBarCardLbl');if(cl)cl.textContent=L('Carte bancaire','Bank card');
+  var tl=$('payBarTotalLbl');if(tl)tl.textContent=L('Total','Total');
+  setPay(payMethod);syncViewMode27();updateSiteStateStatus();
+ };
+}
+
+/* init v27 */
+if(LANG==='en'&&typeof applyLang==='function')applyLang();
+setPay(payMethod);
+syncViewMode27();
+updateSiteStateStatus();
 </script>
 
 </body>
