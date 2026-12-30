@@ -28,7 +28,7 @@ window.EDGEFX_TK=(function(){
 <meta name="mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-status-bar-style" id="metaStatusBar" content="black-translucent"/>
-<meta name="apple-mobile-web-app-title" content="EDGEFX"/>
+<meta name="apple-mobile-web-app-title" content="EDGEFX Admin"/>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%230b0b0c'/%3E%3Cpath d='M13 12h35l-7 10H22v5h16l-6 10H22v5h26l-7 10H13z' fill='%23fff'/%3E%3Cpath d='M40 52 54 38v14z' fill='%23fff' opacity='.45'/%3E%3C/svg%3E"/>
 <title>EDGEFX — Marketplace de robots · Codage sur mesure · Service prestataires</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13564,6 +13564,496 @@ renderAdmin=function(){
 /* init v43 */
 injectRelanceBanner();
 renderRelanceBanner();
+if(LANG==='en')applyLang();
+</script>
+<style>
+/* ===== v44 : PWA superadmin iPhone + notifications push =====
+   Carte d'installation/activation dans le superadmin, et experience
+   "application" quand le superadmin est ouvert depuis l'ecran
+   d'accueil (display-mode standalone) : plein ecran sans le chrome
+   du site, barre d'onglets basse type app, zones tactiles larges,
+   planning et relances en premier. */
+.pwa-card{border:1.5px solid var(--line2);border-radius:22px;padding:22px;margin:0 0 18px;
+ background:linear-gradient(160deg,var(--glass2),var(--glass));overflow:hidden}
+.pwa-grid{display:grid;grid-template-columns:1fr 196px;gap:26px;align-items:center}
+.pwa-head{display:flex;align-items:flex-start;gap:14px;flex-wrap:wrap}
+.pwa-head h3{font-size:clamp(21px,2.6vw,27px);font-weight:900;letter-spacing:-.02em;line-height:1.15;flex:1;min-width:220px}
+.pwa-pill{display:inline-flex;align-items:center;gap:7px;padding:6px 13px;border-radius:999px;
+ border:1px solid var(--line2);background:var(--glass3);font-size:12.5px;font-weight:800;white-space:nowrap}
+.pwa-pill .dot{width:8px;height:8px;border-radius:50%;background:var(--faint);flex:none}
+.pwa-pill.on{border-color:rgba(18,128,92,.55)}
+.pwa-pill.on .dot{background:#12805c;box-shadow:0 0 0 4px rgba(18,128,92,.18)}
+.pwa-pill.warn{border-color:rgba(217,45,32,.55)}
+.pwa-pill.warn .dot{background:#d92d20;box-shadow:0 0 0 4px rgba(217,45,32,.16)}
+.pwa-sub{color:var(--muted);font-size:14.5px;line-height:1.6;margin:10px 0 0;max-width:640px}
+.pwa-sub b{color:var(--ink)}
+.pwa-steps{display:grid;gap:9px;margin:18px 0 0;padding:0;list-style:none}
+.pwa-steps li{display:flex;gap:12px;align-items:flex-start;font-size:14.5px;line-height:1.5;color:var(--ink2)}
+.pwa-steps .n{flex:none;width:26px;height:26px;border-radius:50%;background:var(--inv);color:var(--inv-ink);
+ display:grid;place-items:center;font-size:13px;font-weight:900;margin-top:1px}
+.pwa-steps b{color:var(--ink)}
+.pwa-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px;align-items:center}
+.pwa-actions .btn{min-height:52px;padding:14px 24px;font-size:15px}
+.pwa-actions .btn[disabled]{opacity:.45;cursor:not-allowed;box-shadow:none}
+.pwa-note{font-size:13px;color:var(--muted);line-height:1.55;margin-top:12px;max-width:640px}
+.pwa-note.err{color:#d92d20;font-weight:700}
+.pwa-triggers{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.pwa-triggers span{display:inline-flex;align-items:center;gap:7px;padding:7px 12px;border-radius:999px;
+ border:1px solid var(--line);background:var(--glass);font-size:12.5px;font-weight:700;color:var(--ink2)}
+.pwa-triggers svg{width:14px;height:14px;flex:none}
+/* maquette telephone : la notification telle qu'elle arrive */
+.pwa-phone{width:196px;margin-inline:auto;border-radius:34px;border:1.5px solid var(--line2);
+ background:var(--bg);padding:14px 12px 18px;box-shadow:var(--shadow-sm);position:relative}
+.pwa-phone::before{content:"";display:block;width:64px;height:5px;border-radius:99px;
+ background:var(--line2);margin:0 auto 16px}
+.pwa-notif{display:flex;gap:10px;align-items:flex-start;background:var(--glass3);
+ border:1px solid var(--line);border-radius:18px;padding:12px;box-shadow:var(--shadow-sm)}
+.pwa-notif .ic{flex:none;width:34px;height:34px;border-radius:10px;background:#0b0b0c;color:#fff;
+ display:grid;place-items:center}
+.pwa-notif .ic svg{width:19px;height:19px}
+.pwa-notif b{display:block;font-size:13px;line-height:1.3}
+.pwa-notif span{display:block;font-size:12px;color:var(--muted);line-height:1.4;margin-top:2px}
+.pwa-notif time{font-size:11px;color:var(--faint);flex:none}
+.pwa-phone .pwa-home{margin-top:14px;text-align:center;font-size:12px;font-weight:800;color:var(--muted)}
+@media(max-width:860px){
+ .pwa-grid{grid-template-columns:1fr;gap:20px}
+ .pwa-phone{width:210px}
+ .pwa-card{padding:18px 16px}
+ .pwa-actions .btn{flex:1}
+}
+/* champs admin : 16px sur mobile, aucun zoom automatique iOS au focus */
+@media(max-width:860px){
+ #view-admin input,#view-admin select,#view-admin textarea{font-size:16px}
+ #view-admin .side button{min-height:56px;font-size:14.5px}
+}
+/* --- mode application (ouvert depuis l'ecran d'accueil) --- */
+#pwaAdminBar{display:none}
+body.pwa-standalone.pwa-admin-view header,
+body.pwa-standalone.pwa-admin-view footer,
+body.pwa-standalone.pwa-admin-view .tabbar,
+body.pwa-standalone.pwa-admin-view .support-fab{display:none!important}
+body.pwa-standalone.pwa-admin-view{padding-bottom:calc(92px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+body.pwa-standalone.pwa-admin-view #view-admin .wrap{width:calc(100% - 28px);
+ padding-top:calc(10px + env(safe-area-inset-top,0px))}
+body.pwa-standalone.pwa-admin-view #view-admin .pagehead{padding-top:14px!important;padding-bottom:16px!important}
+body.pwa-standalone.pwa-admin-view #view-admin .pagehead h1{font-size:clamp(26px,7vw,34px)}
+body.pwa-standalone.pwa-admin-view #view-admin .side{grid-template-columns:1fr 1fr;gap:6px;padding:10px}
+body.pwa-standalone.pwa-admin-view #view-admin .side button{min-height:58px;font-size:14.5px;border-radius:15px}
+body.pwa-standalone.pwa-admin-view #view-admin .btn{min-height:50px}
+body.pwa-standalone.pwa-admin-view.pwa-authed #pwaAdminBar{
+ display:grid;grid-template-columns:repeat(5,1fr);gap:2px;position:fixed;z-index:300;
+ left:0;right:0;bottom:0;border-top:1px solid var(--line);background:var(--bg);
+ box-shadow:0 -12px 32px var(--glow);
+ padding:8px 8px calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+#pwaAdminBar button{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;
+ min-height:56px;padding:8px 2px;border-radius:14px;font-size:11px;font-weight:800;color:var(--muted)}
+#pwaAdminBar button svg{width:22px;height:22px}
+#pwaAdminBar button.on{background:var(--inv);color:var(--inv-ink)}
+#pwaAdminBar .pwa-badge{position:absolute;top:4px;right:calc(50% - 24px);min-width:20px;height:20px;
+ padding:0 6px;border-radius:999px;background:#d92d20;color:#fff;font-size:11.5px;font-weight:900;
+ display:grid;place-items:center}
+@media(prefers-reduced-motion:reduce){.pwa-pill .dot{box-shadow:none}}
+</style>
+<script>
+/* ===== v44 : PWA superadmin iPhone + notifications push =====
+   Serveur (edgefx.fr) : GET /manifest.webmanifest (EDGEFX Admin,
+   start_url /#/superadmin), GET /sw.js, GET /api/push/key {key},
+   POST /api/push/subscribe (cookie admin requis). Le serveur envoie
+   une notification a chaque vente, nouveau devis, relances
+   quotidiennes et rappel virements de 19h.
+   Cote page : si le backend repond (/api/health), on ajoute le
+   manifest + l'icone Apple dans le head et on enregistre le service
+   worker. Sans backend (apercu / fichier telecharge) : aucun appel
+   vers /sw.js ni manifest, la carte explique que tout s'active sur
+   edgefx.fr. Sur iPhone, les push ne marchent que depuis l'app
+   installee sur l'ecran d'accueil (iOS 16.4+). */
+var pwaState={backend:null,reg:null,subscribed:false,synced:false,
+ busy:false,error:'',installPrompt:null};
+function pwaStandalone(){
+ return window.navigator.standalone===true
+  ||(window.matchMedia
+     &&window.matchMedia('(display-mode: standalone)').matches);
+}
+function pwaIsIos(){
+ var ua=navigator.userAgent||'';
+ return /iPhone|iPad|iPod/.test(ua)
+  ||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+}
+function pwaPermission(){
+ if(!('Notification' in window))return 'unsupported';
+ return Notification.permission;
+}
+function pwaBellSvg(){
+ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"'
+  +' stroke-width="2" stroke-linecap="round" stroke-linejoin="round"'
+  +' aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/>'
+  +'<path d="M10 20a2 2 0 0 0 4 0"/></svg>';
+}
+/* --- manifest + icone Apple, seulement si le backend repond --- */
+function pwaInjectHeadLinks(){
+ if(!document.querySelector('link[rel="manifest"]')){
+  var m=document.createElement('link');
+  m.rel='manifest';m.href='/manifest.webmanifest';
+  document.head.appendChild(m);
+ }
+ if(!document.querySelector('link[rel="apple-touch-icon"]')){
+  var i=document.createElement('link');
+  i.rel='apple-touch-icon';i.href='/icon-192.png';
+  document.head.appendChild(i);
+ }
+}
+function pwaUrlB64ToBytes(b64){
+ var pad='='.repeat((4-b64.length%4)%4);
+ var raw=atob((b64+pad).replace(/-/g,'+').replace(/_/g,'/'));
+ var out=new Uint8Array(raw.length);
+ for(var i=0;i<raw.length;i++)out[i]=raw.charCodeAt(i);
+ return out;
+}
+function pwaPostSubscription(sub){
+ if(typeof apiCall==='function')
+  return apiCall('/api/push/subscribe','POST',sub.toJSON(),9000);
+ return fetch('/api/push/subscribe',{method:'POST',
+  credentials:'same-origin',
+  headers:{'Content-Type':'application/json'},
+  body:JSON.stringify(sub.toJSON())})
+  .then(function(r){return{status:r.status,ok:r.ok};});
+}
+function pwaSyncSubscription(){
+ /* re-depose l'abonnement existant cote serveur (idempotent) :
+    si le serveur a perdu la liste, l'iPhone se re-enregistre tout
+    seul a la prochaine ouverture du superadmin. */
+ if(pwaState.synced||!pwaState.reg||!adminAuthed)return;
+ pwaState.reg.pushManager.getSubscription().then(function(sub){
+  if(!sub)return;
+  pwaState.subscribed=true;
+  return pwaPostSubscription(sub).then(function(r){
+   if(r&&(r.ok||r.status===200||r.status===201))pwaState.synced=true;
+   renderPwaCard();
+  });
+ }).catch(function(){});
+}
+function pwaInitBackend(){
+ if(!/^https?:$/.test(location.protocol)||typeof fetch!=='function'){
+  pwaState.backend=false;renderPwaCard();return;
+ }
+ var probe=(typeof apiCall==='function')
+  ?apiCall('/api/health','GET',undefined,4500)
+  :fetch('/api/health',{credentials:'same-origin'})
+    .then(function(r){return{status:r.status,ok:r.ok};});
+ probe.then(function(r){
+  pwaState.backend=!!(r&&r.status===200);
+  if(!pwaState.backend){renderPwaCard();return;}
+  pwaInjectHeadLinks();
+  if('serviceWorker' in navigator){
+   navigator.serviceWorker.register('/sw.js').then(function(reg){
+    pwaState.reg=reg;
+    if(reg.pushManager){
+     reg.pushManager.getSubscription().then(function(sub){
+      pwaState.subscribed=!!sub;
+      renderPwaCard();pwaSyncSubscription();
+     }).catch(function(){renderPwaCard();});
+    }else renderPwaCard();
+   }).catch(function(){renderPwaCard();});
+  }else renderPwaCard();
+ }).catch(function(){pwaState.backend=false;renderPwaCard();});
+}
+window.addEventListener('beforeinstallprompt',function(e){
+ e.preventDefault();pwaState.installPrompt=e;renderPwaCard();
+});
+function pwaInstallApp(){
+ if(!pwaState.installPrompt)return;
+ pwaState.installPrompt['prompt'](); /* API d'installation PWA, pas un dialogue navigateur */
+ pwaState.installPrompt.userChoice.then(function(){
+  pwaState.installPrompt=null;renderPwaCard();
+ });
+}
+function enablePush(){
+ if(pwaState.busy)return;
+ pwaState.error='';
+ if(pwaState.backend!==true){
+  toast(L('Les notifications s’activent sur edgefx.fr, depuis l’application installée sur ton iPhone.',
+          'Notifications are enabled on edgefx.fr, from the app installed on your iPhone.'));
+  return;
+ }
+ if(!('Notification' in window)||!('serviceWorker' in navigator)
+    ||!('PushManager' in window)){
+  pwaState.error=L('Ce navigateur ne gère pas les notifications push. Sur iPhone : installe d’abord l’application sur l’écran d’accueil (iOS 16.4 ou plus), puis ouvre-la et reviens ici.',
+                   'This browser does not support push notifications. On iPhone: install the app on your Home Screen first (iOS 16.4 or later), open it, then come back here.');
+  renderPwaCard();return;
+ }
+ pwaState.busy=true;renderPwaCard();
+ Notification.requestPermission().then(function(perm){
+  if(perm!=='granted'){
+   pwaState.busy=false;
+   pwaState.error=L('Notifications refusées. Pour les réactiver : Réglages iPhone → Notifications → EDGEFX Admin → Autoriser les notifications.',
+                    'Notifications denied. To re-enable: iPhone Settings → Notifications → EDGEFX Admin → Allow notifications.');
+   renderPwaCard();return null;
+  }
+  var regP=pwaState.reg?Promise.resolve(pwaState.reg)
+   :navigator.serviceWorker.register('/sw.js');
+  return regP.then(function(reg){
+   pwaState.reg=reg;
+   return navigator.serviceWorker.ready;
+  }).then(function(reg){
+   pwaState.reg=reg;
+   var keyP=(typeof apiCall==='function')
+    ?apiCall('/api/push/key','GET',undefined,9000)
+    :fetch('/api/push/key',{credentials:'same-origin'})
+      .then(function(r){return r.json().then(function(d){
+       return{status:r.status,ok:r.ok,data:d};});});
+   return keyP.then(function(r){
+    var key=r&&r.data&&(r.data.key||r.data.publicKey);
+    if(!key)throw new Error('key');
+    return reg.pushManager.subscribe({userVisibleOnly:true,
+     applicationServerKey:pwaUrlB64ToBytes(key)});
+   });
+  }).then(function(sub){
+   return pwaPostSubscription(sub).then(function(r){
+    if(r&&r.status===401)throw new Error('auth');
+    if(!r||!(r.ok||r.status===200||r.status===201))
+     throw new Error('post');
+    pwaState.subscribed=true;pwaState.synced=true;
+    pwaState.busy=false;renderPwaCard();
+    toast(L('Notifications push activées sur cet appareil. Chaque vente, devis et relance arrivera ici.',
+            'Push notifications enabled on this device. Every sale, quote and follow-up will land here.'));
+    if(pwaState.reg&&pwaState.reg.showNotification){
+     pwaState.reg.showNotification('EDGEFX Admin',{
+      body:L('Notifications activées : ventes, devis, relances et rappel virements de 19h.',
+             'Notifications on: sales, quotes, follow-ups and the 7pm transfer reminder.'),
+      icon:'/icon-192.png',badge:'/icon-192.png',
+      tag:'edgefx-push-on'}).catch(function(){});
+    }
+   });
+  });
+ }).catch(function(err){
+  pwaState.busy=false;
+  var msg=(err&&err.message)||'';
+  pwaState.error=msg==='auth'
+   ?L('Session admin expirée : reconnecte-toi au superadmin, puis réactive les notifications.',
+      'Admin session expired: sign in to the super admin again, then re-enable notifications.')
+   :L('Activation impossible pour le moment. Vérifie que tu es bien dans l’application EDGEFX Admin installée sur l’écran d’accueil (iOS 16.4+), connecté au superadmin, puis réessaie.',
+      'Could not enable right now. Make sure you are in the EDGEFX Admin app installed on your Home Screen (iOS 16.4+), signed in to the super admin, then try again.');
+  renderPwaCard();
+ });
+}
+/* --- carte dans le superadmin --- */
+function injectPwaCard(){
+ var content=$('adminContent');
+ if(!content||$('pwaCard'))return;
+ var card=document.createElement('section');
+ card.id='pwaCard';card.className='pwa-card';
+ card.setAttribute('aria-label',
+  L('Application iPhone et notifications push',
+    'iPhone app and push notifications'));
+ var banner=$('relanceBanner');
+ if(banner&&banner.parentNode===content)
+  content.insertBefore(card,banner.nextSibling);
+ else{
+  var kpis=$('adminKpis');
+  if(kpis&&kpis.parentNode===content)content.insertBefore(card,kpis);
+  else content.insertBefore(card,content.firstChild);
+ }
+}
+function renderPwaCard(){
+ var card=$('pwaCard');
+ if(!card)return;
+ if(typeof adminAuthed==='undefined'||!adminAuthed){
+  card.hidden=true;return;
+ }
+ card.hidden=false;
+ var standalone=pwaStandalone(),ios=pwaIsIos();
+ var perm=pwaPermission();
+ var on=pwaState.subscribed&&perm==='granted';
+ var pill,pillCls='';
+ if(pwaState.backend===false){
+  pill=L('Active sur edgefx.fr','Live on edgefx.fr');
+ }else if(perm==='denied'){
+  pill=L('Notifications refusées','Notifications denied');pillCls=' warn';
+ }else if(on){
+  pill=L('Notifications activées sur cet appareil',
+         'Notifications on for this device');pillCls=' on';
+ }else if(standalone){
+  pill=L('Application installée — plus qu’à activer les notifications',
+         'App installed — just enable notifications');
+ }else if(ios){
+  pill=L('À installer sur l’écran d’accueil',
+         'Install on your Home Screen');
+ }else{
+  pill=L('Prête à installer','Ready to install');
+ }
+ var steps='';
+ if(!standalone){
+  steps='<ol class="pwa-steps">'
+   +'<li><span class="n">1</span><span>'
+   +L('Sur ton iPhone, ouvre <b>edgefx.fr/#/superadmin</b> dans <b>Safari</b>.',
+      'On your iPhone, open <b>edgefx.fr/#/superadmin</b> in <b>Safari</b>.')
+   +'</span></li>'
+   +'<li><span class="n">2</span><span>'
+   +L('Touche <b>Partager</b> (le carré avec la flèche), puis <b>« Sur l’écran d’accueil »</b> et <b>Ajouter</b>.',
+      'Tap <b>Share</b> (the square with the arrow), then <b>“Add to Home Screen”</b> and <b>Add</b>.')
+   +'</span></li>'
+   +'<li><span class="n">3</span><span>'
+   +L('Ouvre <b>EDGEFX Admin</b> depuis l’écran d’accueil, connecte-toi, et active les notifications ici même.',
+      'Open <b>EDGEFX Admin</b> from your Home Screen, sign in, and enable notifications right here.')
+   +'</span></li></ol>';
+ }
+ var canEnable=pwaState.backend===true&&perm!=='denied'
+  &&perm!=='unsupported'&&!pwaState.busy;
+ var btnLabel=pwaState.busy
+  ?L('Activation en cours…','Enabling…')
+  :on?L('Resynchroniser cet appareil','Resync this device')
+  :L('Activer les notifications push','Enable push notifications');
+ var actions='<div class="pwa-actions">'
+  +'<button class="btn solid" type="button" onclick="enablePush()"'
+  +(canEnable?'':' disabled')+'>'+pwaBellSvg()+' '+btnLabel+'</button>'
+  +(!standalone&&pwaState.installPrompt
+    ?'<button class="btn ghost" type="button"'
+     +' onclick="pwaInstallApp()">'
+     +L('Installer l’application','Install the app')+'</button>':'')
+  +'</div>';
+ var note='';
+ if(pwaState.error)note='<p class="pwa-note err" role="alert">'
+  +esc(pwaState.error)+'</p>';
+ else if(pwaState.backend===false)
+  note='<p class="pwa-note">'
+   +L('Tu es dans l’aperçu : l’installation et les notifications push fonctionnent sur <b>edgefx.fr</b>, depuis ton iPhone.',
+      'You are in the preview: installation and push notifications work on <b>edgefx.fr</b>, from your iPhone.')
+   +'</p>';
+ else if(ios&&!standalone)
+  note='<p class="pwa-note">'
+   +L('Sur iPhone, Apple n’autorise les notifications push que depuis l’application installée sur l’écran d’accueil (iOS 16.4 ou plus) — pas depuis un onglet Safari. Une fois installée, tu gères tout comme sur PC : planning, relances, commandes, devis, paiements.',
+      'On iPhone, Apple only allows push notifications from the app installed on your Home Screen (iOS 16.4 or later) — not from a Safari tab. Once installed, you manage everything like on desktop: planning, follow-ups, orders, quotes, payments.')
+   +'</p>';
+ else if(perm==='denied')
+  note='<p class="pwa-note">'
+   +L('Pour les réactiver : Réglages iPhone → Notifications → EDGEFX Admin → Autoriser les notifications, puis reviens ici.',
+      'To re-enable: iPhone Settings → Notifications → EDGEFX Admin → Allow notifications, then come back here.')
+   +'</p>';
+ else if(on)
+  note='<p class="pwa-note">'
+   +L('Cet appareil reçoit les notifications. Le superadmin PC reste inchangé : l’application iPhone est ton compagnon de poche, planning et relances en premier.',
+      'This device receives notifications. The desktop super admin is unchanged: the iPhone app is your pocket companion, planning and follow-ups first.')
+   +'</p>';
+ var triggers='<div class="pwa-triggers" aria-label="'
+  +L('Notifications envoyées','Notifications sent')+'">'
+  +[L('Chaque vente','Every sale'),
+     L('Nouveau devis','New quote'),
+     L('Relances chaque jour','Daily follow-ups'),
+     L('Rappel virements 19h','7pm transfer reminder')]
+    .map(function(t){return '<span>'+pwaBellSvg()+esc(t)+'</span>';})
+    .join('')
+  +'</div>';
+ card.innerHTML='<div class="pwa-grid"><div>'
+  +'<div class="pwa-head"><h3>'
+  +L('Ton superadmin dans la poche, notifications comme Shopify.',
+     'Your super admin in your pocket, Shopify-style notifications.')
+  +'</h3><span class="pwa-pill'+pillCls+'"><span class="dot"></span>'
+  +esc(pill)+'</span></div>'
+  +'<p class="pwa-sub">'
+  +L('Installe <b>EDGEFX Admin</b> sur ton iPhone : plein écran, planning et relances en premier, et une <b>notification push à chaque vente</b>, nouveau devis, relance quotidienne et rappel virements de 19h. Impossible d’oublier, hyper organisé pour 2027.',
+     'Install <b>EDGEFX Admin</b> on your iPhone: full screen, planning and follow-ups first, and a <b>push notification for every sale</b>, new quote, daily follow-up and 7pm transfer reminder. Impossible to forget, fully organized for 2027.')
+  +'</p>'
+  +steps+actions+note+triggers
+  +'</div>'
+  +'<div class="pwa-phone" aria-hidden="true">'
+  +'<div class="pwa-notif"><span class="ic">'+pwaBellSvg()+'</span>'
+  +'<div><b>EDGEFX Admin</b><span>'
+  +L('Nouvelle vente — un client vient de payer. Ouvre l’app pour voir la commande.',
+     'New sale — a client just paid. Open the app to see the order.')
+  +'</span></div><time>'+L('maintenant','now')+'</time></div>'
+  +'<div class="pwa-home">EDGEFX Admin</div>'
+  +'</div></div>';
+}
+/* --- barre d'onglets basse, mode application uniquement --- */
+function pwaBarSvg(kind){
+ var paths={
+  planning:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  relance:'<path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 20a2 2 0 0 0 4 0"/>',
+  orders:'<path d="M4 7h16l-1.5 12h-13z"/><path d="M8 10V6a4 4 0 0 1 8 0v4"/>',
+  quotes:'<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h6M9 16h6"/>',
+  sections:'<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>'};
+ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"'
+  +' stroke-width="2" stroke-linecap="round" stroke-linejoin="round"'
+  +' aria-hidden="true">'+(paths[kind]||paths.sections)+'</svg>';
+}
+function injectPwaBar(){
+ if($('pwaAdminBar'))return;
+ var bar=document.createElement('nav');
+ bar.id='pwaAdminBar';
+ bar.setAttribute('aria-label',
+  L('Navigation application admin','Admin app navigation'));
+ bar.innerHTML=
+  '<button type="button" class="on" data-pwa="planning"'
+  +' onclick="pwaBarGo(this,\'planning\')">'
+  +pwaBarSvg('planning')+L('Planning','Planning')+'</button>'
+  +'<button type="button" data-pwa="relances"'
+  +' onclick="pwaBarGo(this,\'relances\')">'
+  +pwaBarSvg('relance')+L('Relances','Follow-ups')
+  +'<span class="pwa-badge" id="pwaRelanceBadge" hidden></span></button>'
+  +'<button type="button" data-pwa="a-orders"'
+  +' onclick="pwaBarGo(this,\'a-orders\')">'
+  +pwaBarSvg('orders')+L('Commandes','Orders')+'</button>'
+  +'<button type="button" data-pwa="a-quotes"'
+  +' onclick="pwaBarGo(this,\'a-quotes\')">'
+  +pwaBarSvg('quotes')+L('Devis','Quotes')+'</button>'
+  +'<button type="button" data-pwa="sections"'
+  +' onclick="pwaBarGo(this,\'sections\')">'
+  +pwaBarSvg('sections')+L('Sections','Sections')+'</button>';
+ document.body.appendChild(bar);
+}
+function pwaBarGo(btn,kind){
+ document.querySelectorAll('#pwaAdminBar button').forEach(function(b){
+  b.classList.toggle('on',b===btn);
+ });
+ if(kind==='planning'){activatePlanningTab();window.scrollTo({top:0,behavior:'smooth'});}
+ else if(kind==='relances'){goRelances();}
+ else if(kind==='sections'){
+  var side=document.querySelector('#view-admin .side');
+  if(side)side.scrollIntoView({behavior:'smooth',block:'start'});
+ }else{
+  var tabBtn=document.querySelector(
+   '#view-admin .side button[data-tab="'+kind+'"]');
+  if(tabBtn)tabBtn.click();
+  var shell=document.querySelector('#view-admin .shell');
+  if(shell)shell.scrollIntoView({behavior:'smooth',block:'start'});
+ }
+}
+function pwaUpdateBadge(){
+ var badge=$('pwaRelanceBadge');
+ if(!badge)return;
+ var n=0;
+ try{n=openRelances().length;}catch(e){n=0;}
+ badge.hidden=!n;
+ badge.textContent=n>99?'99+':String(n);
+}
+function syncPwaChrome(){
+ var adminView=(typeof curView!=='undefined'
+   &&(curView==='superadmin'||curView==='admin'))
+  ||!!document.querySelector('#view-admin.on');
+ document.body.classList.toggle('pwa-standalone',pwaStandalone());
+ document.body.classList.toggle('pwa-admin-view',adminView);
+ document.body.classList.toggle('pwa-authed',
+  typeof adminAuthed!=='undefined'&&!!adminAuthed);
+ pwaUpdateBadge();
+}
+/* --- branchements sur l'existant, sans rien casser --- */
+var _go44=go;
+go=function(v){_go44(v);syncPwaChrome();};
+var _syncAdminGate44=syncAdminGate;
+syncAdminGate=function(){
+ _syncAdminGate44();syncPwaChrome();renderPwaCard();pwaSyncSubscription();
+};
+var _renderAdmin44=renderAdmin;
+renderAdmin=function(){_renderAdmin44();renderPwaCard();pwaUpdateBadge();};
+var _renderRelanceBanner44=renderRelanceBanner;
+renderRelanceBanner=function(){_renderRelanceBanner44();pwaUpdateBadge();};
+
+/* init v44 */
+injectPwaCard();
+injectPwaBar();
+syncPwaChrome();
+renderPwaCard();
+pwaInitBackend();
 if(LANG==='en')applyLang();
 </script>
 </body>

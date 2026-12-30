@@ -82,6 +82,7 @@ function makeLicense(order){
     + (order.delivery?`<br>Livraison estimée : <b>${new Date(order.delivery).toLocaleDateString('fr-FR')}</b>`:'')
     + (order.license?`<br><br>Ta clé de licence : <b>${order.license}</b>${order.expiresAt?`<br>Valable jusqu'au ${new Date(order.expiresAt).toLocaleDateString('fr-FR')}`:'<br>Licence à vie.'}<br>Retrouve-la aussi dans ton espace client.`:'')
     + `<br><br>Une question ? Support Telegram : t.me/edgefxsav ou WhatsApp : +33 7 73 33 35 88.`;
+  sendPushAll('💰 Nouvelle vente EDGEFX',`${order.robot} — ${Number(order.price).toFixed(2).replace('.',',')} € (${order.provider==='whop'?'carte':'crypto'})${order.contact?' · '+order.contact:''}`);
   sendBrevo(order.email, order.kind==='service' ? 'Merci pour ton achat EDGEFX — confirmation' : 'Ton robot EDGEFX est prêt', emailHtml('Paiement confirmé ✓', recap, null)).catch(()=>{});
 }
 let whopCompanyId = WHOP_COMPANY_ID;
@@ -179,6 +180,7 @@ async function dailyReminder19h(){
     const key=paris.toISOString().slice(0,10);
     if(paris.getHours()===19 && lastDailyReminder!==key){
       lastDailyReminder=key;
+      sendPushAll('Rappel 19h','As-tu encaissé un virement aujourd\'hui ? Liste-le dans Paiements manuels.');
       await sendBrevo('emyxsav@gmail.com','Rappel EDGEFX 19h : as-tu encaissé un virement aujourd\'hui ?',
         emailHtml('Rappel quotidien',`Petit rappel de 19h : si tu as encaissé un paiement par <b>virement bancaire</b> aujourd'hui, pense à le lister dans ton superadmin (section Paiements manuels) pour qu'il soit comptabilisé dans ton chiffre d'affaires.<br><br>Si rien aujourd'hui, ignore ce message. Bonne soirée !`,null));
     }
@@ -198,6 +200,7 @@ async function relanceReminders(){
     if(paris.getHours()<9 || lastRelanceDay===key) return;
     lastRelanceDay=key;
     const list=items.map(it=>`<b>${it.title}</b>${it.client?' — '+it.client:''}${it.description?'<br>'+it.description:''}`).join('<br><br>');
+    sendPushAll('⚠️ Relances de paiement',`${items.length} client(s) à relancer, ils veulent payer !`);
     await sendBrevo('emyxsav@gmail.com',`URGENT EDGEFX : ${items.length} relance(s) de paiement à faire`,
       emailHtml("N'oublie pas de relancer ces clients, ils veulent payer",list+`<br><br>Marque-les « c'est fait » dans ton superadmin, onglet Planning, pour arrêter ce rappel quotidien.`,null));
   }catch(e){}
@@ -205,10 +208,61 @@ async function relanceReminders(){
 setInterval(relanceReminders, 1800000);
 setTimeout(relanceReminders, 60000);
 
+// ---- PWA + notifications push (superadmin iPhone) ----
+let webpush=null; try{ webpush=require('web-push'); }catch(e){}
+const VAPID_PUB=process.env.VAPID_PUBLIC_KEY||'', VAPID_PRIV=process.env.VAPID_PRIVATE_KEY||'';
+if(webpush&&VAPID_PUB&&VAPID_PRIV){ try{ webpush.setVapidDetails('mailto:emyxsav@gmail.com',VAPID_PUB,VAPID_PRIV); }catch(e){} }
+let pushSubs=[];
+try{ pushSubs=JSON.parse(fs.readFileSync(path.join(__dirname,'push.json'),'utf8')); }catch(e){}
+ghGet('push.json').then(v=>{ if(Array.isArray(v)&&v.length) pushSubs=v; }).catch(()=>{});
+function savePushSubs(){ fs.writeFile(path.join(__dirname,'push.json'),JSON.stringify(pushSubs),()=>{}); ghPut('push.json',pushSubs); }
+async function sendPushAll(title,body,url){
+  if(!webpush||!VAPID_PUB||!pushSubs.length) return;
+  const payload=JSON.stringify({title,body,url:url||'/#/superadmin'});
+  const keep=[];
+  for(const sub of pushSubs){
+    try{ await webpush.sendNotification(sub,payload); keep.push(sub); }
+    catch(e){ if(e.statusCode!==404&&e.statusCode!==410) keep.push(sub); }
+  }
+  if(keep.length!==pushSubs.length){ pushSubs=keep; savePushSubs(); }
+}
+const MANIFEST=JSON.stringify({name:'EDGEFX Admin',short_name:'EDGEFX',description:'Superadmin EDGEFX : planning, relances, ventes',start_url:'/#/superadmin',scope:'/',display:'standalone',background_color:'#111215',theme_color:'#111215',icons:[{src:'/icon-192.png',sizes:'192x192',type:'image/png'},{src:'/icon-512.png',sizes:'512x512',type:'image/png',purpose:'any maskable'}]});
+const SW=`self.addEventListener('install',e=>self.skipWaiting());
+self.addEventListener('activate',e=>e.waitUntil(clients.claim()));
+self.addEventListener('push',e=>{let d={title:'EDGEFX',body:'',url:'/#/superadmin'};try{d={...d,...e.data.json()}}catch(x){}
+e.waitUntil(self.registration.showNotification(d.title,{body:d.body,icon:'/icon-192.png',badge:'/icon-192.png',data:{url:d.url},vibrate:[80,40,80]}));});
+self.addEventListener('notificationclick',e=>{e.notification.close();const url=(e.notification.data&&e.notification.data.url)||'/#/superadmin';
+e.waitUntil(clients.matchAll({type:'window',includeUncontrolled:true}).then(cs=>{for(const c of cs){if('focus'in c){c.navigate(url);return c.focus();}}return clients.openWindow(url);}));});`;
+function iconPng(size){
+  const zlib=require('zlib');
+  const raw=Buffer.alloc(size*(size*4+1));
+  for(let y=0;y<size;y++){const row=y*(size*4+1);raw[row]=0;
+    for(let x=0;x<size;x++){const i=row+1+x*4;const m=size*0.18;
+      const bar=(x>m&&x<size-m&&y>m&&y<m+size*0.13)||(x>m&&x<m+size*0.13&&y>m&&y<size-m)||(x>m&&x<size*0.72&&y>size/2-size*0.065&&y<size/2+size*0.065)||(x>m&&x<size-m&&y>size-m-size*0.13&&y<size-m);
+      raw[i]=bar?255:17;raw[i+1]=bar?255:18;raw[i+2]=bar?255:21;raw[i+3]=255;}}
+  const crcTable=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;crcTable[n]=c;}
+  const crc=buf=>{let c=0xFFFFFFFF;for(const b of buf)c=crcTable[(c^b)&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;};
+  const chunk=(type,data)=>{const len=Buffer.alloc(4);len.writeUInt32BE(data.length);const td=Buffer.concat([Buffer.from(type),data]);const cr=Buffer.alloc(4);cr.writeUInt32BE(crc(td));return Buffer.concat([len,td,cr]);};
+  const ihdr=Buffer.alloc(13);ihdr.writeUInt32BE(size,0);ihdr.writeUInt32BE(size,4);ihdr[8]=8;ihdr[9]=6;
+  return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk('IHDR',ihdr),chunk('IDAT',zlib.deflateSync(raw)),chunk('IEND',Buffer.alloc(0))]);
+}
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   const p = url.pathname;
 
+  if (p === '/manifest.webmanifest') { res.writeHead(200,{'Content-Type':'application/manifest+json'}); return res.end(MANIFEST); }
+  if (p === '/sw.js') { res.writeHead(200,{'Content-Type':'application/javascript','Service-Worker-Allowed':'/'}); return res.end(SW); }
+  if (p === '/icon-192.png' || p === '/icon-512.png') { res.writeHead(200,{'Content-Type':'image/png','Cache-Control':'public,max-age=86400'}); return res.end(iconPng(p.includes('512')?512:192)); }
+  if (p === '/api/push/key' && req.method === 'GET') return json(res,200,{key:VAPID_PUB||null});
+  if (p === '/api/push/subscribe' && req.method === 'POST') {
+    if (!adminSessions.has(cookies(req).edgefx_admin)) return json(res,401,{error:'admin requis'});
+    const b=await readBody(req);
+    if(!b||!b.endpoint) return json(res,400,{error:'abonnement invalide'});
+    if(!pushSubs.some(x=>x.endpoint===b.endpoint)){ pushSubs.push(b); savePushSubs(); }
+    sendPushAll('EDGEFX Admin connecté','Notifications activées sur cet appareil. Tu recevras ventes, relances et rappels ici.');
+    return json(res,200,{ok:true,count:pushSubs.length});
+  }
   if (p === '/api/health') return json(res, 200, {ok:true, brevo:!!BREVO_API_KEY, sender:SENDER_EMAIL, whop:!!WHOP_API_KEY, nowpayments:!!NOWPAYMENTS_API_KEY, webhookWhop:SITE_URL+'/webhooks/whop', ipnNowpayments:SITE_URL+'/ipn/nowpayments', github:!!GH_TOKEN});
   if (p === '/api/admin/status') {
     if (!adminSessions.has(cookies(req).edgefx_admin)) return json(res, 401, {error:'admin requis'});
@@ -351,6 +405,7 @@ const server = http.createServer(async (req, res) => {
     if (!b || !b.email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(b.email)) return json(res, 400, {error:'email invalide'});
     const q = {id:'dev_'+crypto.randomBytes(6).toString('hex'), created_at:new Date().toISOString(), status:'pending', ...b};
     quotes.push(q); saveQuotes();
+    sendPushAll('📩 Nouveau devis EDGEFX',`${q.section||'Demande'} — ${q.email}${q.telegram||q.whatsapp?' · '+(q.telegram||q.whatsapp):''}`);
     return json(res, 200, {ok:true, id:q.id});
   }
   if (p === '/api/quotes' && req.method === 'GET') {

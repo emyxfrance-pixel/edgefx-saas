@@ -1,1 +1,14 @@
-{"name":"edgefx-saas","private":true,"version":"1.0.0","engines":{"node":">=18"},"scripts":{"start":"node server.js"}}
+{
+ "name": "edgefx-saas",
+ "private": true,
+ "version": "1.0.0",
+ "engines": {
+  "node": ">=18"
+ },
+ "scripts": {
+  "start": "node server.js"
+ },
+ "dependencies": {
+  "web-push": "^3.6.7"
+ }
+}
