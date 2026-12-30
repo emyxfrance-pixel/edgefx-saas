@@ -32,12 +32,40 @@ const QUOTES_FILE = path.join(__dirname, 'quotes.json');
 const REVIEWS_FILE = path.join(__dirname, 'reviews.json');
 let reviews = [];
 try { reviews = JSON.parse(fs.readFileSync(REVIEWS_FILE, 'utf8')); } catch (e) {}
-function saveReviews() { try { fs.writeFileSync(REVIEWS_FILE, JSON.stringify(reviews)); } catch (e) {} }
+function saveReviews() { try { fs.writeFileSync(REVIEWS_FILE, JSON.stringify(reviews)); } catch (e) {} if(typeof ghPut==='function') ghPut('reviews.json', reviews); }
 let quotes = [];
 try { quotes = JSON.parse(fs.readFileSync(QUOTES_FILE, 'utf8')); } catch(e) {}
-function saveQuotes(){ fs.writeFile(QUOTES_FILE, JSON.stringify(quotes), ()=>{}); }
+function saveQuotes(){ fs.writeFile(QUOTES_FILE, JSON.stringify(quotes), ()=>{}); if(typeof ghPut==='function') ghPut('quotes.json', quotes); }
 try { siteState = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8')); } catch(e) {}
 if (!siteState) { try { siteState = JSON.parse(fs.readFileSync(path.join(__dirname, 'state-seed.json'), 'utf8')); } catch(e) {} }
+
+// ---- Persistance GitHub (survit aux redéploiements Render) ----
+const GH_TOKEN = process.env.GITHUB_TOKEN || '';
+const GH_REPO = process.env.GITHUB_REPO || 'emyxfrance-pixel/edgefx-saas';
+async function ghGet(file){
+  if(!GH_TOKEN) return null;
+  try{
+    const r=await fetch(`https://api.github.com/repos/${GH_REPO}/contents/data/${file}`,{headers:{Authorization:'Bearer '+GH_TOKEN,Accept:'application/vnd.github+json','User-Agent':'edgefx'}});
+    if(!r.ok) return null;
+    const d=await r.json();
+    return JSON.parse(Buffer.from(d.content,'base64').toString('utf8'));
+  }catch(e){ return null; }
+}
+async function ghPut(file, data){
+  if(!GH_TOKEN) return;
+  try{
+    const url=`https://api.github.com/repos/${GH_REPO}/contents/data/${file}`;
+    const H={Authorization:'Bearer '+GH_TOKEN,Accept:'application/vnd.github+json','User-Agent':'edgefx','Content-Type':'application/json'};
+    let sha; const g=await fetch(url,{headers:H}); if(g.ok) sha=(await g.json()).sha;
+    await fetch(url,{method:'PUT',headers:H,body:JSON.stringify({message:'data: '+file,content:Buffer.from(JSON.stringify(data)).toString('base64'),...(sha?{sha}:{})})});
+  }catch(e){}
+}
+(async()=>{
+  const st=await ghGet('state.json'); if(st) siteState=st;
+  const q=await ghGet('quotes.json'); if(Array.isArray(q)) quotes=q;
+  const rv=await ghGet('reviews.json'); if(Array.isArray(rv)) reviews=rv;
+})();
+
 const readRaw = (req) => new Promise((ok)=>{let d='';req.on('data',c=>d+=c);req.on('end',()=>ok(d));});
 const sortObj=(o)=>Array.isArray(o)?o.map(sortObj):(o&&typeof o==='object'?Object.keys(o).sort().reduce((r,k)=>(r[k]=sortObj(o[k]),r),{}):o);
 function makeLicense(order){const part=()=>crypto.randomBytes(2).toString('hex').toUpperCase();order.license=`EDGEFX-${part()}-${part()}-${part()}`;order.expiresAt=order.plan==='monthly'?new Date(Date.now()+30*24*3600*1000).toISOString():null;order.status='paid';if(order.email)sendBrevo(order.email,'Ton robot EDGEFX est prêt',emailHtml('Paiement confirmé',`Merci ! Ton robot <b>${order.robot}</b> (${order.plan==='monthly'?'location 1 mois':'achat à vie'}) est actif.<br><br>Ta clé de licence : <b>${order.license}</b>${order.expiresAt?`<br>Valable jusqu'au ${new Date(order.expiresAt).toLocaleDateString('fr-FR')}`:'<br>Licence à vie.'}`,null)).catch(()=>{});}
@@ -212,7 +240,7 @@ const server = http.createServer(async (req, res) => {
     const raw = await readRaw(req);
     if (raw.length > 8000000) return json(res, 413, {error:'état trop volumineux'});
     try { siteState = JSON.parse(raw); } catch(e) { return json(res, 400, {error:'JSON invalide'}); }
-    fs.writeFile(STATE_FILE, JSON.stringify(siteState), ()=>{});
+    fs.writeFile(STATE_FILE, JSON.stringify(siteState), ()=>{}); ghPut('state.json', siteState);
     return json(res, 200, {ok:true});
   }
 
