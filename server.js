@@ -350,7 +350,7 @@ const server = http.createServer(async (req, res) => {
   if (p === '/api/auth/me') {
     const s = sessions.get(cookies(req).edgefx_session);
     if (!s || Date.now() > s.exp) return json(res, 401, {error:'non connecté'});
-    return json(res, 200, {email:s.email, prenom:(accounts.get(s.email)||{}).prenom||''});
+    return json(res, 200, {email:s.email, prenom:(accounts.get(s.email)||{}).prenom||'', orders:[...orders.values()].filter(o=>o.email===s.email&&o.status==='paid')});
   }
   if (req.method === 'POST' && p === '/api/auth/logout') {
     sessions.delete(cookies(req).edgefx_session);
