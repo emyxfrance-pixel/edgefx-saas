@@ -248,7 +248,7 @@ ghGet('push.json').then(v=>{ if(Array.isArray(v)&&v.length) pushSubs=v; }).catch
 function savePushSubs(){ fs.writeFile(path.join(__dirname,'push.json'),JSON.stringify(pushSubs),()=>{}); ghPut('push.json',pushSubs); }
 async function sendPushAll(title,body,url,force){
   if(!force&&siteState&&siteState.pushQuietUntil&&Date.now()<siteState.pushQuietUntil) return;
-  if(!force){ const pn=parisNow(); if(pn.day===0||pn.hour<10||pn.hour>=17) return; }
+  if(!force){ const pn=parisNow(); if(pn.getDay()===0||pn.getHours()<10||pn.getHours()>=17) return; }
   if(!webpush||!VAPID_PUB||!pushSubs.length) return;
   const payload=JSON.stringify({title,body,url:url||'/#/superadmin'});
   const keep=[];
