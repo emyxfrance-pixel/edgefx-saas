@@ -814,6 +814,48 @@ body.tiktok-mode header,body.tiktok-mode footer,body.tiktok-mode .tabbar,body.ti
 }
 @media(prefers-reduced-motion:reduce){.switch,.switch i,.offer-toggle{transition:none}}
 
+/* ===== v16 : inscription libre, Brevo authentifie, modeles editables, journal ===== */
+.auth-switch{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:6px;border:1px solid var(--line);border-radius:16px;background:var(--glass);margin-bottom:22px}
+.auth-switch button{min-height:48px;border-radius:11px;font-weight:800;font-size:14.5px;color:var(--muted);padding:10px}
+.auth-switch button.on{background:var(--inv);color:var(--inv-ink);box-shadow:var(--shadow-sm)}
+.auth-msg{border:1px solid var(--line2);background:var(--glass3);border-radius:15px;padding:14px 16px;font-size:14px;color:var(--ink2);margin:16px 0;line-height:1.55}
+.auth-msg b{color:var(--ink)}
+.empty-cta{text-align:left;padding:26px}
+.empty-cta b{font-size:17px;color:var(--ink)}
+.empty-cta p{color:var(--muted);font-size:14px;margin:7px 0 17px;max-width:520px}
+.empty-cta .cta-row{display:flex;gap:10px;flex-wrap:wrap}
+.check-state{display:grid;gap:11px;margin-top:16px}
+.check-row{display:flex;gap:14px;align-items:flex-start;border:1px solid var(--line);border-radius:17px;padding:16px;background:var(--glass);flex-wrap:wrap}
+.check-row .grow{flex:1;min-width:min(240px,100%)}
+.check-row b{font-size:15px}
+.check-row p{color:var(--muted);font-size:13.5px;margin-top:3px;line-height:1.55}
+.check-row code{font-family:var(--mono);font-size:12px;background:var(--glass3);border:1px solid var(--line);padding:2px 7px;border-radius:7px;overflow-wrap:anywhere}
+.state-sel{padding:11px 13px;border-radius:11px;border:1px solid var(--line2);background:var(--glass2);color:var(--ink);font-weight:750;min-height:46px;max-width:100%}
+.state-sel option{color:#111}
+.tpl-editor{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start;margin-top:18px}
+.tpl-editor .field textarea{min-height:104px}
+.var-chips{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0 2px}
+.var-chip{font-family:var(--mono);font-size:11.5px;font-weight:600;padding:7px 10px;border-radius:99px;border:1px solid var(--line2);background:var(--glass2);color:var(--ink);min-height:34px}
+.var-chip:hover{background:var(--glass3)}
+.tpl-preview{min-width:0}
+.tpl-preview .mailmock{margin-top:0}
+.mail-log{display:grid}
+.mail-log-row{display:flex;gap:13px;align-items:center;padding:15px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.mail-log-row:last-child{border-bottom:0}
+.mail-log-row .grow{flex:1;min-width:min(230px,100%)}
+.mail-log-row b{overflow-wrap:anywhere}
+.mail-log-meta{color:var(--muted);font-size:12.5px;margin-top:2px;overflow-wrap:anywhere}
+.test-mail-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}
+@media(max-width:1240px){.header-create{display:none}}
+@media(max-width:900px){.tpl-editor,.test-mail-grid{grid-template-columns:1fr}}
+@media(max-width:640px){
+ .auth-switch button{font-size:13.5px;padding:9px 6px}
+ .check-row{padding:15px}.check-row .state-sel{width:100%}
+ .empty-cta{padding:21px}.empty-cta .cta-row .btn{flex:1}
+ .tpl-tabs button{flex:1 1 auto}
+}
+@media(prefers-reduced-motion:reduce){.auth-switch button{transition:none}}
+
 </style>
 <noscript><style>.rv{opacity:1;transform:none}.view{display:block}</style></noscript>
 </head>
@@ -833,6 +875,7 @@ body.tiktok-mode header,body.tiktok-mode footer,body.tiktok-mode .tabbar,body.ti
   <div class="langswitch" role="group" aria-label="Langue / Language"><button type="button" class="langbtn on" data-lang="fr" onclick="setLang('fr')">FR</button><button type="button" class="langbtn" data-lang="en" onclick="setLang('en')">EN</button></div>
   <button class="iconbtn" onclick="toggleCart(true)" aria-label="Ouvrir le panier"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 7h15l-1.5 9h-12z"/><path d="M6 7L5 3H2"/><circle cx="9" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/></svg><span id="cartCount" class="mono" style="font-size:11px"></span></button>
   <button class="iconbtn themebtn" id="themeBtn" onclick="toggleTheme()" aria-label="Basculer thème clair / sombre" aria-pressed="false"><span id="themeIco" aria-hidden="true">☾</span><span id="themeLbl">Sombre</span></button>
+  <button class="btn ghost sm header-create" type="button" onclick="openSignup()">Créer un compte</button>
   <a class="btn solid sm" href="#/client" data-go="client">Espace client</a>
   <button class="iconbtn burger" id="burger" onclick="toggleMenu()" aria-label="Menu" aria-expanded="false" aria-controls="mmenu">☰</button>
  </div>
@@ -843,6 +886,7 @@ body.tiktok-mode header,body.tiktok-mode footer,body.tiktok-mode .tabbar,body.ti
   <a href="#/provider" data-go="provider">Service pour prestataires <span>→</span></a>
   <a href="#/quote" data-go="quote">Demander un devis <span>→</span></a>
   <a href="#/client" data-go="client">Espace client <span>→</span></a>
+  <a href="#/client" onclick="openSignup();return false;">Créer un compte <span>→</span></a>
  </div>
 </header>
 
@@ -5513,6 +5557,883 @@ applyLang();
 renderEmailAdmin();
 renderAll();
 if(curView==='robot')renderRobotDetail();
+</script>
+
+<script>
+/* ===== v16 : inscription libre sans achat, Brevo authentifie,
+   modeles d'emails personnalisables, email de test + journal =====
+   Envoi reel Brevo uniquement via backend Render (secret BREVO_API_KEY) :
+   ici tout est simulation honnete et etiquetee, aucune cle dans le code. */
+Object.assign(I18N,{
+"Créer un compte":"Create account",
+"Espace client":"Client area"
+});
+
+/* --- etat v16 (session navigateur uniquement) --- */
+var authMode='login'; /* login | signup */
+var authNotice='';
+var pendingSignup=null;
+loginState.name='';loginState.mode='login';
+emailConfig.provider='brevo';
+emailConfig.senderName=emailConfig.senderName||'EDGEFX';
+emailConfig.senderEmail='no-reply@edgefx.fr';
+emailConfig.replyTo=emailConfig.replyTo||'contact@edgefx.fr';
+emailConfig.subdomain=emailConfig.subdomain||'';
+emailConfig.apiRef='BREVO_API_KEY';
+emailConfig.domain='edgefx.fr';
+var brevoCheck={
+ account:'done',domain:'done',subdomain:'done',sender:'done',
+ replyto:'todo',secret:'todo',backend:'todo'
+};
+var mailLog=[];
+var mailLogSeq=1;
+var testMail={to:'',type:'code',sent:false};
+
+/* comptes/clients existants : date + source pour le superadmin */
+DB.accounts.forEach(function(a){
+ if(!a.createdAt)a.createdAt='';
+ if(!a.source)a.source='demo';
+});
+DB.clients.forEach(function(c){
+ var a=accountFor(c.mail);
+ if(!c.createdAt)c.createdAt=a?a.createdAt:'';
+ if(!c.source)c.source=a?a.source:'demo';
+});
+
+function todayISO(){return new Date().toISOString().slice(0,10);}
+function sourceLabel(src){
+ var map={
+  signup:['Inscription libre','Free signup'],
+  purchase:['Achat','Purchase'],
+  quote:['Demande de devis','Quote request'],
+  login:['Connexion par code','Code sign-in'],
+  admin:['Ajouté par l’admin','Added by admin'],
+  demo:['Compte de démonstration','Demo account'],
+  email:['Compte client','Client account']
+ };
+ var v=map[src]||map.email;return LANG==='en'?v[1]:v[0];
+}
+
+/* ensureAccount enrichi : date de creation + source, sans doublon */
+var _ensureAccount16=ensureAccount;
+ensureAccount=function(email,name,source){
+ email=normEmail(email);if(!validEmail(email))return null;
+ var existed=!!accountFor(email);
+ var a=_ensureAccount16(email,name,source);
+ if(!a)return null;
+ if(!existed){a.createdAt=todayISO();a.source=source||'email';}
+ else{
+  if(!a.createdAt)a.createdAt=todayISO();
+  if(source==='purchase'&&a.source==='signup')a.lastSource='purchase';
+ }
+ var c=DB.clients.filter(function(x){return normEmail(x.mail)===email;})[0];
+ if(c){
+  if(!c.createdAt)c.createdAt=a.createdAt;
+  if(!c.source||c.source==='demo')c.source=a.source;
+  if(name&&(!c.name||c.name===email.split('@')[0]))c.name=name.trim();
+  if(source==='signup'&&(!c.plan||c.plan==='Compte client')){
+   c.plan='Compte client · inscription libre';
+   c.planEn='Client account · free signup';
+  }
+ }
+ return a;
+};
+
+/* --- modeles d'emails personnalisables (FR + EN separes) --- */
+function defaultEmailTemplates(lang){
+ if(lang==='en')return{
+  code:{subject:'Your EDGEFX sign-in code: {{code}}',title:'Hello {{prenom}},',
+   intro:'Here is your sign-in code for your EDGEFX client area ({{email}}). It is valid for **10 minutes** and must not be shared with anyone. If you did not request this code, simply ignore this email: your account stays protected.',
+   button:'Open my client area',
+   footer:'EDGEFX · edgefx.fr — Questions? Reply to this email or message us on Telegram: t.me/edgefxsav. Trading involves a risk of losing capital; no robot guarantees results.'},
+  welcome:{subject:'Welcome to EDGEFX, {{prenom}} — your client area is ready',title:'Welcome {{prenom}} ✓',
+   intro:'Your EDGEFX client account is created for **{{email}}**, with no purchase required. From your client area you can follow your quotes, buy or rent a robot, find your licences and contact support. Sign in anytime with a code received by email — no password to remember.',
+   button:'Discover my client area',
+   footer:'EDGEFX · edgefx.fr — Questions? Reply to this email or message us on Telegram: t.me/edgefxsav. Trading involves a risk of losing capital; no robot guarantees results.'},
+  purchase:{subject:'Your {{robot}} licence is active',title:'Thank you {{prenom}} ✓',
+   intro:'Your payment is confirmed and your client area is ready. Your licence is linked to **{{email}}**: sign in with the code received by email, no password needed. Paste the key into your Expert Advisor **LicenceKey** input, then always test on a demo account before going live.',
+   button:'Go to my client area',
+   footer:'EDGEFX · edgefx.fr — Questions? Reply to this email or message us on Telegram: t.me/edgefxsav. Trading involves a risk of losing capital; no robot guarantees results.'},
+  renewal:{subject:'Your {{robot}} licence expires soon',title:'Your rental renewal',
+   intro:'Hello {{prenom}}, your monthly {{robot}} licence expires on **{{expiration}}**. Renew in one click from your client area: the same key ({{licence}}) is extended by 1 month, nothing to reinstall. Without renewal, the robot stops automatically on the expiry date.',
+   button:'Renew my licence',
+   footer:'EDGEFX · edgefx.fr — Questions? Reply to this email or message us on Telegram: t.me/edgefxsav. Trading involves a risk of losing capital; no robot guarantees results.'},
+  quote:{subject:'Reply to your EDGEFX quote request',title:'We replied, {{prenom}}',
+   intro:'Here is the reply to your quote request linked to **{{email}}**. See the details, accept the quote and track your project from your client area: {{lien_espace_client}}',
+   button:'View my quote',
+   footer:'EDGEFX · edgefx.fr — Questions? Reply to this email or message us on Telegram: t.me/edgefxsav.'}
+ };
+ return{
+  code:{subject:'Ton code de connexion EDGEFX : {{code}}',title:'Bonjour {{prenom}},',
+   intro:'Voici ton code de connexion à ton espace client EDGEFX ({{email}}). Il est valable **10 minutes** et ne doit être partagé avec personne. Si tu n’as pas demandé ce code, ignore simplement cet e-mail : ton compte reste protégé.',
+   button:'Ouvrir mon espace client',
+   footer:'EDGEFX · edgefx.fr — Une question ? Réponds à cet e-mail ou écris-nous sur Telegram : t.me/edgefxsav. Le trading comporte un risque de perte en capital, aucun robot ne garantit de résultats.'},
+  welcome:{subject:'Bienvenue chez EDGEFX, {{prenom}} — ton espace client est prêt',title:'Bienvenue {{prenom}} ✓',
+   intro:'Ton compte client EDGEFX est créé pour **{{email}}**, sans aucun achat obligatoire. Depuis ton espace client, tu peux suivre tes devis, acheter ou louer un robot, retrouver tes licences et contacter le support. Connecte-toi quand tu veux avec un code reçu par e-mail — aucun mot de passe à retenir.',
+   button:'Découvrir mon espace client',
+   footer:'EDGEFX · edgefx.fr — Une question ? Réponds à cet e-mail ou écris-nous sur Telegram : t.me/edgefxsav. Le trading comporte un risque de perte en capital, aucun robot ne garantit de résultats.'},
+  purchase:{subject:'Ta licence {{robot}} est active',title:'Merci {{prenom}} ✓',
+   intro:'Ton paiement est confirmé et ton espace client est prêt. Ta licence est rattachée à **{{email}}** : connecte-toi avec le code reçu par e-mail, sans mot de passe. Colle la clé dans le paramètre **LicenceKey** de ton Expert Advisor, puis teste toujours en compte démo avant le réel.',
+   button:'Accéder à mon espace client',
+   footer:'EDGEFX · edgefx.fr — Une question ? Réponds à cet e-mail ou écris-nous sur Telegram : t.me/edgefxsav. Le trading comporte un risque de perte en capital, aucun robot ne garantit de résultats.'},
+  renewal:{subject:'Ta licence {{robot}} expire bientôt',title:'Renouvellement de ta location',
+   intro:'Bonjour {{prenom}}, ta licence mensuelle {{robot}} expire le **{{expiration}}**. Renouvelle en 1 clic depuis ton espace client : la même clé ({{licence}}) est prolongée d’1 mois, rien à réinstaller. Sans renouvellement, le robot s’arrêtera automatiquement à la date d’expiration.',
+   button:'Renouveler ma licence',
+   footer:'EDGEFX · edgefx.fr — Une question ? Réponds à cet e-mail ou écris-nous sur Telegram : t.me/edgefxsav. Le trading comporte un risque de perte en capital, aucun robot ne garantit de résultats.'},
+  quote:{subject:'Réponse à ta demande de devis EDGEFX',title:'On t’a répondu, {{prenom}}',
+   intro:'Voici la réponse à ta demande de devis rattachée à **{{email}}**. Retrouve le détail, accepte le devis et suis ton projet depuis ton espace client : {{lien_espace_client}}',
+   button:'Voir mon devis',
+   footer:'EDGEFX · edgefx.fr — Une question ? Réponds à cet e-mail ou écris-nous sur Telegram : t.me/edgefxsav.'}
+ };
+}
+var emailTemplates={fr:defaultEmailTemplates('fr'),en:defaultEmailTemplates('en')};
+var EMAIL_TYPES=['code','welcome','purchase','renewal','quote'];
+function emailTypeLabel(type){
+ var map={
+  code:['Code inscription / connexion','Signup / sign-in code'],
+  welcome:['Bienvenue inscription','Signup welcome'],
+  purchase:['Confirmation achat / location','Purchase / rental confirmation'],
+  renewal:['Rappel renouvellement','Renewal reminder'],
+  quote:['Réponse devis','Quote reply'],
+  test:['E-mail de test','Test email']
+ };
+ var v=map[type]||[type,type];return LANG==='en'?v[1]:v[0];
+}
+function tplOf(type){return emailTemplates[LANG][type]||emailTemplates.fr[type];}
+function fillVars(text,vars){
+ return String(text==null?'':text).replace(/\{\{\s*([a-z_]+)\s*\}\}/g,function(m,k){
+  return vars&&vars[k]!==undefined?String(vars[k]):m;
+ });
+}
+function richMailText(text,vars){
+ return esc(fillVars(text,vars))
+  .replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>')
+  .replace(/\n/g,'<br>');
+}
+function mailVars(type,data){
+ data=data||{};
+ var to=normEmail(data.email||clientSession.email||'alex@exemple.fr');
+ var name=firstNameOf(data.name||loginState.name||clientSession.name,to);
+ var lic=data.licence||null;
+ if(!lic&&(type==='purchase'||type==='renewal')){
+  lic=DB.licences.filter(function(l){return type==='renewal'?(l.type==='rent'&&l.expiry):true;})[0]
+   ||{robot:'Burst Gold EA',platform:'MT5',type:'buy',expiry:null,key:'EDGEFX-7K2P-9QX4-M8RD'};
+ }
+ var codeRaw=String(data.code||'482913').replace(/\D/g,'');
+ return{
+  to:to,lic:lic,
+  vars:{
+   prenom:name,email:to,code:codeRaw,
+   robot:(lic&&lic.robot)||data.robot||'Burst Gold EA',
+   licence:(lic&&lic.key)||data.licenceKey||'EDGEFX-7K2P-9QX4-M8RD',
+   expiration:lic&&lic.expiry?fmtLicDate(lic.expiry):L('à vie','lifetime'),
+   lien_espace_client:'https://edgefx.fr/#/client',
+   plateforme:(lic&&lic.platform)||'MT5',
+   projet:data.quote?projLabel(data.quote.project):'',
+   reponse:data.quote?(data.quote.reply||''):''
+  }
+ };
+}
+function mailSubject(type,data){
+ var ctx=mailVars(type,data);
+ return fillVars(tplOf(type).subject,ctx.vars);
+}
+
+/* apercu email stylé, pilote par le modele personnalisable */
+emailPreviewHtml=function(type,data){
+ data=data||{};
+ var ctx=mailVars(type,data),to=ctx.to,lic=ctx.lic,vars=ctx.vars;
+ var tpl=tplOf(type);
+ var subject=fillVars(tpl.subject,vars);
+ var inner='<h2>'+richMailText(tpl.title,vars)+'</h2>'
+  +'<p>'+richMailText(tpl.intro,vars)+'</p>';
+ if(type==='code'){
+  var spaced=vars.code.slice(0,3)+' '+vars.code.slice(3);
+  inner+='<div class="mail-code">'+esc(spaced)+'</div>';
+ }
+ if(type==='welcome'){
+  inner+=mailRows([[L('Compte client','Client account'),to],
+   [L('Connexion','Sign-in'),L('Code e-mail, sans mot de passe','Email code, no password')]]);
+ }
+ if(type==='purchase'&&lic){
+  inner+=mailRows([
+   [L('Robot','Robot'),lic.robot+' · '+(lic.platform||'MT5')],
+   [L('Licence','Licence'),lic.expiry?L('Location · 1 mois, expire le ','Rental · 1 month, expires ')+fmtLicDate(lic.expiry)
+                                      :L('Achat · licence à vie','Purchase · lifetime licence')],
+   [L('Clé de licence','Licence key'),lic.key,1],
+   [L('Compte client','Client account'),to]]);
+ }
+ if(type==='renewal'&&lic){
+  inner+=mailRows([
+   [L('Robot','Robot'),lic.robot+' · '+(lic.platform||'MT5')],
+   [L('Expire le','Expires'),fmtLicDate(lic.expiry)],
+   [L('Clé de licence','Licence key'),lic.key,1]]);
+ }
+ if(type==='quote'){
+  var q=data.quote||{project:'Application mobile white label',id:'DEV-1057',
+   reply:L('Merci pour ton brief. On te propose un démarrage sous 7 jours, prix et étapes détaillés dans ton espace client.',
+           'Thanks for your brief. We can start within 7 days; price and steps are detailed in your client area.')};
+  inner+='<div class="mail-rows"><div><span>'+L('Demande','Request')+' '+esc(q.id)+' · '+esc(projLabel(q.project))+'</span></div>'
+   +'<div><span>'+L('Réponse EDGEFX','EDGEFX reply')+'</span><b style="text-align:left">'+esc(q.reply||'')+'</b></div></div>';
+ }
+ inner+='<a class="mail-btn" href="#/client">'+esc(fillVars(tpl.button,vars))+'</a>';
+ return '<div class="mailmock" role="img" aria-label="'+esc(subject)+'">'
+  +'<div class="mailmock-meta"><b>'+esc(emailConfig.senderName)+'</b> &lt;'+esc(emailConfig.senderEmail)+'&gt;<br>'
+  +L('À','To')+' : '+esc(to)
+  +(emailConfig.replyTo?'<br>Reply-To : '+esc(emailConfig.replyTo):'')
+  +'<br><b>'+esc(subject)+'</b></div>'
+  +'<div class="mailmock-body"><div class="mail-card">'
+  +'<div class="mail-head"><div class="mail-logo">EDGE<span>FX</span></div>'
+  +'<p>'+L('Robots MT5 · Codage sur mesure · Service prestataires','MT5 Robots · Custom coding · Provider service')+'</p></div>'
+  +'<div class="mail-content">'+inner+'</div>'
+  +'<div class="mail-foot">'+richMailText(tpl.footer,vars)+'</div>'
+  +'</div></div></div>';
+};
+simNoteHtml=function(){
+ return '<div class="sim-note"><b>'+L('Simulation — aucun e-mail réel n’est envoyé pour le moment.','Simulation — no real email is sent yet.')+'</b> '
+  +L('Ton domaine edgefx.fr est authentifié dans Brevo, mais l’envoi réel partira du backend Render avec le secret <b>BREVO_API_KEY</b> (jamais dans ce code). L’aperçu ci-dessous montre exactement l’e-mail stylé qui partira depuis <b>'+esc(emailConfig.senderEmail)+'</b> ; chaque envoi simulé est noté dans superadmin → Emails & domaine → Journal.',
+      'Your edgefx.fr domain is authenticated in Brevo, but real sending will come from the Render backend with the <b>BREVO_API_KEY</b> secret (never in this code). The preview below shows exactly the styled email that will be sent from <b>'+esc(emailConfig.senderEmail)+'</b>; every simulated send is recorded in super admin → Emails & domain → Log.')
+  +'</div>';
+};
+
+/* --- journal des emails du site --- */
+function logEmail(type,to,data){
+ var entry={
+  id:'MAIL-'+(mailLogSeq++),type:type,
+  template:(data&&data.template)||type,
+  to:normEmail(to),subject:mailSubject((data&&data.template)||type,
+    Object.assign({},data||{},{email:to})),
+  time:Date.now(),
+  status:L('Simulé — backend Brevo à brancher','Simulated — Brevo backend to connect')
+ };
+ mailLog.unshift(entry);
+ var j=$('mailJournal');if(j)j.innerHTML=mailJournalHtml();
+ return entry;
+}
+function fmtMailTime(ts){
+ var d=new Date(ts);
+ return d.toLocaleDateString(LANG==='en'?'en-GB':'fr-FR')+' · '
+  +d.toLocaleTimeString(LANG==='en'?'en-GB':'fr-FR',{hour:'2-digit',minute:'2-digit'});
+}
+function mailJournalHtml(){
+ if(!mailLog.length)return emptyBox(
+  'Aucun e-mail pour le moment. Crée un compte, connecte-toi par code, achète un robot ou envoie un e-mail de test : chaque envoi simulé apparaîtra ici.',
+  'No email yet. Create an account, sign in with a code, buy a robot or send a test email: every simulated send will appear here.');
+ return '<div class="mail-log">'+mailLog.map(function(m){
+  return '<div class="mail-log-row"><div class="grow"><b>'+esc(m.to)+'</b>'
+   +'<div class="mail-log-meta">'+esc(emailTypeLabel(m.type))
+   +(m.type==='test'?' · '+esc(emailTypeLabel(m.template)):'')
+   +' · '+esc(m.subject)+'</div>'
+   +'<div class="mail-log-meta">'+m.id+' · '+fmtMailTime(m.time)+'</div></div>'
+   +'<span class="status off"><i></i> '+esc(m.status)+'</span></div>';
+ }).join('')+'</div>';
+}
+function clearMailLog(){
+ mailLog=[];var j=$('mailJournal');if(j)j.innerHTML=mailJournalHtml();
+ toast(L('Journal des e-mails vidé pour cette session.','Email log cleared for this session.'));
+}
+
+
+/* --- inscription libre + connexion : ecran d'authentification --- */
+function setAuthMode(mode){
+ authMode=mode==='signup'?'signup':'login';
+ loginState.step='email';loginState.code='';loginState.entered='';
+ renderClientGate();
+ setTimeout(function(){
+  var i=$(authMode==='signup'?'signupEmail':'clientLoginEmail');
+  if(i)i.focus();
+ },60);
+}
+function openSignup(){
+ authMode='signup';authNotice='';
+ if(clientSession.email){go('client');return;}
+ loginState.step='email';loginState.code='';loginState.entered='';
+ go('client');renderClientGate();closeMenu();
+ setTimeout(function(){var i=$('signupName')||$('signupEmail');if(i)i.focus();},80);
+}
+function authSwitchHtml(){
+ return '<div class="auth-switch" role="tablist" aria-label="'+L('Connexion ou création de compte','Sign in or create account')+'">'
+  +'<button type="button" role="tab" aria-selected="'+(authMode==='login')+'" class="'+(authMode==='login'?'on':'')+'" onclick="setAuthMode(\'login\')">'+L('Se connecter','Sign in')+'</button>'
+  +'<button type="button" role="tab" aria-selected="'+(authMode==='signup')+'" class="'+(authMode==='signup'?'on':'')+'" onclick="setAuthMode(\'signup\')">'+L('Créer un compte','Create account')+'</button>'
+  +'</div>';
+}
+renderClientGate=function(){
+ var gate=$('clientGate');if(!gate)return;
+ if(clientSession.email){gate.hidden=true;return;}
+ gate.hidden=false;
+ var now=Date.now();
+ if(loginState.step==='code'&&loginState.code){
+  var signup=loginState.mode==='signup';
+  var expired=now>loginState.expiresAt;
+  var resendIn=Math.ceil((loginState.resendAt-now)/1000);
+  var digits=[0,1,2,3,4,5].map(function(i){
+   return '<input class="code-digit" id="codeDigit'+i+'" inputmode="numeric" autocomplete="'+(i===0?'one-time-code':'off')+'" maxlength="1" aria-label="'+L('Chiffre','Digit')+' '+(i+1)+'" value="'+esc(loginState.entered.charAt(i)||'')+'" oninput="codeDigitInput('+i+',this)" onkeydown="codeDigitKey('+i+',event)" onpaste="codePaste(event)">';
+  }).join('');
+  gate.innerHTML='<form class="card glass client-login" onsubmit="verifyClientCode(event)">'
+   +'<span class="tag">'+(signup?L('Création de compte · Code e-mail','Account creation · Email code')
+                                :L('Espace client · Code e-mail','Client area · Email code'))+'</span>'
+   +'<h1>'+(signup?L('Confirme ton e-mail.','Confirm your email.'):L('Entre ton code.','Enter your code.'))+'</h1>'
+   +'<p class="muted">'+L('Code à 6 chiffres envoyé à <b style="color:var(--ink)">'+esc(loginState.email)+'</b>. '
+      +(expired?'<b style="color:var(--ink)">Ce code a expiré : demande-en un nouveau.</b>'
+               :'Il expire dans <b class="mono" style="color:var(--ink)" id="codeExpiry">'+fmtCountdown(loginState.expiresAt-now)+'</b> (validité 10 minutes).'),
+      '6-digit code sent to <b style="color:var(--ink)">'+esc(loginState.email)+'</b>. '
+      +(expired?'<b style="color:var(--ink)">This code has expired: request a new one.</b>'
+               :'It expires in <b class="mono" style="color:var(--ink)" id="codeExpiry">'+fmtCountdown(loginState.expiresAt-now)+'</b> (valid for 10 minutes).'))
+   +'</p>'
+   +'<div class="code-row" role="group" aria-label="'+L('Code à 6 chiffres','6-digit code')+'">'+digits+'</div>'
+   +'<p class="small" id="clientCodeError" role="alert" style="display:none;font-weight:700;margin:8px 0"></p>'
+   +'<button class="btn solid" type="submit" style="width:100%;margin-top:12px">'
+   +(signup?L('Valider et créer mon compte','Confirm and create my account')
+           :L('Accéder à mon espace client','Open my client area'))+'</button>'
+   +'<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">'
+   +'<button class="btn ghost sm" type="button" id="resendCodeBtn" onclick="resendClientCode()" '+(resendIn>0?'disabled style="opacity:.45"':'')+'>'
+   +(resendIn>0?L('Renvoyer le code dans ','Resend code in ')+resendIn+' s':L('Renvoyer un nouveau code','Resend a new code'))+'</button>'
+   +'<button class="btn ghost sm" type="button" onclick="changeLoginEmail()">'+L('Changer d’e-mail','Use another email')+'</button></div>'
+   +'<div style="margin-top:20px">'+simNoteHtml()
+   +emailPreviewHtml('code',{email:loginState.email,name:loginState.name,code:loginState.code})
+   +'</div></form>';
+ }else if(authMode==='signup'){
+  gate.innerHTML='<form class="card glass client-login" onsubmit="requestClientCode(event)">'
+   +authSwitchHtml()
+   +'<span class="tag">'+L('Compte gratuit · Sans achat','Free account · No purchase')+'</span>'
+   +'<h1>'+L('Crée ton compte EDGEFX.','Create your EDGEFX account.')+'</h1>'
+   +'<p class="muted">'+L('Aucun achat nécessaire : crée ton espace client maintenant, explore la marketplace, demande un devis et retrouve tout au même endroit. Tu confirmeras ton e-mail avec un code à 6 chiffres, sans mot de passe.',
+      'No purchase needed: create your client area now, explore the marketplace, request a quote and find everything in one place. You will confirm your email with a 6-digit code, no password needed.')+'</p>'
+   +(authNotice?'<div class="auth-msg" role="alert">'+authNotice+'</div>':'')
+   +'<div class="field" style="margin:22px 0 14px"><label for="signupName">'+L('Ton prénom (optionnel)','Your first name (optional)')+'</label>'
+   +'<input id="signupName" type="text" autocomplete="given-name" placeholder="'+L('Ex. Killian','E.g. Killian')+'" value="'+esc(loginState.name||'')+'"></div>'
+   +'<div class="field" style="margin-bottom:12px"><label for="signupEmail">'+L('Ton e-mail','Your email')+'</label>'
+   +'<input id="signupEmail" type="email" autocomplete="email" required placeholder="'+L('ton@email.fr','you@email.com')+'" value="'+esc(loginState.email)+'"></div>'
+   +'<p class="small" id="authError" role="alert" style="display:none;font-weight:700;margin-bottom:12px"></p>'
+   +'<button class="btn solid" type="submit" style="width:100%;white-space:normal;text-align:center;line-height:1.35;padding-top:14px;padding-bottom:14px">'+L('Créer mon compte et recevoir mon code','Create my account and email me my code')+'</button>'
+   +'<p class="small muted" style="margin-top:14px;text-align:center">'
+   +L('Déjà un compte ? ','Already have an account? ')
+   +'<button type="button" style="font-weight:800;text-decoration:underline" onclick="setAuthMode(\'login\')">'+L('Se connecter','Sign in')+'</button></p>'
+   +'<div style="margin-top:18px">'+simNoteHtml()+'</div>'
+   +'</form>';
+ }else{
+  gate.innerHTML='<form class="card glass client-login" onsubmit="requestClientCode(event)">'
+   +authSwitchHtml()
+   +'<span class="tag">'+L('Espace client','Client area')+'</span>'
+   +'<h1>'+L('Ton espace, ton e-mail.','Your area, your email.')+'</h1>'
+   +'<p class="muted">'+L('Entre l’e-mail de ton compte EDGEFX : tu recevras un code de connexion à 6 chiffres, sans mot de passe. Tes robots, licences, devis et tickets sont rattachés à cet e-mail uniquement.',
+      'Enter your EDGEFX account email: you will receive a 6-digit sign-in code, no password needed. Your robots, licences, quotes and tickets are linked to this email only.')+'</p>'
+   +(authNotice?'<div class="auth-msg" role="alert">'+authNotice+'</div>':'')
+   +'<div class="field" style="margin:22px 0 12px"><label for="clientLoginEmail">'+L('Ton e-mail','Your email')+'</label>'
+   +'<input id="clientLoginEmail" type="email" autocomplete="email" required placeholder="'+L('ton@email.fr','you@email.com')+'" value="'+esc(loginState.email)+'"></div>'
+   +'<p class="small" id="authError" role="alert" style="display:none;font-weight:700;margin-bottom:12px"></p>'
+   +'<button class="btn solid" type="submit" style="width:100%">'+L('Recevoir mon code de connexion','Email me my sign-in code')+'</button>'
+   +'<p class="small muted" style="margin-top:14px;text-align:center">'
+   +L('Pas encore de compte ? ','No account yet? ')
+   +'<button type="button" style="font-weight:800;text-decoration:underline" onclick="setAuthMode(\'signup\')">'+L('Créer un compte gratuit, sans achat','Create a free account, no purchase')+'</button></p>'
+   +'<div style="margin-top:18px">'+simNoteHtml()+'</div>'
+   +'<p class="small muted" style="margin-top:14px;text-align:center">'+L('Compte de démonstration :','Demo account:')
+   +' <button type="button" style="font-weight:800;text-decoration:underline" onclick="fillDemoLogin()">alex@exemple.fr</button></p>'
+   +'</form>';
+ }
+ startLoginTimer();
+};
+issueClientCode=function(email){
+ loginState.email=normEmail(email);loginState.step='code';loginState.entered='';loginState.attempts=0;
+ loginState.code=String(Math.floor(100000+Math.random()*900000));
+ loginState.expiresAt=Date.now()+10*60*1000;
+ loginState.resendAt=Date.now()+30*1000;
+ renderClientGate();
+ setTimeout(function(){var i=$('codeDigit0');if(i)i.focus();},60);
+};
+requestClientCode=function(e){
+ e.preventDefault();authNotice='';
+ if(authMode==='signup'){
+  var name=($('signupName').value||'').trim();
+  var email=normEmail($('signupEmail').value);
+  if(!validEmail(email)){toast(L('Entre un e-mail valide.','Enter a valid email.'));return;}
+  if(accountFor(email)){
+   authMode='login';loginState.email=email;loginState.name='';
+   authNotice=L('<b>Un compte existe déjà avec '+esc(email)+'.</b> Pas de doublon créé : connecte-toi avec ton code e-mail ci-dessous.',
+                '<b>An account already exists with '+esc(email)+'.</b> No duplicate created: sign in with your email code below.');
+   renderClientGate();
+   toast(L('Compte déjà existant : bascule en connexion.','Account already exists: switched to sign-in.'));
+   return;
+  }
+  pendingSignup={name:name,email:email};
+  loginState.mode='signup';loginState.name=name;
+  issueClientCode(email);
+  logEmail('code',email,{name:name,code:loginState.code});
+  toast(L('Code d’inscription généré (simulation) : lis-le dans l’aperçu d’e-mail ci-dessous.',
+          'Signup code generated (simulation): read it in the email preview below.'));
+  return;
+ }
+ var loginEmail=normEmail($('clientLoginEmail').value);
+ if(!validEmail(loginEmail)){toast(L('Entre un e-mail valide.','Enter a valid email.'));return;}
+ var account=accountFor(loginEmail);
+ if(!account){
+  authMode='signup';loginState.email=loginEmail;
+  authNotice=L('<b>Aucun compte EDGEFX avec '+esc(loginEmail)+' pour le moment.</b> Crée-le gratuitement ci-dessous, sans achat : il te suffira de confirmer ton e-mail par code.',
+               '<b>No EDGEFX account with '+esc(loginEmail)+' yet.</b> Create it for free below, with no purchase: just confirm your email with a code.');
+  renderClientGate();
+  toast(L('Aucun compte avec cet e-mail : création de compte proposée.','No account with this email: account creation suggested.'));
+  return;
+ }
+ loginState.mode='login';loginState.name=account.name||'';
+ issueClientCode(loginEmail);
+ logEmail('code',loginEmail,{name:account.name,code:loginState.code});
+ toast(L('Code généré (simulation) : lis-le dans l’aperçu d’e-mail ci-dessous.',
+         'Code generated (simulation): read it in the email preview below.'));
+};
+resendClientCode=function(){
+ if(Date.now()<loginState.resendAt)return;
+ issueClientCode(loginState.email);
+ logEmail('code',loginState.email,{name:loginState.name,code:loginState.code});
+ toast(L('Nouveau code généré (simulation), valable 10 minutes.','New code generated (simulation), valid for 10 minutes.'));
+};
+changeLoginEmail=function(){
+ authMode=loginState.mode==='signup'?'signup':'login';
+ loginState.step='email';loginState.code='';loginState.entered='';authNotice='';
+ renderClientGate();
+ setTimeout(function(){
+  var i=$(authMode==='signup'?'signupEmail':'clientLoginEmail');
+  if(i){i.focus();i.select();}
+ },60);
+};
+verifyClientCode=function(e){
+ if(e)e.preventDefault();
+ var err=$('clientCodeError');
+ function fail(msg){if(err){err.textContent=msg;err.style.display='block';}}
+ if(Date.now()>loginState.expiresAt){
+  fail(L('Code expiré. Demande un nouveau code.','Code expired. Request a new code.'));
+  renderClientGate();return;
+ }
+ var entered=collectCode();
+ if(entered.length<6){fail(L('Entre les 6 chiffres du code.','Enter the 6 digits of the code.'));return;}
+ if(entered!==loginState.code){
+  loginState.attempts++;
+  if(loginState.attempts>=5){
+   loginState.code='';loginState.step='email';
+   authMode=loginState.mode==='signup'?'signup':'login';
+   renderClientGate();
+   toast(L('Trop de tentatives : demande un nouveau code.','Too many attempts: request a new code.'));
+   return;
+  }
+  fail(L('Code incorrect. Vérifie l’aperçu d’e-mail et réessaie.','Incorrect code. Check the email preview and try again.'));
+  return;
+ }
+ var signup=loginState.mode==='signup';
+ var account;
+ if(signup){
+  var pending=pendingSignup&&pendingSignup.email===loginState.email?pendingSignup:{name:loginState.name};
+  account=ensureAccount(loginState.email,pending.name,'signup');
+  pendingSignup=null;
+ }else{
+  account=accountFor(loginState.email)||ensureAccount(loginState.email,loginState.name,'login');
+ }
+ clientSession.email=loginState.email;
+ clientSession.name=account?account.name:loginState.name;
+ loginState.code='';loginState.entered='';loginState.step='email';authNotice='';
+ syncMine();renderAll();
+ var btn=document.querySelector('#view-client [data-tab="'+pendingClientTab+'"]');
+ if(btn)tab(btn);
+ window.scrollTo(0,0);
+ if(signup){
+  logEmail('welcome',clientSession.email,{name:clientSession.name});
+  toast(L('Compte créé : bienvenue dans ton espace client, ','Account created: welcome to your client area, ')+clientSession.email);
+  $('modalBox').innerHTML='<div style="display:flex;justify-content:space-between;gap:14px;align-items:start"><div>'
+   +'<span class="tag">'+L('Compte créé · E-mail de bienvenue','Account created · Welcome email')+'</span>'
+   +'<h3 style="font-size:25px;margin:12px 0 4px">'+L('Bienvenue chez EDGEFX ✓','Welcome to EDGEFX ✓')+'</h3>'
+   +'<p class="muted small">'+L('Ton compte ','Your account ')+'<b style="color:var(--ink)">'+esc(clientSession.email)+'</b>'
+   +L(' est actif, sans achat. Voici l’e-mail de bienvenue qui partira via Brevo une fois le backend branché.',
+       ' is active, with no purchase. Here is the welcome email that will be sent via Brevo once the backend is connected.')+'</p></div>'
+   +'<button class="x" onclick="closeAll()" aria-label="'+L('Fermer','Close')+'">✕</button></div>'
+   +simNoteHtml()
+   +emailPreviewHtml('welcome',{email:clientSession.email,name:clientSession.name})
+   +'<button class="btn solid" type="button" style="width:100%;margin-top:18px" onclick="closeAll()">'
+   +L('Découvrir mon espace client','Discover my client area')+'</button>';
+  $('modal').classList.add('open');$('overlay').classList.add('open');lockScroll(true);
+ }else{
+  toast(L('Connecté : espace client de ','Signed in: client area for ')+clientSession.email);
+ }
+};
+openClientLogin=function(email,tabName,autoCode){
+ if(tabName)pendingClientTab=tabName;
+ if(email)loginState.email=normEmail(email);
+ authMode='login';authNotice='';
+ go('client');
+ if(!clientSession.email&&autoCode&&validEmail(loginState.email)){
+  var account=ensureAccount(loginState.email,'','purchase');
+  loginState.mode='login';loginState.name=account?account.name:'';
+  issueClientCode(loginState.email);
+  logEmail('code',loginState.email,{name:loginState.name,code:loginState.code});
+ }else renderClientGate();
+};
+
+/* espace client vide mais propre pour un compte sans achat */
+var _renderClient16=renderClient;
+renderClient=function(){
+ _renderClient16();
+ if(!clientSession.email)return;
+ var mineLic=DB.licences.filter(function(l){return l.mine;});
+ if(!mineLic.length&&$('clientRobots')){
+  $('clientRobots').innerHTML='<div class="empty glass empty-cta"><b>'
+   +L('Aucun robot ni licence pour le moment.','No robot or licence yet.')+'</b>'
+   +'<p>'+L('Ton compte '+esc(clientSession.email)+' est prêt : choisis un robot plug and play dans la marketplace (location mensuelle ou achat à vie selon le robot), ou demande un projet de codage sur mesure. Ta licence apparaîtra ici automatiquement après paiement.',
+            'Your account '+esc(clientSession.email)+' is ready: pick a plug-and-play robot in the marketplace (monthly rental or lifetime purchase depending on the robot), or request a custom coding project. Your licence will appear here automatically after payment.')+'</p>'
+   +'<div class="cta-row"><a class="btn solid sm" href="#/market" data-go="market">'+L('Voir la marketplace de robots','Browse the robot marketplace')+'</a>'
+   +'<a class="btn ghost sm" href="#/quote" data-go="quote">'+L('Demander un devis','Request a quote')+'</a></div></div>';
+ }
+ var mineOrders=DB.orders.filter(function(o){return o.mine;});
+ if(!mineOrders.length&&$('clientOrders')){
+  $('clientOrders').innerHTML='<div class="empty glass empty-cta"><b>'
+   +L('Aucun achat ni location pour le moment.','No purchase or rental yet.')+'</b>'
+   +'<p>'+L('Quand tu achèteras ou loueras un robot avec '+esc(clientSession.email)+', ta commande, ton paiement (Whop Payments ou NOWPayments) et ta licence seront rattachés ici.',
+            'When you buy or rent a robot with '+esc(clientSession.email)+', your order, payment (Whop Payments or NOWPayments) and licence will be linked here.')+'</p>'
+   +'<div class="cta-row"><a class="btn solid sm" href="#/market" data-go="market">'+L('Découvrir les robots','Discover the robots')+'</a></div></div>';
+ }
+};
+
+/* journal : achat/location, renouvellement, reponse devis */
+var _validatePayment16=validatePayment;
+validatePayment=function(paymentId){
+ var p=paymentById(paymentId);
+ var wasConfirmed=p&&p.status==='confirmed';
+ _validatePayment16(paymentId);
+ if(p&&!wasConfirmed&&p.status==='confirmed'){
+  var order=orderById(p.orderId);
+  var lic=order?DB.licences.filter(function(l){return l.orderId===order.id;})[0]:null;
+  logEmail('purchase',p.mail,{name:order?order.client:p.client,licence:lic});
+ }
+};
+var _renewLicenceClient16=renewLicenceClient;
+renewLicenceClient=function(id){
+ var l=DB.licences.filter(function(x){return x.id===id;})[0];
+ _renewLicenceClient16(id);
+ if(l)logEmail('renewal',l.mail||clientSession.email,{name:l.client,licence:l});
+};
+var _saveQuoteReply16=saveQuoteReply;
+saveQuoteReply=function(id){
+ _saveQuoteReply16(id);
+ var q=DB.quotes.filter(function(x){return x.id===id;})[0];
+ if(q&&q.reply)logEmail('quote',q.mail,{name:q.name,quote:q});
+};
+
+/* clients admin : ajout manuel cree aussi le compte, suppression retire le compte */
+var _addClient16=addClient;
+addClient=function(e){
+ var name=$('newClientName').value.trim(),mail=normEmail($('newClientMail').value);
+ _addClient16(e);
+ if(validEmail(mail))ensureAccount(mail,name,'admin');
+ renderAll();
+};
+var _deleteClient16=deleteClient;
+deleteClient=function(i){
+ var c=DB.clients[i],mail=c?normEmail(c.mail):'';
+ _deleteClient16(i);
+ if(mail)DB.accounts=DB.accounts.filter(function(a){return a.email!==mail;});
+ renderAll();
+};
+
+/* --- superadmin : Emails & domaine, tout le necessaire Brevo --- */
+function brevoCheckItems(){
+ return[
+  {key:'account',title:L('Compte Brevo créé','Brevo account created'),
+   desc:L('Offre gratuite Brevo (300 e-mails/jour) : codes, bienvenue, licences, renouvellements et réponses devis.',
+          'Brevo free plan (300 emails/day): codes, welcome, licences, renewals and quote replies.')},
+  {key:'domain',title:L('Domaine edgefx.fr authentifié dans Brevo','Domain edgefx.fr authenticated in Brevo'),
+   desc:L('Authentification manuelle faite : code de vérification, DKIM et DMARC ajoutés dans la zone DNS Amen, sans toucher aux enregistrements Render du site.',
+          'Manual authentication done: verification code, DKIM and DMARC added in the Amen DNS zone, without touching the Render site records.')},
+  {key:'subdomain',title:L('Sous-domaine d’envoi déclaré','Sending subdomain declared'),
+   desc:L('Le sous-domaine d’envoi Brevo est en place. Note-le dans le champ « Sous-domaine d’envoi » de la configuration ci-dessous pour garder la trace exacte.',
+          'The Brevo sending subdomain is in place. Note it in the “Sending subdomain” field in the configuration below to keep the exact record.')},
+  {key:'sender',title:L('Expéditeur no-reply@edgefx.fr','Sender no-reply@edgefx.fr'),
+   desc:L('Les e-mails clients partiront de cet expéditeur, au nom EDGEFX. Aucune boîte mail Amen n’est nécessaire pour envoyer.',
+          'Client emails will be sent from this sender, under the EDGEFX name. No Amen mailbox is needed to send.')},
+  {key:'replyto',title:L('Reply-To qui reçoit les réponses','Reply-To that receives replies'),
+   desc:L('Crée la boîte (ou la redirection) de l’adresse Reply-To chez Amen avec ses MX, pour recevoir les réponses des clients. Sans ça, les réponses à no-reply@edgefx.fr se perdent.',
+          'Create the Reply-To mailbox (or forward) at Amen with its MX records, to receive client replies. Without it, replies to no-reply@edgefx.fr are lost.')},
+  {key:'secret',title:L('Clé API Brevo en secret serveur','Brevo API key as a server secret'),
+   desc:L('Dans Brevo : SMTP & API → Clés API. La vraie clé ira uniquement dans les variables secrètes Render du backend, sous le nom ci-dessous. Jamais dans ce code, jamais dans GitHub, jamais dans le chat.',
+          'In Brevo: SMTP & API → API Keys. The real key goes only into the Render backend secret variables, under the name below. Never in this code, never in GitHub, never in chat.'),
+   code:'BREVO_API_KEY'},
+  {key:'backend',title:L('Backend d’envoi Render à brancher','Render sending backend to connect'),
+   desc:L('Le backend enverra les e-mails via l’API transactionnelle Brevo aux bons moments : code inscription/connexion, bienvenue, confirmation achat/location, rappel renouvellement, réponse devis. Tant qu’il n’est pas branché, tout ici reste en simulation étiquetée et journalisée.',
+          'The backend will send emails through the Brevo transactional API at the right moments: signup/sign-in code, welcome, purchase/rental confirmation, renewal reminder, quote reply. Until it is connected, everything here stays a labelled, logged simulation.')}
+ ];
+}
+function brevoProgressText(){
+ var items=brevoCheckItems();
+ var done=items.filter(function(i){return brevoCheck[i.key]==='done';}).length;
+ return done+' / '+items.length+' '+L('étapes faites','steps done');
+}
+function setBrevoCheck(key,value){
+ brevoCheck[key]=value;
+ var p=$('brevoProgress');if(p)p.textContent=brevoProgressText();
+ toast(L('Checklist Brevo mise à jour pour cette session.','Brevo checklist updated for this session.'));
+}
+function checkStateSelect(key){
+ var v=brevoCheck[key]||'todo';
+ return '<select class="state-sel" aria-label="'+L('État de l’étape','Step state')+'" onchange="setBrevoCheck(\''+key+'\',this.value)">'
+  +'<option value="done"'+(v==='done'?' selected':'')+'>✓ '+L('Fait','Done')+'</option>'
+  +'<option value="todo"'+(v==='todo'?' selected':'')+'>'+L('À faire','To do')+'</option>'
+  +'<option value="na"'+(v==='na'?' selected':'')+'>'+L('Non concerné','Not applicable')+'</option>'
+  +'</select>';
+}
+saveEmailConfig=function(e){
+ e.preventDefault();
+ var senderEmail=normEmail($('emailSenderEmail').value);
+ var replyTo=normEmail($('emailReplyTo').value);
+ var apiRef=$('emailApiRef').value.trim();
+ if(senderEmail&&!validEmail(senderEmail)){toast(L('Adresse d’expédition invalide.','Invalid sending address.'));return;}
+ if(replyTo&&!validEmail(replyTo)){toast(L('Adresse Reply-To invalide.','Invalid Reply-To address.'));return;}
+ if(apiRef&&!/^[A-Z][A-Z0-9_]*$/.test(apiRef)){
+  toast(L('Indique seulement le nom de la variable serveur (ex. BREVO_API_KEY), jamais la vraie clé ici.',
+          'Enter only the server variable name (e.g. BREVO_API_KEY), never the real key here.'));
+  return;
+ }
+ emailConfig.senderName=$('emailSenderName').value.trim()||'EDGEFX';
+ emailConfig.senderEmail=senderEmail||'no-reply@edgefx.fr';
+ emailConfig.replyTo=replyTo;
+ emailConfig.subdomain=$('emailSubdomain').value.trim().toLowerCase();
+ emailConfig.provider=$('emailProvider').value;
+ emailConfig.apiRef=apiRef||'BREVO_API_KEY';
+ emailConfig.smtpHost=$('emailSmtpHost').value.trim();
+ emailConfig.smtpPort=$('emailSmtpPort').value.trim();
+ emailConfig.smtpUser=$('emailSmtpUser').value.trim();
+ emailConfig.secretRef=$('emailSecretRef').value.trim();
+ renderEmailAdmin();renderClientGate();
+ toast(L('Configuration e-mail enregistrée pour cette session. Envoi réel dès que le backend Render aura le secret '+emailConfig.apiRef+'.',
+         'Email configuration saved for this session. Real sending starts once the Render backend has the '+emailConfig.apiRef+' secret.'));
+};
+
+/* edition des modeles : apercu temps reel, effet immediat */
+var lastTplField='tplIntro';
+function tplSampleData(){
+ var sampleLic=DB.licences.filter(function(l){return emailTemplate==='renewal'?(l.type==='rent'&&l.expiry):true;})[0];
+ return{email:'alex@exemple.fr',name:'Alex Martin',code:'482913',licence:sampleLic};
+}
+function refreshTplPreview(){
+ var p=$('tplPreview');
+ if(p)p.innerHTML=emailPreviewHtml(emailTemplate,tplSampleData());
+}
+function updateTemplateField(field,value){
+ tplOf(emailTemplate)[field]=value;
+ refreshTplPreview();
+}
+function insertTplVar(variable){
+ var el=$(lastTplField)||$('tplIntro');
+ if(!el)return;
+ var start=el.selectionStart==null?el.value.length:el.selectionStart;
+ var end=el.selectionEnd==null?el.value.length:el.selectionEnd;
+ el.value=el.value.slice(0,start)+variable+el.value.slice(end);
+ el.focus();
+ var pos=start+variable.length;
+ try{el.setSelectionRange(pos,pos);}catch(err){}
+ updateTemplateField(el.getAttribute('data-tpl-field'),el.value);
+}
+function resetEmailTemplate(){
+ emailTemplates[LANG][emailTemplate]=defaultEmailTemplates(LANG)[emailTemplate];
+ renderEmailAdmin();
+ toast(L('Modèle « '+emailTypeLabel(emailTemplate)+' » réinitialisé ('+LANG.toUpperCase()+').',
+         'Template “'+emailTypeLabel(emailTemplate)+'” reset ('+LANG.toUpperCase()+').'));
+}
+setEmailTemplate=function(t){
+ emailTemplate=t;lastTplField='tplIntro';
+ renderEmailAdmin();
+};
+
+/* email de test (simulation journalisee) */
+function refreshTestPreview(){
+ var p=$('testMailPreview');if(!p)return;
+ var to=normEmail(testMail.to)||'alex@exemple.fr';
+ p.innerHTML=emailPreviewHtml(testMail.type,{email:to,name:firstNameOf('',to),code:'482913',
+  licence:DB.licences.filter(function(l){return testMail.type==='renewal'?(l.type==='rent'&&l.expiry):true;})[0]});
+}
+function setTestMailType(t){testMail.type=t;refreshTestPreview();}
+function setTestMailTo(v){testMail.to=v;refreshTestPreview();}
+function sendTestEmail(e){
+ e.preventDefault();
+ var to=normEmail($('testMailTo').value);
+ if(!validEmail(to)){toast(L('Entre l’e-mail du destinataire de test.','Enter the test recipient email.'));return;}
+ testMail.to=to;testMail.type=$('testMailType').value;testMail.sent=true;
+ logEmail('test',to,{template:testMail.type,name:firstNameOf('',to),code:'482913'});
+ renderEmailAdmin();
+ toast(L('E-mail de test simulé vers '+to+' et noté au journal. Aucun envoi réel tant que le backend Brevo n’est pas branché.',
+         'Test email simulated to '+to+' and recorded in the log. No real send until the Brevo backend is connected.'));
+}
+
+renderEmailAdmin=function(){
+ var box=$('adminEmails');if(!box)return;
+ emailAdminLang=LANG;
+ var tpl=tplOf(emailTemplate);
+ var vars=['{{prenom}}','{{email}}','{{code}}','{{robot}}','{{licence}}','{{expiration}}','{{lien_espace_client}}'];
+ box.innerHTML=
+  '<div class="card glass"><span class="brevo-badge">'+L('Brevo · Domaine authentifié','Brevo · Domain authenticated')+'</span>'
+  +' <span class="tag">'+L('edgefx.fr chez Amen · site sur Render','edgefx.fr at Amen · site on Render')+'</span>'
+  +'<h3 class="adm-h" style="margin-top:12px">'+L('Emails & domaine','Emails & domain')+'</h3>'
+  +'<p class="small muted">'+L('Ton domaine <b style="color:var(--ink)">edgefx.fr est authentifié dans Brevo</b> (sous-domaine d’envoi en place) : les e-mails clients partiront de <b style="color:var(--ink)">'+esc(emailConfig.senderEmail)+'</b> sans finir en spam, et sans gêner Render (les enregistrements e-mail ne touchent pas au site). Il reste à brancher le backend Render avec le secret <b style="color:var(--ink)">BREVO_API_KEY</b> pour l’envoi réel : en attendant, chaque e-mail du parcours est simulé, aperçu stylé à l’appui, et noté au journal ci-dessous. Aucune vraie clé ne doit être collée dans cette page.',
+      'Your <b style="color:var(--ink)">edgefx.fr domain is authenticated in Brevo</b> (sending subdomain in place): client emails will be sent from <b style="color:var(--ink)">'+esc(emailConfig.senderEmail)+'</b> without landing in spam, and without affecting Render (email records do not touch the site). The Render backend still needs connecting with the <b style="color:var(--ink)">BREVO_API_KEY</b> secret for real sending: until then, every email in the journey is simulated with a styled preview and recorded in the log below. No real key must ever be pasted into this page.')
+  +'</p></div>'
+
+  +'<div class="card glass" style="margin-top:18px">'
+  +'<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center">'
+  +'<h3 class="adm-h" style="margin:0">'+L('Checklist de configuration Brevo','Brevo setup checklist')+'</h3>'
+  +'<span class="status"><i></i> <span id="brevoProgress">'+brevoProgressText()+'</span></span></div>'
+  +'<p class="small muted" style="margin-top:8px">'+L('États modifiables : coche chaque étape quand elle est faite. Les 4 premières correspondent à ce que tu viens de faire dans Brevo.',
+      'Editable states: mark each step when it is done. The first 4 match what you just did in Brevo.')+'</p>'
+  +'<div class="check-state">'
+  +brevoCheckItems().map(function(item,i){
+    return '<div class="check-row"><div class="dns-n">'+(i+1)+'</div><div class="grow"><b>'+item.title+'</b>'
+     +'<p>'+item.desc+(item.code?' <code>'+esc(item.code)+'</code>':'')+'</p></div>'
+     +checkStateSelect(item.key)+'</div>';
+   }).join('')
+  +'</div>'
+  +'<details class="alt-config" style="margin-top:16px"><summary>'
+  +L('Rappel DNS : ce qui est en place chez Amen (sans toucher à Render)','DNS reminder: what is in place at Amen (without touching Render)')+'</summary>'
+  +'<div class="dns-list">'
+  +dnsItem(1,L('Vérification + DKIM + DMARC Brevo','Brevo verification + DKIM + DMARC'),
+    L('Enregistrements donnés par Brevo, collés dans la zone DNS Amen : code TXT à la racine, DKIM du sous-domaine d’envoi, DMARC sur _dmarc. Un seul SPF et un seul DMARC par domaine. Les enregistrements A/CNAME du site vers Render ne sont jamais modifiés.',
+      'Records given by Brevo, pasted into the Amen DNS zone: TXT code at the root, sending-subdomain DKIM, DMARC on _dmarc. Only one SPF and one DMARC per domain. The site A/CNAME records to Render are never changed.'),'')
+  +dnsItem(2,L('Durcir DMARC progressivement','Harden DMARC gradually'),
+    L('Commence en p=none (observation), puis p=quarantine, puis p=reject quand les rapports montrent SPF et DKIM en « pass » partout.',
+      'Start with p=none (monitoring), then p=quarantine, then p=reject once reports show SPF and DKIM “pass” everywhere.'),'')
+  +dnsItem(3,L('Recevoir les réponses (MX Amen)','Receive replies (Amen MX)'),
+    L('Les MX Amen ne servent qu’à recevoir : crée la boîte ou la redirection de ton adresse Reply-To chez Amen pour ne perdre aucune réponse client.',
+      'Amen MX records are only for receiving: create your Reply-To mailbox or forward at Amen so no client reply is lost.'),'')
+  +'</div></details></div>'
+
+  +'<form class="card glass form" style="margin-top:18px" onsubmit="saveEmailConfig(event)">'
+  +'<h3 class="adm-h">'+L('Expéditeur et fournisseur d’envoi','Sender and sending provider')+'</h3>'
+  +'<div class="f2"><div class="field"><label for="emailSenderName">'+L('Nom d’expéditeur','Sender name')+'</label>'
+  +'<input id="emailSenderName" value="'+esc(emailConfig.senderName)+'"></div>'
+  +'<div class="field"><label for="emailSenderEmail">'+L('Adresse d’expédition (expéditeur Brevo)','Sending address (Brevo sender)')+'</label>'
+  +'<input id="emailSenderEmail" type="email" value="'+esc(emailConfig.senderEmail)+'"></div></div>'
+  +'<div class="f2"><div class="field"><label for="emailReplyTo">'+L('Adresse de réponse (Reply-To)','Reply-To address')+'</label>'
+  +'<input id="emailReplyTo" type="email" placeholder="contact@edgefx.fr" value="'+esc(emailConfig.replyTo)+'"></div>'
+  +'<div class="field"><label for="emailSubdomain">'+L('Sous-domaine d’envoi Brevo','Brevo sending subdomain')+'</label>'
+  +'<input id="emailSubdomain" placeholder="'+L('ex. mail.edgefx.fr','e.g. mail.edgefx.fr')+'" value="'+esc(emailConfig.subdomain||'')+'"></div></div>'
+  +'<div class="f2"><div class="field"><label for="emailProvider">'+L('Fournisseur d’envoi','Sending provider')+'</label>'
+  +'<select id="emailProvider">'
+  +'<option value="brevo"'+(emailConfig.provider==='brevo'?' selected':'')+'>'+L('Brevo — domaine authentifié, gratuit 300 e-mails/jour','Brevo — domain authenticated, free 300 emails/day')+'</option>'
+  +'<option value="smtp"'+(emailConfig.provider==='smtp'?' selected':'')+'>'+L('SMTP Amen — alternative, plus complexe','Amen SMTP — alternative, more complex')+'</option>'
+  +'<option value="resend"'+(emailConfig.provider==='resend'?' selected':'')+'>'+L('Resend — alternative API','Resend — API alternative')+'</option>'
+  +'</select></div>'
+  +'<div class="field"><label for="emailApiRef">'+L('Référence du secret serveur (clé API Brevo)','Server secret reference (Brevo API key)')+'</label>'
+  +'<input id="emailApiRef" value="'+esc(emailConfig.apiRef)+'"></div></div>'
+  +'<p class="small muted">'+L('Indique seulement le nom de la variable serveur (BREVO_API_KEY). La vraie clé vivra dans les secrets Render du backend, jamais ici ni dans GitHub.',
+      'Enter only the server variable name (BREVO_API_KEY). The real key will live in the Render backend secrets, never here or in GitHub.')+'</p>'
+  +'<details class="alt-config"><summary>'+L('Alternative secondaire : SMTP de la boîte mail Amen (optionnel)','Secondary alternative: Amen mailbox SMTP (optional)')+'</summary>'
+  +'<div class="f2" style="margin-top:13px"><div class="field"><label for="emailSmtpHost">'+L('Serveur SMTP Amen','Amen SMTP server')+'</label>'
+  +'<input id="emailSmtpHost" placeholder="smtp.amen.fr" value="'+esc(emailConfig.smtpHost)+'"></div>'
+  +'<div class="field"><label for="emailSmtpPort">Port SMTP</label>'
+  +'<input id="emailSmtpPort" inputmode="numeric" value="'+esc(emailConfig.smtpPort)+'"></div></div>'
+  +'<div class="f2"><div class="field"><label for="emailSmtpUser">'+L('Utilisateur SMTP','SMTP user')+'</label>'
+  +'<input id="emailSmtpUser" value="'+esc(emailConfig.smtpUser)+'"></div>'
+  +'<div class="field"><label for="emailSecretRef">'+L('Référence serveur du mot de passe SMTP','Server reference for the SMTP password')+'</label>'
+  +'<input id="emailSecretRef" value="'+esc(emailConfig.secretRef)+'"></div></div>'
+  +'</details>'
+  +'<button class="btn solid sm" type="submit" style="justify-self:start">'+L('Enregistrer la configuration e-mail','Save email configuration')+'</button>'
+  +'</form>'
+
+  +'<div class="card glass" style="margin-top:18px"><h3 class="adm-h">'+L('Modèles d’e-mails personnalisables','Customisable email templates')+'</h3>'
+  +'<p class="small muted">'+L('Édite chaque modèle ('+LANG.toUpperCase()+') : objet, titre, texte d’introduction, bouton et pied de page. L’aperçu stylé EDGEFX se met à jour en temps réel et l’effet est immédiat dans tout le parcours (inscription, connexion, achat, renouvellement, devis). Entoure un texte de ** pour le mettre en gras. Variables disponibles, clique pour insérer dans le champ actif :',
+      'Edit each template ('+LANG.toUpperCase()+'): subject, title, intro text, button and footer. The styled EDGEFX preview updates in real time and the effect is immediate across the whole journey (signup, sign-in, purchase, renewal, quote). Wrap text in ** to make it bold. Available variables, click to insert into the active field:')+'</p>'
+  +'<div class="var-chips">'+vars.map(function(v){
+     return '<button type="button" class="var-chip" onclick="insertTplVar(\''+v+'\')">'+v+'</button>';
+    }).join('')+'</div>'
+  +'<div class="tpl-tabs" role="tablist" aria-label="'+L('Modèles d’e-mails','Email templates')+'">'
+  +EMAIL_TYPES.map(function(t,i){
+     return '<button type="button" class="'+(emailTemplate===t?'on':'')+'" onclick="setEmailTemplate(\''+t+'\')">'
+      +(i+1)+' · '+emailTypeLabel(t)+'</button>';
+    }).join('')
+  +'</div>'
+  +'<div class="tpl-editor"><div class="form">'
+  +'<div class="field"><label for="tplSubject">'+L('Objet de l’e-mail','Email subject')+'</label>'
+  +'<input id="tplSubject" data-tpl-field="subject" value="'+esc(tpl.subject)+'" onfocus="lastTplField=\'tplSubject\'" oninput="updateTemplateField(\'subject\',this.value)"></div>'
+  +'<div class="field"><label for="tplTitle">'+L('Titre','Title')+'</label>'
+  +'<input id="tplTitle" data-tpl-field="title" value="'+esc(tpl.title)+'" onfocus="lastTplField=\'tplTitle\'" oninput="updateTemplateField(\'title\',this.value)"></div>'
+  +'<div class="field"><label for="tplIntro">'+L('Texte d’introduction','Intro text')+'</label>'
+  +'<textarea id="tplIntro" data-tpl-field="intro" onfocus="lastTplField=\'tplIntro\'" oninput="updateTemplateField(\'intro\',this.value)">'+esc(tpl.intro)+'</textarea></div>'
+  +'<div class="field"><label for="tplButton">'+L('Texte du bouton','Button text')+'</label>'
+  +'<input id="tplButton" data-tpl-field="button" value="'+esc(tpl.button)+'" onfocus="lastTplField=\'tplButton\'" oninput="updateTemplateField(\'button\',this.value)"></div>'
+  +'<div class="field"><label for="tplFooter">'+L('Pied de page','Footer')+'</label>'
+  +'<textarea id="tplFooter" data-tpl-field="footer" style="min-height:82px" onfocus="lastTplField=\'tplFooter\'" oninput="updateTemplateField(\'footer\',this.value)">'+esc(tpl.footer)+'</textarea></div>'
+  +'<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">'
+  +'<button class="btn ghost sm" type="button" onclick="resetEmailTemplate()">'+L('Réinitialiser ce modèle','Reset this template')+'</button>'
+  +'<span class="small muted">'+L('Modifications appliquées immédiatement (session) ; en production elles seront enregistrées côté backend.',
+      'Changes apply immediately (session); in production they will be saved on the backend.')+'</span></div>'
+  +'</div>'
+  +'<div class="tpl-preview"><div class="small muted" style="margin-bottom:10px"><b style="color:var(--ink)">'
+  +L('Aperçu en temps réel','Live preview')+'</b> · '+L('données d’exemple','sample data')+'</div>'
+  +'<div id="tplPreview">'+emailPreviewHtml(emailTemplate,tplSampleData())+'</div></div>'
+  +'</div></div>'
+
+  +'<div class="card glass" style="margin-top:18px"><h3 class="adm-h">'+L('Envoyer un e-mail de test','Send a test email')+'</h3>'
+  +'<p class="small muted" style="margin-bottom:16px">'+L('Choisis le destinataire et le modèle : l’aperçu montre l’e-mail exact. Tant que le backend Brevo n’est pas branché, l’envoi est simulé et noté au journal — aucun e-mail réel ne part.',
+      'Choose the recipient and template: the preview shows the exact email. Until the Brevo backend is connected, sending is simulated and recorded in the log — no real email is sent.')+'</p>'
+  +'<div class="test-mail-grid"><form class="form" onsubmit="sendTestEmail(event)">'
+  +'<div class="field"><label for="testMailTo">'+L('Destinataire du test','Test recipient')+'</label>'
+  +'<input id="testMailTo" type="email" required placeholder="'+L('ton@email.fr','you@email.com')+'" value="'+esc(testMail.to)+'" oninput="setTestMailTo(this.value)"></div>'
+  +'<div class="field"><label for="testMailType">'+L('Modèle à tester','Template to test')+'</label>'
+  +'<select id="testMailType" onchange="setTestMailType(this.value)">'
+  +EMAIL_TYPES.map(function(t){
+     return '<option value="'+t+'"'+(testMail.type===t?' selected':'')+'>'+emailTypeLabel(t)+'</option>';
+    }).join('')
+  +'</select></div>'
+  +'<button class="btn solid" type="submit">'+L('Envoyer un e-mail de test','Send a test email')+'</button>'
+  +(testMail.sent?'<p class="small muted">'+L('Dernier test simulé vers '+esc(normEmail(testMail.to))+' — voir le journal ci-dessous.',
+      'Last simulated test to '+esc(normEmail(testMail.to))+' — see the log below.')+'</p>':'')
+  +'</form>'
+  +'<div class="tpl-preview"><div class="small muted" style="margin-bottom:10px"><b style="color:var(--ink)">'
+  +L('Aperçu du test','Test preview')+'</b></div><div id="testMailPreview"></div></div>'
+  +'</div></div>'
+
+  +'<div class="card glass" style="margin-top:18px">'
+  +'<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center">'
+  +'<h3 class="adm-h" style="margin:0">'+L('Journal des e-mails du site','Site email log')+'</h3>'
+  +'<button class="btn ghost sm" type="button" onclick="clearMailLog()">'+L('Vider le journal','Clear log')+'</button></div>'
+  +'<p class="small muted" style="margin:8px 0 6px">'+L('Code inscription/connexion, bienvenue, confirmation achat/location, rappel renouvellement, réponse devis et tests : destinataire, modèle, objet, heure et statut. Statut actuel : simulation, envoi réel via Brevo dès le backend branché.',
+      'Signup/sign-in code, welcome, purchase/rental confirmation, renewal reminder, quote reply and tests: recipient, template, subject, time and status. Current status: simulation, real sending via Brevo once the backend is connected.')+'</p>'
+  +'<div id="mailJournal">'+mailJournalHtml()+'</div></div>';
+ refreshTestPreview();
+};
+
+/* superadmin Clients : date + source (inscription libre / achat...) */
+function renderAdminClients16(){
+ var box=$('adminClients');if(!box)return;
+ box.innerHTML=DB.clients.length?DB.clients.map(function(c,i){
+  var a=accountFor(c.mail);
+  var src=(a&&a.source)||c.source||'email';
+  var date=(a&&a.createdAt)||c.createdAt||'';
+  return '<div class="rowline"><div class="grow" style="min-width:min(240px,100%)"><b>'+esc(c.name)+'</b>'
+   +'<div class="small muted">'+esc(c.mail)+' · '+esc(LANG==='en'&&c.planEn?c.planEn:c.plan)+'</div>'
+   +'<div class="small muted">'+L('Source : ','Source: ')+esc(sourceLabel(src))
+   +(a&&a.lastSource?' + '+esc(sourceLabel(a.lastSource)):'')
+   +' · '+(date?L('Compte créé le ','Account created ')+fmtLicDate(date):L('Compte de démonstration','Demo account'))+'</div></div>'
+   +'<span class="tag">'+esc(sourceLabel(src))+'</span>'
+   +statusPill({active:['Actif','Active'],paused:['Inactif','Inactive']},c.active?'active':'paused')
+   +'<button class="btn ghost sm" type="button" onclick="toggleClient('+i+')">'+(c.active?L('Désactiver','Deactivate'):L('Activer','Activate'))+'</button>'
+   +'<button class="x" type="button" onclick="deleteClient('+i+')" aria-label="'+L('Supprimer le client','Delete client')+'">✕</button></div>';
+ }).join(''):emptyBox('Aucun client pour le moment.','No clients yet.');
+}
+var _renderAdmin16=renderAdmin;
+renderAdmin=function(){
+ _renderAdmin16();
+ renderAdminClients16();
+ if($('adminEmails')&&(!$('adminEmails').innerHTML.trim()||emailAdminLang!==LANG))renderEmailAdmin();
+ else{
+  var j=$('mailJournal');if(j)j.innerHTML=mailJournalHtml();
+ }
+};
+var _setLang16=setLang;
+setLang=function(l){
+ _setLang16(l);
+ renderClientGate();renderEmailAdmin();renderClient();renderAdminClients16();
+};
+
+/* init v16 */
+if(!EMAIL_TYPES.includes(emailTemplate))emailTemplate='code';
+applyLang();
+renderEmailAdmin();
+renderClientGate();
+renderAll();
+if(curView==='client'&&!clientSession.email)renderClientGate();
 </script>
 
 </body>
