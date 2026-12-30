@@ -43,7 +43,7 @@ async function whopCheckout(order){
   const company_id = await whopCompany(H);
   const product={title:order.robot, external_identifier:'edgefx-'+order.robot.toLowerCase().replace(/[^a-z0-9]+/g,'-')};
   const variant = order.plan==='monthly'
-    ? {billing_type:'renewal', billing_period:30, initial_price:order.price, renewal_price:order.price, currency:'eur', product}
+    ? {billing_type:'renewal', billing_period:30, initial_price:0, renewal_price:order.price, currency:'eur', product}
     : {billing_type:'one_time', initial_price:order.price, currency:'eur', product};
   const r=await fetch('https://api.whop.com/api/v1/checkout_configurations',{method:'POST',headers:H,body:JSON.stringify({account_id:company_id, variant, metadata:{order_id:order.id,robot:order.robot,plan:order.plan,email:order.email}, redirect_url:SITE_URL+'/#/espace-client'})});
   const d=await r.json().catch(()=>({}));
