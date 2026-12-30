@@ -1632,8 +1632,9 @@ header{top:calc(14px + env(safe-area-inset-top,0px));margin-top:calc(14px + env(
       <form class="adm-form" onsubmit="addClient(event)"><input id="newClientName" required placeholder="Nom du client" aria-label="Nom du client"><input id="newClientMail" type="email" required placeholder="E-mail du client" aria-label="E-mail du client"><button class="btn solid sm" type="submit">Ajouter</button></form>
       <div id="adminClients" data-dyn></div></div></div>
     <div class="tabpane" id="a-robots" hidden><div class="card glass"><h3 class="adm-h">Robots de la marketplace</h3><p class="small muted" style="margin-bottom:16px">Pour chaque robot, règle son prix mensuel et son prix à vie, puis active ou désactive l'offre mensuelle (location 1 mois) et l'offre à vie (achat) avec les interrupteurs ci-dessous. Ces prix sont utilisés automatiquement par Whop Payments et NOWPayments : rien d'autre à configurer par robot. Au moins une offre doit rester active ; pour retirer complètement un robot de la marketplace, utilise « Masquer ».</p>
+      <p class="small site-state-status" id="siteStateStatus" data-dyn role="status" style="margin:-6px 0 16px;font-weight:700"></p>
       <form class="adm-form" onsubmit="addRobot(event)"><input id="newRobotName" required placeholder="Nom du robot" aria-label="Nom du robot"><input id="newRobotPair" required placeholder="Paire, ex. XAUUSD" aria-label="Paire"><input id="newRobotRent" type="number" min="0" step="0.01" required placeholder="Prix mensuel €/mois" aria-label="Prix mensuel en euros par mois"><input id="newRobotBuy" type="number" min="0" step="0.01" required placeholder="Prix à vie €" aria-label="Prix à vie en euros"><button class="btn solid sm" type="submit">Ajouter le robot</button></form>
-      <div id="adminRobots" data-dyn></div></div><div class="card glass" style="margin-top:18px"><h3 class="adm-h">Médias, bannière, offres et backtest réel par robot</h3><p class="small muted" style="margin-bottom:16px">Pour chaque robot : ajoute plusieurs images et vidéos (fichier ou URL), choisis l'image de bannière, puis importe directement le rapport de backtest MT4/MT5 (.htm/.html du Strategy Tester) — les chiffres sont lus et appliqués automatiquement, corrigeables ensuite dans les champs. Dans cette version statique, les fichiers ajoutés vivent le temps de la session : la persistance viendra avec le backend et son stockage.</p><div id="adminRobotStudio" data-dyn></div></div></div>
+      <div id="adminRobots" data-dyn></div></div><div class="card glass" style="margin-top:18px"><h3 class="adm-h">Médias, bannière, offres et backtest réel par robot</h3><p class="small muted" style="margin-bottom:16px">Pour chaque robot : ajoute plusieurs images et vidéos (fichier ou URL), choisis l'image de bannière, puis importe directement le rapport de backtest MT4/MT5 (.htm/.html du Strategy Tester) — les chiffres sont lus et appliqués automatiquement, corrigeables ensuite dans les champs. Tout est sauvegardé automatiquement : un robot publié, ses médias et son backtest restent en place après un rechargement et après chaque mise à jour du site, jusqu’à ce que tu le supprimes.</p><div id="adminRobotStudio" data-dyn></div></div></div>
     <div class="tabpane" id="a-projects" hidden><div class="card glass"><h3 class="adm-h">Projets de codage</h3>
       <form class="adm-form" onsubmit="addProject(event)"><input id="newProjectName" required placeholder="Nom du projet" aria-label="Nom du projet"><input id="newProjectClient" required placeholder="Client / marque" aria-label="Client ou marque"><button class="btn solid sm" type="submit">Ajouter le projet</button></form>
       <div id="adminProjects" data-dyn></div></div></div>
@@ -1708,7 +1709,7 @@ header{top:calc(14px + env(safe-area-inset-top,0px));margin-top:calc(14px + env(
         <div class="field"><label for="settingWhatsapp">Lien WhatsApp</label><input id="settingWhatsapp" type="url" value="https://wa.me/33773333588" required></div>
         <div class="field"><label for="settingProviderPrice">Prix prestataires sans IB (€/mois)</label><input id="settingProviderPrice" type="number" min="0" step="0.01" value="99.99" required></div>
         <button class="btn solid sm" type="submit">Enregistrer les réglages</button>
-        <p class="small muted">Les liens et le prix principal sont mis à jour immédiatement dans le prototype.</p>
+        <p class="small muted">Les liens et le prix principal sont mis à jour immédiatement et sauvegardés automatiquement.</p>
        </form>
       </div>
     </div>
@@ -2638,7 +2639,7 @@ Object.assign(I18N,{
 "Prototype : le changement vaut pour cette session. La vraie protection serveur viendra au déploiement GitHub.":"Prototype: the change applies to this session. Real server-side protection will come with the GitHub deployment.",
 "Support et prix prestataires":"Support and provider price","Lien support Telegram":"Telegram support link","Lien WhatsApp":"WhatsApp link",
 "Prix prestataires sans IB (€/mois)":"Provider price without IB (€/month)","Enregistrer les réglages":"Save settings",
-"Les liens et le prix principal sont mis à jour immédiatement dans le prototype.":"Links and the main price update immediately in the prototype.",
+"Les liens et le prix principal sont mis à jour immédiatement et sauvegardés automatiquement.":"Links and the main price update immediately and are saved automatically.",
 "Carte bancaire via Whop":"Bank card via Whop","Crypto : BTC, ETH ou USDT":"Crypto: BTC, ETH or USDT","Payer avec Whop Payments":"Pay with Whop Payments"
 });
 Object.assign(I18N_ATTR,{
@@ -5532,7 +5533,7 @@ Object.assign(I18N,{
 "Chaque robot propose la location, l'achat, ou les deux : l'offre disponible est indiquée sur sa fiche. La location te donne accès au robot tant que l'abonnement est actif, au tarif mensuel propre à chaque robot. L'achat est un paiement unique : la licence est à toi à vie, sans renouvellement.":"Each robot offers rental, purchase, or both: the available offer is shown on its page. Rental gives you access while the subscription is active, at each robot's monthly price. Purchase is a one-time payment: the licence is yours for life, with no renewal.",
 "Pour chaque robot, active ou désactive l'offre mensuelle (location 1 mois) et l'offre à vie (achat) avec les interrupteurs ci-dessous. Au moins une offre doit rester active ; pour retirer complètement un robot de la marketplace, utilise « Masquer ».":"For each robot, enable or disable the monthly offer (1-month rental) and the lifetime offer (purchase) with the switches below. At least one offer must stay active; to remove a robot from the marketplace entirely, use “Hide”.",
 "Médias, bannière, offres et backtest réel par robot":"Media, cover, offers and real backtest per robot",
-"Pour chaque robot : ajoute plusieurs images et vidéos (fichier ou URL), choisis l'image de bannière, puis importe directement le rapport de backtest MT4/MT5 (.htm/.html du Strategy Tester) — les chiffres sont lus et appliqués automatiquement, corrigeables ensuite dans les champs. Dans cette version statique, les fichiers ajoutés vivent le temps de la session : la persistance viendra avec le backend et son stockage.":"For each robot: add several images and videos (file or URL), choose the cover image, then import the MT4/MT5 backtest report directly (.htm/.html from the Strategy Tester) — figures are read and applied automatically, and can be corrected afterwards in the fields. In this static version, added files live for the session only: persistence will come with the backend and its storage."
+"Pour chaque robot : ajoute plusieurs images et vidéos (fichier ou URL), choisis l'image de bannière, puis importe directement le rapport de backtest MT4/MT5 (.htm/.html du Strategy Tester) — les chiffres sont lus et appliqués automatiquement, corrigeables ensuite dans les champs. Tout est sauvegardé automatiquement : un robot publié, ses médias et son backtest restent en place après un rechargement et après chaque mise à jour du site, jusqu’à ce que tu le supprimes.":"For each robot: add several images and videos (file or URL), choose the cover image, then import the MT4/MT5 backtest report directly (.htm/.html from the Strategy Tester) — figures are read and applied automatically, and can be corrected afterwards in the fields. Everything is saved automatically: a published robot, its media and its backtest stay in place after a reload and after every site update, until you delete it."
 });
 
 /* init v15 */
@@ -8208,6 +8209,390 @@ if(typeof applyLang==='function'){
  applyLang=function(){_applyLang20();syncCheckoutAccount();};
 }
 syncCheckoutAccount();
+</script>
+
+<style>
+/* v25 : marketplace vide + statut de sauvegarde superadmin */
+.coming-soon{padding:72px 26px}
+.coming-soon h2{font-size:clamp(27px,4.5vw,42px);line-height:1.12;letter-spacing:-.02em;color:var(--ink);max-width:640px;margin:0 auto}
+.coming-soon p{margin:16px auto 0;max-width:520px;line-height:1.6}
+.cs-orbit{width:74px;height:74px;margin:0 auto 26px;border:1.5px solid var(--line);border-radius:50%;position:relative}
+.cs-orbit::before{content:"";position:absolute;inset:17px;border:1.5px solid var(--line);border-radius:50%}
+.cs-orbit span{position:absolute;top:-4px;left:50%;width:9px;height:9px;margin-left:-4.5px;border-radius:50%;background:var(--ink);transform-origin:4.5px 41px;animation:csOrbit 3.2s linear infinite}
+@keyframes csOrbit{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.cs-orbit span{animation:none}}
+.site-state-status{color:var(--ink2);line-height:1.55}
+</style>
+<script>
+/* ===== v25 : persistance de la marketplace et des réglages admin =====
+   Serveur (edgefx.fr) : au chargement, si /api/health répond, GET /api/state
+   remplace les données par défaut ; après chaque modification superadmin,
+   PUT /api/state (cookie admin serveur requis) sauvegarde l'état complet
+   (robots publiés/supprimés, prix, offres, médias, backtests, réglages),
+   avec un léger débounce.
+   Sans backend (aperçu / fichier téléchargé) : même logique en localStorage.
+   Un robot supprimé ne réapparaît jamais, un robot publié survit au
+   rechargement et aux mises à jour du site : l'état sauvegardé fait foi,
+   y compris quand la liste des robots est vide.
+   Aucune donnée client (comptes, commandes, licences, clés) dans cet état :
+   GET /api/state est lisible par les visiteurs de la marketplace. */
+var SITE_STATE_KEY='edgefx-site-state-v1';
+var siteState={loadSettled:false,source:'default',dirty:false,saving:false,
+ pending:false,lastSavedAt:'',errorKind:'',timer:null};
+
+function cloneJson(v,fallback){
+ try{return JSON.parse(JSON.stringify(v));}catch(e){return fallback;}
+}
+function strOr(v,fallback){return typeof v==='string'?v:(fallback||'');}
+function numOr(v,fallback){var n=parseFloat(v);return isFinite(n)?n:fallback;}
+function strArr(v){
+ if(!Array.isArray(v))return[];
+ return v.filter(function(x){return typeof x==='string';});
+}
+function normalizeProduct(p){
+ if(!p||typeof p!=='object'||!p.id||!p.name)return null;
+ p.id=String(p.id);p.name=String(p.name);
+ p.cat=strOr(p.cat,'Forex');p.catEn=strOr(p.catEn,p.cat);
+ p.market=strOr(p.market,p.pair||'MT5');p.pair=strOr(p.pair,p.market);
+ p.pairEn=strOr(p.pairEn,p.pair);p.tf=strOr(p.tf,'M15');
+ p.session=strOr(p.session,'—');p.sessionEn=strOr(p.sessionEn,p.session);
+ p.risk=strOr(p.risk,'—');
+ p.rent=numOr(p.rent,19.99);p.buy=numOr(p.buy,149.99);p.pop=numOr(p.pop,50);
+ p.active=p.active!==false;
+ p.offerRent=p.offerRent!==false;p.offerBuy=p.offerBuy!==false;
+ if(!p.offerRent&&!p.offerBuy)p.offerBuy=true;
+ p.desc=strOr(p.desc);p.descEn=strOr(p.descEn,p.desc);
+ p.long=strOr(p.long,p.desc);p.longEn=strOr(p.longEn,p.descEn);
+ p.points=strArr(p.points);p.pointsEn=strArr(p.pointsEn).length?strArr(p.pointsEn):p.points.slice();
+ p.params=strArr(p.params);p.paramsEn=strArr(p.paramsEn).length?strArr(p.paramsEn):p.params.slice();
+ if(!p.bt||typeof p.bt!=='object')p.bt={period:'—',trades:'—',win:'—',pf:'—',dd:'—'};
+ p.media=(Array.isArray(p.media)?p.media:[]).filter(function(m){
+  return m&&typeof m==='object'&&typeof m.src==='string'&&m.src
+   &&(m.type==='image'||m.type==='video');
+ }).map(function(m){return{type:m.type,src:m.src,name:strOr(m.name)};});
+ p.coverIdx=(typeof p.coverIdx==='number'&&p.media[p.coverIdx]
+  &&p.media[p.coverIdx].type==='image')?p.coverIdx:-1;
+ if(!p.btReal||typeof p.btReal!=='object')p.btReal=null;
+ p.platform=p.platform==='MT4'?'MT4':'MT5';
+ p.line=strOr(p.line,'0,58 40,50 80,54 120,40 160,44 200,28 240,18');
+ delete p.whopUrl;delete p.whopPlan;delete p.whopEnabled;
+ return p;
+}
+function publicReviews(list){
+ return (Array.isArray(list)?list:[]).filter(function(r){
+  return r&&typeof r==='object'&&r.id&&r.robotId&&!r.demo;
+ }).map(function(r){
+  return{id:String(r.id),robotId:String(r.robotId),name:strOr(r.name),
+   rating:Math.min(5,Math.max(1,numOr(r.rating,5))),text:strOr(r.text),
+   textEn:strOr(r.textEn),date:strOr(r.date),verified:!!r.verified};
+ });
+}
+function supportLink(kind){
+ var input=$(kind==='telegram'?'settingTelegram':'settingWhatsapp');
+ if(input&&input.value.trim())return input.value.trim();
+ var a=document.querySelector(kind==='telegram'
+  ?'a[data-support-telegram]':'a[href*="wa.me/"]');
+ return a?a.href:'';
+}
+function collectSiteState(){
+ return{
+  version:1,
+  savedAt:new Date().toISOString(),
+  products:cloneJson(PRODUCTS,[]),
+  reviews:publicReviews(DB.reviews),
+  settings:{
+   providerPrice:providerPrice,
+   support:{telegram:supportLink('telegram'),whatsapp:supportLink('whatsapp')},
+   emailConfig:cloneJson(emailConfig,{}),
+   emailTemplates:cloneJson(emailTemplates,{}),
+   brevoCheck:cloneJson(brevoCheck,{})
+  }
+ };
+}
+function applySiteSettings(s){
+ if(!s||typeof s!=='object')return;
+ if(isFinite(parseFloat(s.providerPrice))&&parseFloat(s.providerPrice)>0){
+  providerPrice=parseFloat(s.providerPrice);
+  if($('settingProviderPrice'))$('settingProviderPrice').value=providerPrice;
+ }
+ if(s.support&&typeof s.support==='object'){
+  if(/^https:\/\//.test(strOr(s.support.telegram))){
+   document.querySelectorAll('a[data-support-telegram]').forEach(function(a){a.href=s.support.telegram;});
+   if($('settingTelegram'))$('settingTelegram').value=s.support.telegram;
+  }
+  if(/^https:\/\//.test(strOr(s.support.whatsapp))){
+   document.querySelectorAll('a[href*="wa.me/"]').forEach(function(a){a.href=s.support.whatsapp;});
+   if($('settingWhatsapp'))$('settingWhatsapp').value=s.support.whatsapp;
+  }
+ }
+ if(s.emailConfig&&typeof s.emailConfig==='object'){
+  ['senderName','senderEmail','replyTo','provider','smtpHost','smtpPort',
+   'smtpUser','secretRef','apiRef','domain','subdomain'].forEach(function(k){
+   if(typeof s.emailConfig[k]==='string')emailConfig[k]=s.emailConfig[k];
+  });
+ }
+ if(s.emailTemplates&&typeof s.emailTemplates==='object'){
+  ['fr','en'].forEach(function(lang){
+   var src=s.emailTemplates[lang];
+   if(!src||typeof src!=='object')return;
+   EMAIL_TYPES.forEach(function(type){
+    var tpl=src[type];
+    if(!tpl||typeof tpl!=='object'||!emailTemplates[lang][type])return;
+    ['subject','title','intro','button','footer'].forEach(function(k){
+     if(typeof tpl[k]==='string')emailTemplates[lang][type][k]=tpl[k];
+    });
+   });
+  });
+ }
+ if(s.brevoCheck&&typeof s.brevoCheck==='object'){
+  Object.keys(s.brevoCheck).forEach(function(k){
+   if(typeof s.brevoCheck[k]==='string')brevoCheck[k]=s.brevoCheck[k];
+  });
+ }
+ applyProviderPrice(false);
+}
+function applySiteState(state,source){
+ if(!state||typeof state!=='object'||!Array.isArray(state.products))return false;
+ var seen={},list=[];
+ state.products.forEach(function(raw){
+  var p=normalizeProduct(cloneJson(raw,null));
+  if(p&&!seen[p.id]){seen[p.id]=1;list.push(p);}
+ });
+ PRODUCTS=list; /* vide reste vide : aucun robot par défaut ne revient */
+ var merged=publicReviews(state.reviews),known={};
+ merged.forEach(function(r){known[r.id]=1;});
+ publicReviews(DB.reviews).forEach(function(r){if(!known[r.id])merged.push(r);});
+ DB.reviews=merged;
+ applySiteSettings(state.settings);
+ cart=cart.filter(function(i){
+  var p=prodById(i.id);
+  return !!p&&p.active&&offerOn(p,i.mode);
+ });
+ siteState.source=source;
+ siteState.lastSavedAt=strOr(state.savedAt);
+ siteState.errorKind='';
+ renderAll();
+ if(curView==='robot'){
+  if(prodById(curRobotId))renderRobotDetail();else go('market');
+ }
+ if(adminAuthed&&$('adminEmails'))renderEmailAdmin();
+ updateSiteStateStatus();
+ return true;
+}
+function siteStateStatusText(){
+ if(!siteState.loadSettled)
+  return L('Sauvegarde automatique : chargement de l’état du site…',
+           'Automatic saving: loading the site state…');
+ if(siteState.saving)
+  return L('Sauvegarde automatique en cours…','Automatic saving in progress…');
+ if(siteState.errorKind==='login')
+  return L('Sauvegarde en attente : reconnecte-toi au superadmin pour enregistrer sur le serveur. Tes modifications restent affichées ici, mais elles ne sont pas encore sauvegardées.',
+           'Saving pending: sign in to the super admin again to save on the server. Your changes are shown here, but they are not saved yet.');
+ if(siteState.errorKind==='too-large')
+  return L('Sauvegarde impossible : les médias ajoutés dépassent la limite de 8 Mo du serveur. Réduis la taille des images/vidéos, ou ajoute-les par URL.',
+           'Saving impossible: the added media exceeds the server 8 MB limit. Reduce image/video size, or add them by URL.');
+ if(siteState.errorKind)
+  return L('Sauvegarde impossible pour le moment : tes modifications restent affichées ici et seront réessayées à la prochaine modification.',
+           'Saving is impossible right now: your changes stay shown here and will be retried at the next change.');
+ if(siteState.dirty)
+  return L('Modifications en attente de sauvegarde…','Changes waiting to be saved…');
+ var when='';
+ if(siteState.lastSavedAt){
+  var d=new Date(siteState.lastSavedAt);
+  if(!isNaN(d.getTime()))
+   when=L(' Dernière sauvegarde : ',' Last saved: ')
+    +d.toLocaleString(LANG==='en'?'en-GB':'fr-FR')+'.';
+ }
+ if(siteState.source==='server')
+  return L('Sauvegarde automatique active sur le serveur : robots, prix, offres, médias, backtests et réglages survivent au rechargement et aux mises à jour du site. Un robot supprimé ne réapparaîtra pas.',
+           'Automatic saving is active on the server: robots, prices, offers, media, backtests and settings survive reloads and site updates. A deleted robot will not come back.')+when;
+ if(siteState.source==='server-empty')
+  return L('Sauvegarde automatique prête : dès ta première modification, l’état complet (robots, prix, offres, médias, backtests, réglages) sera enregistré sur le serveur et survivra aux mises à jour du site.',
+           'Automatic saving is ready: from your first change, the full state (robots, prices, offers, media, backtests, settings) will be saved on the server and will survive site updates.');
+ return L('Mode sans serveur (aperçu / fichier téléchargé) : tes modifications sont sauvegardées dans ce navigateur et retrouvées au rechargement. Sur edgefx.fr, elles sont enregistrées côté serveur.',
+          'No-server mode (preview / downloaded file): your changes are saved in this browser and restored on reload. On edgefx.fr, they are saved on the server.')+when;
+}
+function updateSiteStateStatus(){
+ var el=$('siteStateStatus');
+ if(el)el.textContent=siteStateStatusText();
+}
+function siteSaveError(kind){
+ siteState.dirty=true;
+ if(siteState.errorKind!==kind){
+  siteState.errorKind=kind;
+  if(kind==='login')
+   toast(L('Modification affichée mais pas encore sauvegardée : reconnecte-toi au superadmin pour l’enregistrer sur le serveur.',
+           'Change shown but not saved yet: sign in to the super admin again to save it on the server.'));
+  else if(kind==='too-large')
+   toast(L('Sauvegarde impossible : médias trop lourds (limite serveur 8 Mo). Réduis leur taille ou utilise des URL.',
+           'Saving impossible: media too large (server limit 8 MB). Reduce their size or use URLs.'));
+  else
+   toast(L('Sauvegarde impossible pour le moment : la modification reste affichée et sera réessayée.',
+           'Saving is impossible right now: the change stays shown and will be retried.'));
+ }
+ updateSiteStateStatus();
+}
+function saveSiteStateNow(){
+ if(!siteState.loadSettled||siteState.saving){
+  siteState.pending=true;updateSiteStateStatus();return;
+ }
+ var state=collectSiteState(),json='';
+ try{json=JSON.stringify(state);}catch(e){siteSaveError('server');return;}
+ if(backendState.present){
+  if(json.length>7.5*1024*1024){siteSaveError('too-large');return;}
+  siteState.saving=true;siteState.pending=false;updateSiteStateStatus();
+  apiCall('/api/state','PUT',state,20000).then(function(result){
+   siteState.saving=false;
+   if(result.ok&&(!result.data||result.data.ok!==false)){
+    siteState.dirty=false;siteState.errorKind='';
+    siteState.source='server';siteState.lastSavedAt=state.savedAt;
+   }else if(result.status===401||result.status===403){
+    siteSaveError('login');
+   }else if(result.status===413){
+    siteSaveError('too-large');
+   }else{
+    siteSaveError('server');
+   }
+   updateSiteStateStatus();
+   if(siteState.pending&&!siteState.errorKind)scheduleSiteSave();
+  });
+ }else{
+  try{
+   localStorage.setItem(SITE_STATE_KEY,json);
+   siteState.dirty=false;siteState.errorKind='';
+   siteState.source='local';siteState.lastSavedAt=state.savedAt;
+  }catch(e){
+   siteSaveError('too-large');
+  }
+  updateSiteStateStatus();
+ }
+}
+function scheduleSiteSave(){
+ siteState.dirty=true;
+ updateSiteStateStatus();
+ if(!siteState.loadSettled){siteState.pending=true;return;}
+ if(siteState.timer)clearTimeout(siteState.timer);
+ siteState.timer=setTimeout(function(){
+  siteState.timer=null;saveSiteStateNow();
+ },500);
+}
+function finishSiteStateLoad(){
+ siteState.loadSettled=true;
+ updateSiteStateStatus();
+ renderProducts();
+ if(siteState.dirty||siteState.pending){
+  siteState.pending=false;scheduleSiteSave();
+ }
+}
+function loadSiteState(){
+ var done=function(){finishSiteStateLoad();};
+ backendReady.then(function(){
+  if(backendState.present){
+   return apiCall('/api/state','GET',undefined,8000).then(function(result){
+    if(result.ok&&result.data&&result.data.state){
+     if(!siteState.dirty)applySiteState(result.data.state,'server');
+     else siteState.source='server';
+    }else if(result.ok&&result.data&&result.data.state===null){
+     siteState.source='server-empty';
+    }else{
+     siteState.source='server';siteState.errorKind='server';
+    }
+   });
+  }
+  var raw=null;
+  try{raw=localStorage.getItem(SITE_STATE_KEY);}catch(e){raw=null;}
+  if(raw){
+   var parsed=null;
+   try{parsed=JSON.parse(raw);}catch(e){parsed=null;}
+   if(parsed&&!siteState.dirty)applySiteState(parsed,'local');
+  }
+  return null;
+ }).then(done,done);
+}
+
+/* --- marketplace : chargement, puis message si aucun robot publié --- */
+var _renderProducts25=renderProducts;
+renderProducts=function(){
+ var grid=$('pgrid');
+ if(!grid){_renderProducts25();return;}
+ grid.setAttribute('data-dyn','');
+ var tools=document.querySelector('#view-market .tools'),filters=$('filters');
+ var note=grid.nextElementSibling;
+ if(note&&!(note.classList&&note.classList.contains('small')))note=null;
+ function chrome(show){
+  [tools,filters,note].forEach(function(el){
+   if(el)el.style.display=show?'':'none';
+  });
+ }
+ if(!siteState.loadSettled){
+  chrome(false);
+  grid.innerHTML='<div class="empty glass" style="grid-column:1/-1" role="status">'
+   +L('Chargement des robots…','Loading robots…')+'</div>';
+  return;
+ }
+ var published=PRODUCTS.filter(function(p){return p.active!==false;});
+ if(!published.length){
+  chrome(false);
+  grid.innerHTML='<div class="empty glass coming-soon" style="grid-column:1/-1" role="status">'
+   +'<div class="cs-orbit" aria-hidden="true"><span></span></div>'
+   +'<h2>'+L('De futurs robots de trading arrivent, soyez prêts',
+             'Future trading robots are coming, get ready')+'</h2>'
+   +'<p>'+L('La marketplace se prépare : les prochains Expert Advisors MT5 seront publiés ici dès qu’ils seront prêts.',
+            'The marketplace is getting ready: the next MT5 Expert Advisors will be published here as soon as they are ready.')
+   +'</p></div>';
+  return;
+ }
+ chrome(true);
+ _renderProducts25();
+};
+
+/* --- chaque modification superadmin déclenche la sauvegarde --- */
+var _deleteRobot25=deleteRobot;
+deleteRobot=function(id){var r=_deleteRobot25(id);scheduleSiteSave();return r;};
+var _addRobot25=addRobot;
+addRobot=function(e){var r=_addRobot25(e);scheduleSiteSave();return r;};
+var _toggleRobot25=toggleRobot;
+toggleRobot=function(id){var r=_toggleRobot25(id);scheduleSiteSave();return r;};
+var _setPrice25=setPrice;
+setPrice=function(id,field,v){var r=_setPrice25(id,field,v);scheduleSiteSave();return r;};
+var _toggleOffer25=toggleOffer;
+toggleOffer=function(id,mode){var r=_toggleOffer25(id,mode);scheduleSiteSave();return r;};
+var _refreshRobotViews25=refreshRobotViews;
+refreshRobotViews=function(p){var r=_refreshRobotViews25(p);scheduleSiteSave();return r;};
+var _deleteReview25=deleteReview;
+deleteReview=function(id){var r=_deleteReview25(id);scheduleSiteSave();return r;};
+var _saveSettings25=saveSettings;
+saveSettings=function(e){var r=_saveSettings25(e);scheduleSiteSave();return r;};
+var _saveEmailConfig25=saveEmailConfig;
+saveEmailConfig=function(e){var r=_saveEmailConfig25(e);scheduleSiteSave();return r;};
+var _updateTemplateField25=updateTemplateField;
+updateTemplateField=function(field,value){
+ var r=_updateTemplateField25(field,value);scheduleSiteSave();return r;
+};
+var _resetEmailTemplate25=resetEmailTemplate;
+resetEmailTemplate=function(){var r=_resetEmailTemplate25();scheduleSiteSave();return r;};
+var _setBrevoCheck25=setBrevoCheck;
+setBrevoCheck=function(key,value){
+ var r=_setBrevoCheck25(key,value);scheduleSiteSave();return r;
+};
+var _adminLogin25=adminLogin;
+adminLogin=function(e){
+ var r=_adminLogin25(e);
+ Promise.resolve(r).then(function(){
+  updateSiteStateStatus();
+  if(adminAuthed&&(siteState.dirty||siteState.errorKind==='login')){
+   siteState.errorKind='';saveSiteStateNow();
+  }
+ });
+ return r;
+};
+var _renderAdmin25=renderAdmin;
+renderAdmin=function(){_renderAdmin25();updateSiteStateStatus();};
+
+/* init v25 : état sauvegardé d'abord, jamais les robots par défaut en flash */
+updateSiteStateStatus();
+renderProducts();
+loadSiteState();
 </script>
 
 </body>
