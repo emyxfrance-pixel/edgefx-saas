@@ -77,6 +77,17 @@ async function ghPut(file, data){
 const readRaw = (req) => new Promise((ok)=>{let d='';req.on('data',c=>d+=c);req.on('end',()=>ok(d));});
 const sortObj=(o)=>Array.isArray(o)?o.map(sortObj):(o&&typeof o==='object'?Object.keys(o).sort().reduce((r,k)=>(r[k]=sortObj(o[k]),r),{}):o);
 function saveOrders(){ try{ fs.writeFile(path.join(__dirname,'orders.json'),JSON.stringify([...orders.values()]),()=>{}); ghPut('orders.json',[...orders.values()]); }catch(e){} }
+
+function markFailed(order){
+  if(order.status==='paid') return;
+  const first=order.status!=='failed';
+  order.status='failed'; saveOrders();
+  if(first&&order.email&&!order.failedEmail){
+    order.failedEmail=Date.now(); saveOrders();
+    const body=`Ton paiement pour <b>${order.robot}</b> (${Number(order.price).toFixed(2).replace('.',',')} €) n'a pas abouti, aucun montant n'a été débité.<br><br>Tu peux retenter ton achat en quelques secondes depuis ton espace client ou la marketplace EDGEFX. Si ta banque bloque, essaie une autre carte ou le paiement en crypto.<br><br>Une question ? Support Telegram : t.me/edgefxsav ou WhatsApp : +33 7 73 33 35 88.`;
+    sendBrevo(order.email,'Ton paiement EDGEFX n\'a pas abouti — retente en 1 clic',emailHtml('Paiement non abouti',body,SITE_URL+'/#/espace-client')).catch(()=>{});
+  }
+}
 function makeLicense(order){
   order.status='paid'; order.paidAt=new Date().toISOString(); saveOrders();
   const wantLicense = order.kind!=='service' || order.withLicense;
@@ -237,6 +248,7 @@ ghGet('push.json').then(v=>{ if(Array.isArray(v)&&v.length) pushSubs=v; }).catch
 function savePushSubs(){ fs.writeFile(path.join(__dirname,'push.json'),JSON.stringify(pushSubs),()=>{}); ghPut('push.json',pushSubs); }
 async function sendPushAll(title,body,url,force){
   if(!force&&siteState&&siteState.pushQuietUntil&&Date.now()<siteState.pushQuietUntil) return;
+  if(!force){ const pn=parisNow(); if(pn.day===0||pn.hour<10||pn.hour>=17) return; }
   if(!webpush||!VAPID_PUB||!pushSubs.length) return;
   const payload=JSON.stringify({title,body,url:url||'/#/superadmin'});
   const keep=[];
@@ -398,7 +410,7 @@ const server = http.createServer(async (req, res) => {
     const order = orders.get(meta.order_id);
     const type = evt.action||evt.type||'';
     const t=String(type).toLowerCase();
-    if (order && /fail|declin|refus|expired|cancel/.test(t) && order.status!=='paid') { order.status='failed'; saveOrders(); }
+    if (order && /fail|declin|refus|expired|cancel/.test(t)) markFailed(order);
     else if (order && /(payment[._]succeeded|invoice[._]paid|payment[._]paid|membership[._]went_valid)/.test(t) && order.status!=='paid') makeLicense(order);
     return json(res, 200, {ok:true});
   }
@@ -411,7 +423,7 @@ const server = http.createServer(async (req, res) => {
     }
     const order = orders.get(body.order_id);
     if (order && body.payment_status==='finished' && order.status!=='paid') makeLicense(order);
-    else if (order && ['failed','expired','refunded'].includes(body.payment_status) && order.status!=='paid') { order.status='failed'; saveOrders(); }
+    else if (order && ['failed','expired','refunded'].includes(body.payment_status)) markFailed(order);
     return json(res, 200, {ok:true});
   }
 
