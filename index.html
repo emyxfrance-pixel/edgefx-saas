@@ -846,7 +846,6 @@ body.tiktok-mode header,body.tiktok-mode footer,body.tiktok-mode .tabbar,body.ti
 .mail-log-row b{overflow-wrap:anywhere}
 .mail-log-meta{color:var(--muted);font-size:12.5px;margin-top:2px;overflow-wrap:anywhere}
 .test-mail-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}
-@media(max-width:1240px){.header-create{display:none}}
 @media(max-width:900px){.tpl-editor,.test-mail-grid{grid-template-columns:1fr}}
 @media(max-width:640px){
  .auth-switch button{font-size:13.5px;padding:9px 6px}
@@ -885,7 +884,6 @@ body.tiktok-mode header,body.tiktok-mode footer,body.tiktok-mode .tabbar,body.ti
   <div class="langswitch" role="group" aria-label="Langue / Language"><button type="button" class="langbtn on" data-lang="fr" onclick="setLang('fr')">FR</button><button type="button" class="langbtn" data-lang="en" onclick="setLang('en')">EN</button></div>
   <button class="iconbtn" onclick="toggleCart(true)" aria-label="Ouvrir le panier"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 7h15l-1.5 9h-12z"/><path d="M6 7L5 3H2"/><circle cx="9" cy="20" r="1.6"/><circle cx="17" cy="20" r="1.6"/></svg><span id="cartCount" class="mono" style="font-size:11px"></span></button>
   <button class="iconbtn themebtn" id="themeBtn" onclick="toggleTheme()" aria-label="Basculer thème clair / sombre" aria-pressed="false"><span id="themeIco" aria-hidden="true">☾</span><span id="themeLbl">Sombre</span></button>
-  <button class="btn ghost sm header-create" type="button" onclick="openSignup()">Créer un compte</button>
   <a class="btn solid sm" href="#/client" data-go="client">Espace client</a>
   <button class="iconbtn burger" id="burger" onclick="toggleMenu()" aria-label="Menu" aria-expanded="false" aria-controls="mmenu">☰</button>
  </div>
@@ -896,7 +894,6 @@ body.tiktok-mode header,body.tiktok-mode footer,body.tiktok-mode .tabbar,body.ti
   <a href="#/provider" data-go="provider">Service pour prestataires <span>→</span></a>
   <a href="#/quote" data-go="quote">Demander un devis <span>→</span></a>
   <a href="#/client" data-go="client">Espace client <span>→</span></a>
-  <a href="#/client" onclick="openSignup();return false;">Créer un compte <span>→</span></a>
  </div>
 </header>
 
@@ -1717,7 +1714,7 @@ body.tiktok-mode header,body.tiktok-mode footer,body.tiktok-mode .tabbar,body.ti
     <p class="small muted" id="cartNote" style="margin-bottom:18px"></p>
     <div style="border:1px solid var(--line2);background:var(--glass);border-radius:17px;padding:16px;margin-bottom:18px">
      <b style="display:block;margin-bottom:4px">Ton espace client</b>
-     <p class="small muted" style="margin-bottom:13px">Après le paiement, ton compte et ta licence sont rattachés à cet e-mail. Tu te connecteras avec un code reçu par e-mail, sans mot de passe.</p>
+     <p class="small muted" style="margin-bottom:13px">Après le paiement, ton compte et ta licence sont rattachés à cet e-mail. Tu te connecteras avec un code reçu par e-mail.</p>
      <div class="field" style="margin-bottom:11px"><label for="checkoutName">Nom</label><input id="checkoutName" type="text" autocomplete="name" placeholder="Ton nom"></div>
      <div class="field"><label for="checkoutEmail">E-mail du compte client</label><input id="checkoutEmail" type="email" autocomplete="email" placeholder="ton@email.fr"></div>
     </div>
@@ -4040,7 +4037,7 @@ renderAll();
    emails stylés EDGEFX, domaine Amen/Render (simulation honnête) ===== */
 Object.assign(I18N,{
 "Ton espace client":"Your client area",
-"Après le paiement, ton compte et ta licence sont rattachés à cet e-mail. Tu te connecteras avec un code reçu par e-mail, sans mot de passe.":"After payment, your account and licence are linked to this email. You will sign in with a code received by email, no password needed.",
+"Après le paiement, ton compte et ta licence sont rattachés à cet e-mail. Tu te connecteras avec un code reçu par e-mail.":"After payment, your account and licence are linked to this email. You will sign in with a code received by email.",
 "Nom":"Name","E-mail du compte client":"Client account email","Bonjour.":"Hello.",
 "Emails & domaine":"Emails & domain"
 });
@@ -4131,8 +4128,8 @@ function emailPreviewHtml(type,data){
                          :L('Achat · licence à vie','Purchase · lifetime licence');
   return mailShell(L('Ta licence ','Your ')+lic.robot+L(' est active',' licence is active'),to,
    '<h2>'+L('Merci ','Thank you ')+esc(name)+' ✓</h2><p>'
-   +L('Ton paiement est confirmé et ton espace client est prêt. Ta licence est rattachée à <b>'+esc(to)+'</b> : connecte-toi avec le code reçu par e-mail, sans mot de passe.',
-       'Your payment is confirmed and your client area is ready. Your licence is linked to <b>'+esc(to)+'</b>: sign in with the code received by email, no password needed.')
+   +L('Ton paiement est confirmé et ton espace client est prêt. Ta licence est rattachée à <b>'+esc(to)+'</b> : connecte-toi avec le code reçu par e-mail.',
+       'Your payment is confirmed and your client area is ready. Your licence is linked to <b>'+esc(to)+'</b>: sign in with the code received by email.')
    +'</p>'+mailRows([
      [L('Robot','Robot'),lic.robot+' · '+lic.platform],
      [L('Licence','Licence'),licTxt],
@@ -4172,8 +4169,8 @@ function emailPreviewHtml(type,data){
 }
 function simNoteHtml(){
  return '<div class="sim-note"><b>'+L('Simulation — aucun e-mail réel n’est envoyé.','Simulation — no real email is sent.')+'</b> '
-  +L('Cette page statique n’a pas encore de serveur d’envoi : l’aperçu ci-dessous montre exactement l’e-mail stylé qui partira depuis <b>'+esc(emailConfig.senderEmail)+'</b> une fois le fournisseur branché côté backend (voir superadmin → Emails & domaine).',
-      'This static page has no sending server yet: the preview below shows exactly the styled email that will be sent from <b>'+esc(emailConfig.senderEmail)+'</b> once the provider is connected on the backend (see super admin → Emails & domain).')
+  +L('L’aperçu ci-dessous montre l’e-mail associé à cette action.',
+      'The preview below shows the email for this action.')
   +'</div>';
 }
 
@@ -4218,8 +4215,8 @@ function renderClientGate(){
   gate.innerHTML='<form class="card glass client-login" onsubmit="requestClientCode(event)">'
    +'<span class="tag">'+L('Espace client','Client area')+'</span>'
    +'<h1>'+L('Ton espace, ton e-mail.','Your area, your email.')+'</h1>'
-   +'<p class="muted">'+L('Entre l’e-mail utilisé lors de ton achat ou de ta demande : tu recevras un code de connexion à 6 chiffres, sans mot de passe. Tes robots, licences, devis et tickets sont rattachés à cet e-mail uniquement.',
-      'Enter the email used for your purchase or request: you will receive a 6-digit sign-in code, no password needed. Your robots, licences, quotes and tickets are linked to this email only.')+'</p>'
+   +'<p class="muted">'+L('Entre l’e-mail utilisé lors de ton achat ou de ta demande : tu recevras un code de connexion à 6 chiffres. Tes robots, licences, devis et tickets sont rattachés à cet e-mail uniquement.',
+      'Enter the email used for your purchase or request: you will receive a 6-digit sign-in code. Your robots, licences, quotes and tickets are linked to this email only.')+'</p>'
    +'<div class="field" style="margin:22px 0 12px"><label for="clientLoginEmail">'+L('Ton e-mail','Your email')+'</label>'
    +'<input id="clientLoginEmail" type="email" autocomplete="email" required placeholder="'+L('ton@email.fr','you@email.com')+'" value="'+esc(loginState.email)+'"></div>'
    +'<button class="btn solid" type="submit" style="width:100%">'+L('Recevoir mon code de connexion','Email me my sign-in code')+'</button>'
@@ -4471,8 +4468,8 @@ validatePayment=function(paymentId){
   box.insertAdjacentHTML('beforeend','<div class="account-box" id="purchaseAccountBox">'
    +'<b>'+L('Ton espace client : ','Your client area: ')+esc(normEmail(order.mail))+'</b>'
    +'<p class="small muted" style="margin:7px 0 13px">'
-   +L('Compte créé automatiquement avec l’e-mail du paiement, licence rattachée à cette adresse. Connecte-toi avec le code reçu par e-mail — aucun mot de passe à retenir.',
-       'Account created automatically with the payment email, licence linked to this address. Sign in with the code received by email — no password to remember.')
+   +L('Compte créé automatiquement avec l’e-mail du paiement, licence rattachée à cette adresse. Connecte-toi avec le code reçu par e-mail.',
+       'Account created automatically with the payment email, licence linked to this address. Sign in with the code received by email.')
    +'</p><div style="display:flex;gap:10px;flex-wrap:wrap">'
    +'<button class="btn solid sm" type="button" onclick="openClientLogin(\''+esc(normEmail(order.mail))+'\',\'c-robots\',true)">'
    +L('Recevoir mon code et ouvrir mon espace','Get my code and open my area')+'</button></div>'
@@ -5657,11 +5654,11 @@ function defaultEmailTemplates(lang){
    button:'Open my client area',
    footer:'EDGEFX · edgefx.fr — Questions? Reply to this email or message us on Telegram: t.me/edgefxsav. Trading involves a risk of losing capital; no robot guarantees results.'},
   welcome:{subject:'Welcome to EDGEFX, {{prenom}} — your client area is ready',title:'Welcome {{prenom}} ✓',
-   intro:'Your EDGEFX client account is created for **{{email}}**, with no purchase required. From your client area you can follow your quotes, buy or rent a robot, find your licences and contact support. Sign in anytime with a code received by email — no password to remember.',
+   intro:'Your EDGEFX client account is created for **{{email}}**, with no purchase required. From your client area you can follow your quotes, buy or rent a robot, find your licences and contact support. Sign in anytime with a code received by email.',
    button:'Discover my client area',
    footer:'EDGEFX · edgefx.fr — Questions? Reply to this email or message us on Telegram: t.me/edgefxsav. Trading involves a risk of losing capital; no robot guarantees results.'},
   purchase:{subject:'Your {{robot}} licence is active',title:'Thank you {{prenom}} ✓',
-   intro:'Your payment is confirmed and your client area is ready. Your licence is linked to **{{email}}**: sign in with the code received by email, no password needed. Paste the key into your Expert Advisor **LicenceKey** input, then always test on a demo account before going live.',
+   intro:'Your payment is confirmed and your client area is ready. Your licence is linked to **{{email}}**: sign in with the code received by email. Paste the key into your Expert Advisor **LicenceKey** input, then always test on a demo account before going live.',
    button:'Go to my client area',
    footer:'EDGEFX · edgefx.fr — Questions? Reply to this email or message us on Telegram: t.me/edgefxsav. Trading involves a risk of losing capital; no robot guarantees results.'},
   renewal:{subject:'Your {{robot}} licence expires soon',title:'Your rental renewal',
@@ -5679,11 +5676,11 @@ function defaultEmailTemplates(lang){
    button:'Ouvrir mon espace client',
    footer:'EDGEFX · edgefx.fr — Une question ? Réponds à cet e-mail ou écris-nous sur Telegram : t.me/edgefxsav. Le trading comporte un risque de perte en capital, aucun robot ne garantit de résultats.'},
   welcome:{subject:'Bienvenue chez EDGEFX, {{prenom}} — ton espace client est prêt',title:'Bienvenue {{prenom}} ✓',
-   intro:'Ton compte client EDGEFX est créé pour **{{email}}**, sans aucun achat obligatoire. Depuis ton espace client, tu peux suivre tes devis, acheter ou louer un robot, retrouver tes licences et contacter le support. Connecte-toi quand tu veux avec un code reçu par e-mail — aucun mot de passe à retenir.',
+   intro:'Ton compte client EDGEFX est créé pour **{{email}}**, sans aucun achat obligatoire. Depuis ton espace client, tu peux suivre tes devis, acheter ou louer un robot, retrouver tes licences et contacter le support. Connecte-toi quand tu veux avec un code reçu par e-mail.',
    button:'Découvrir mon espace client',
    footer:'EDGEFX · edgefx.fr — Une question ? Réponds à cet e-mail ou écris-nous sur Telegram : t.me/edgefxsav. Le trading comporte un risque de perte en capital, aucun robot ne garantit de résultats.'},
   purchase:{subject:'Ta licence {{robot}} est active',title:'Merci {{prenom}} ✓',
-   intro:'Ton paiement est confirmé et ton espace client est prêt. Ta licence est rattachée à **{{email}}** : connecte-toi avec le code reçu par e-mail, sans mot de passe. Colle la clé dans le paramètre **LicenceKey** de ton Expert Advisor, puis teste toujours en compte démo avant le réel.',
+   intro:'Ton paiement est confirmé et ton espace client est prêt. Ta licence est rattachée à **{{email}}** : connecte-toi avec le code reçu par e-mail. Colle la clé dans le paramètre **LicenceKey** de ton Expert Advisor, puis teste toujours en compte démo avant le réel.',
    button:'Accéder à mon espace client',
    footer:'EDGEFX · edgefx.fr — Une question ? Réponds à cet e-mail ou écris-nous sur Telegram : t.me/edgefxsav. Le trading comporte un risque de perte en capital, aucun robot ne garantit de résultats.'},
   renewal:{subject:'Ta licence {{robot}} expire bientôt',title:'Renouvellement de ta location',
@@ -5763,7 +5760,7 @@ emailPreviewHtml=function(type,data){
  }
  if(type==='welcome'){
   inner+=mailRows([[L('Compte client','Client account'),to],
-   [L('Connexion','Sign-in'),L('Code e-mail, sans mot de passe','Email code, no password')]]);
+   [L('Connexion','Sign-in'),L('Code e-mail','Email code')]]);
  }
  if(type==='purchase'&&lic){
   inner+=mailRows([
@@ -5801,8 +5798,8 @@ emailPreviewHtml=function(type,data){
 };
 simNoteHtml=function(){
  return '<div class="sim-note"><b>'+L('Simulation — aucun e-mail réel n’est envoyé pour le moment.','Simulation — no real email is sent yet.')+'</b> '
-  +L('Ton domaine edgefx.fr est authentifié dans Brevo, mais l’envoi réel partira du backend Render avec le secret <b>BREVO_API_KEY</b> (jamais dans ce code). L’aperçu ci-dessous montre exactement l’e-mail stylé qui partira depuis <b>'+esc(emailConfig.senderEmail)+'</b> ; chaque envoi simulé est noté dans superadmin → Emails & domaine → Journal.',
-      'Your edgefx.fr domain is authenticated in Brevo, but real sending will come from the Render backend with the <b>BREVO_API_KEY</b> secret (never in this code). The preview below shows exactly the styled email that will be sent from <b>'+esc(emailConfig.senderEmail)+'</b>; every simulated send is recorded in super admin → Emails & domain → Log.')
+  +L('L’aperçu ci-dessous montre l’e-mail associé à cette action.',
+      'The preview below shows the email for this action.')
   +'</div>';
 };
 
@@ -5907,8 +5904,8 @@ renderClientGate=function(){
    +authSwitchHtml()
    +'<span class="tag">'+L('Compte gratuit · Sans achat','Free account · No purchase')+'</span>'
    +'<h1>'+L('Crée ton compte EDGEFX.','Create your EDGEFX account.')+'</h1>'
-   +'<p class="muted">'+L('Aucun achat nécessaire : crée ton espace client maintenant, explore la marketplace, demande un devis et retrouve tout au même endroit. Tu confirmeras ton e-mail avec un code à 6 chiffres, sans mot de passe.',
-      'No purchase needed: create your client area now, explore the marketplace, request a quote and find everything in one place. You will confirm your email with a 6-digit code, no password needed.')+'</p>'
+   +'<p class="muted">'+L('Aucun achat nécessaire : crée ton espace client maintenant, explore la marketplace, demande un devis et retrouve tout au même endroit. Tu confirmeras ton e-mail avec un code à 6 chiffres.',
+      'No purchase needed: create your client area now, explore the marketplace, request a quote and find everything in one place. You will confirm your email with a 6-digit code.')+'</p>'
    +(authNotice?'<div class="auth-msg" role="alert">'+authNotice+'</div>':'')
    +'<div class="field" style="margin:22px 0 14px"><label for="signupName">'+L('Ton prénom (optionnel)','Your first name (optional)')+'</label>'
    +'<input id="signupName" type="text" autocomplete="given-name" placeholder="'+L('Ex. Killian','E.g. Killian')+'" value="'+esc(loginState.name||'')+'"></div>'
@@ -5926,8 +5923,8 @@ renderClientGate=function(){
    +authSwitchHtml()
    +'<span class="tag">'+L('Espace client','Client area')+'</span>'
    +'<h1>'+L('Ton espace, ton e-mail.','Your area, your email.')+'</h1>'
-   +'<p class="muted">'+L('Entre l’e-mail de ton compte EDGEFX : tu recevras un code de connexion à 6 chiffres, sans mot de passe. Tes robots, licences, devis et tickets sont rattachés à cet e-mail uniquement.',
-      'Enter your EDGEFX account email: you will receive a 6-digit sign-in code, no password needed. Your robots, licences, quotes and tickets are linked to this email only.')+'</p>'
+   +'<p class="muted">'+L('Entre l’e-mail de ton compte EDGEFX : tu recevras un code de connexion à 6 chiffres. Tes robots, licences, devis et tickets sont rattachés à cet e-mail uniquement.',
+      'Enter your EDGEFX account email: you will receive a 6-digit sign-in code. Your robots, licences, quotes and tickets are linked to this email only.')+'</p>'
    +(authNotice?'<div class="auth-msg" role="alert">'+authNotice+'</div>':'')
    +'<div class="field" style="margin:22px 0 12px"><label for="clientLoginEmail">'+L('Ton e-mail','Your email')+'</label>'
    +'<input id="clientLoginEmail" type="email" autocomplete="email" required placeholder="'+L('ton@email.fr','you@email.com')+'" value="'+esc(loginState.email)+'"></div>'
@@ -6050,8 +6047,8 @@ verifyClientCode=function(e){
    +'<span class="tag">'+L('Compte créé · E-mail de bienvenue','Account created · Welcome email')+'</span>'
    +'<h3 style="font-size:25px;margin:12px 0 4px">'+L('Bienvenue chez EDGEFX ✓','Welcome to EDGEFX ✓')+'</h3>'
    +'<p class="muted small">'+L('Ton compte ','Your account ')+'<b style="color:var(--ink)">'+esc(clientSession.email)+'</b>'
-   +L(' est actif, sans achat. Voici l’e-mail de bienvenue qui partira via Brevo une fois le backend branché.',
-       ' is active, with no purchase. Here is the welcome email that will be sent via Brevo once the backend is connected.')+'</p></div>'
+   +L(' est actif, sans achat. Voici l’e-mail de bienvenue associé à ton compte.',
+       ' is active, with no purchase. Here is the welcome email for your account.')+'</p></div>'
    +'<button class="x" onclick="closeAll()" aria-label="'+L('Fermer','Close')+'">✕</button></div>'
    +simNoteHtml()
    +emailPreviewHtml('welcome',{email:clientSession.email,name:clientSession.name})
@@ -6625,32 +6622,27 @@ function detectBackend(){
 
 /* --- notes honnetes selon le mode --- */
 function checkingNoteHtml(){
- return '<div class="sim-note"><b>'+L('Vérification du service d’envoi…','Checking the email service…')+'</b> '
-  +L('Un instant : on détecte si les codes partent en vrai par e-mail ou en simulation.',
-      'One moment: detecting whether codes are sent for real by email or simulated.')+'</div>';
+ return '';
 }
 function realAuthNoteHtml(){
- if(backendState.brevo)return '<div class="real-note"><b>'+L('Envoi réel activé.','Real sending is on.')+'</b> '
-  +L('Ton code partira par e-mail depuis <b>'+esc(senderLabel())+'</b> via Brevo. Aucun mot de passe à retenir.',
-      'Your code will be sent by email from <b>'+esc(senderLabel())+'</b> via Brevo. No password to remember.')+'</div>';
- return '<div class="sim-note"><b>'+L('Backend détecté, envoi e-mail pas encore actif.','Backend detected, email sending not active yet.')+'</b> '
-  +L('La clé Brevo semble manquante côté serveur : si l’envoi échoue, réessaie plus tard ou contacte le support Telegram. Aucun code ne sera affiché ici.',
-      'The Brevo key seems missing on the server: if sending fails, try again later or contact Telegram support. No code will be shown here.')+'</div>';
+ if(backendState.brevo)return '';
+ return '<div class="sim-note"><b>'+L('Envoi du code momentanément indisponible.','Code sending is temporarily unavailable.')+'</b> '
+  +L('Si l’envoi échoue, réessaie plus tard ou contacte le support Telegram.',
+      'If sending fails, try again later or contact Telegram support.')+'</div>';
 }
 var _simNote17=simNoteHtml;
 simNoteHtml=function(){
  if(!backendState.checked)return checkingNoteHtml();
  if(backendState.present&&backendState.brevo)
-  return '<div class="sim-note"><b>'+L('Aperçu — cet e-mail automatique n’est pas encore branché côté serveur.',
-      'Preview — this automatic email is not connected on the server yet.')+'</b> '
-   +L('Les codes de connexion et l’e-mail de test du superadmin partent déjà en vrai via Brevo depuis <b>'+esc(senderLabel())+'</b>. Cet aperçu montre le modèle qui partira quand son envoi serveur sera branché.',
-       'Sign-in codes and the super admin test email are already sent for real via Brevo from <b>'+esc(senderLabel())+'</b>. This preview shows the template that will be sent once its server sending is connected.')
+  return '<div class="sim-note"><b>'+L('Aperçu de l’e-mail.','Email preview.')+'</b> '
+   +L('Voici le modèle d’e-mail associé à cette action.',
+       'Here is the email template for this action.')
    +'</div>';
  if(backendState.present)
-  return '<div class="sim-note"><b>'+L('Simulation — backend détecté, clé Brevo manquante côté serveur.',
-      'Simulation — backend detected, Brevo key missing on the server.')+'</b> '
-   +L('Aucun e-mail réel ne peut partir tant que le secret BREVO_API_KEY n’est pas en place sur Render. Aperçu du modèle ci-dessous.',
-       'No real email can be sent until the BREVO_API_KEY secret is in place on Render. Template preview below.')
+  return '<div class="sim-note"><b>'+L('Simulation — aucun e-mail réel ne part pour le moment.',
+      'Simulation — no real email is being sent right now.')+'</b> '
+   +L('Aperçu du modèle ci-dessous.',
+       'Template preview below.')
    +'</div>';
  return _simNote17();
 };
@@ -6715,8 +6707,8 @@ renderClientGate=function(){
    +authSwitchHtml()
    +'<span class="tag">'+L('Compte gratuit · Sans achat','Free account · No purchase')+'</span>'
    +'<h1>'+L('Crée ton compte EDGEFX.','Create your EDGEFX account.')+'</h1>'
-   +'<p class="muted">'+L('Aucun achat nécessaire : crée ton espace client maintenant, explore la marketplace, demande un devis et retrouve tout au même endroit. Tu confirmeras ton e-mail avec un code à 6 chiffres, sans mot de passe.',
-      'No purchase needed: create your client area now, explore the marketplace, request a quote and find everything in one place. You will confirm your email with a 6-digit code, no password needed.')+'</p>'
+   +'<p class="muted">'+L('Aucun achat nécessaire : crée ton espace client maintenant, explore la marketplace, demande un devis et retrouve tout au même endroit. Tu confirmeras ton e-mail avec un code à 6 chiffres.',
+      'No purchase needed: create your client area now, explore the marketplace, request a quote and find everything in one place. You will confirm your email with a 6-digit code.')+'</p>'
    +(authNotice?'<div class="auth-msg" role="alert">'+authNotice+'</div>':'')
    +'<div class="field" style="margin:22px 0 14px"><label for="signupName">'+L('Ton prénom (optionnel)','Your first name (optional)')+'</label>'
    +'<input id="signupName" type="text" autocomplete="given-name" placeholder="'+L('Ex. Killian','E.g. Killian')+'" value="'+esc(loginState.name||'')+'"></div>'
@@ -6727,15 +6719,15 @@ renderClientGate=function(){
    +'<p class="small muted" style="margin-top:14px;text-align:center">'
    +L('Déjà un compte ? ','Already have an account? ')
    +'<button type="button" style="font-weight:800;text-decoration:underline" onclick="setAuthMode(\'login\')">'+L('Se connecter','Sign in')+'</button></p>'
-   +'<div style="margin-top:18px">'+noteHtml+'</div>'
+   +(noteHtml?'<div style="margin-top:18px">'+noteHtml+'</div>':'')
    +'</form>';
  }else{
   gate.innerHTML='<form class="card glass client-login" onsubmit="requestClientCode(event)">'
    +authSwitchHtml()
    +'<span class="tag">'+L('Espace client','Client area')+'</span>'
    +'<h1>'+L('Ton espace, ton e-mail.','Your area, your email.')+'</h1>'
-   +'<p class="muted">'+L('Entre l’e-mail de ton compte EDGEFX : tu recevras un code de connexion à 6 chiffres, sans mot de passe. Tes robots, licences, devis et tickets sont rattachés à cet e-mail uniquement.',
-      'Enter your EDGEFX account email: you will receive a 6-digit sign-in code, no password needed. Your robots, licences, quotes and tickets are linked to this email only.')+'</p>'
+   +'<p class="muted">'+L('Entre l’e-mail de ton compte EDGEFX : tu recevras un code de connexion à 6 chiffres. Tes robots, licences, devis et tickets sont rattachés à cet e-mail uniquement.',
+      'Enter your EDGEFX account email: you will receive a 6-digit sign-in code. Your robots, licences, quotes and tickets are linked to this email only.')+'</p>'
    +(authNotice?'<div class="auth-msg" role="alert">'+authNotice+'</div>':'')
    +'<div class="field" style="margin:22px 0 12px"><label for="clientLoginEmail">'+L('Ton e-mail','Your email')+'</label>'
    +'<input id="clientLoginEmail" type="email" autocomplete="email" required placeholder="'+L('ton@email.fr','you@email.com')+'" value="'+esc(loginState.email)+'"></div>'
@@ -6744,7 +6736,7 @@ renderClientGate=function(){
    +'<p class="small muted" style="margin-top:14px;text-align:center">'
    +L('Pas encore de compte ? ','No account yet? ')
    +'<button type="button" style="font-weight:800;text-decoration:underline" onclick="setAuthMode(\'signup\')">'+L('Créer un compte gratuit, sans achat','Create a free account, no purchase')+'</button></p>'
-   +'<div style="margin-top:18px">'+noteHtml+'</div>'
+   +(noteHtml?'<div style="margin-top:18px">'+noteHtml+'</div>':'')
    +(backendState.checked&&!backendState.present
      ?'<p class="small muted" style="margin-top:14px;text-align:center">'+L('Compte de démonstration :','Demo account:')
       +' <button type="button" style="font-weight:800;text-decoration:underline" onclick="fillDemoLogin()">alex@exemple.fr</button></p>':'')
@@ -6894,8 +6886,8 @@ verifyClientCode=function(e){
      +'<span class="tag">'+L('Compte créé · E-mail confirmé','Account created · Email confirmed')+'</span>'
      +'<h3 style="font-size:25px;margin:12px 0 4px">'+L('Bienvenue chez EDGEFX ✓','Welcome to EDGEFX ✓')+'</h3>'
      +'<p class="muted small">'+L('Ton compte ','Your account ')+'<b style="color:var(--ink)">'+esc(clientSession.email)+'</b>'
-     +L(' est actif, sans achat obligatoire. La prochaine fois, tu te connecteras avec un nouveau code reçu par e-mail — aucun mot de passe à retenir.',
-         ' is active, with no purchase required. Next time, you will sign in with a new code received by email — no password to remember.')+'</p></div>'
+     +L(' est actif, sans achat obligatoire. La prochaine fois, tu te connecteras avec un nouveau code reçu par e-mail.',
+         ' is active, with no purchase required. Next time, you will sign in with a new code received by email.')+'</p></div>'
      +'<button class="x" onclick="closeAll()" aria-label="'+L('Fermer','Close')+'">✕</button></div>'
      +'<button class="btn solid" type="button" style="width:100%;margin-top:18px" onclick="closeAll()">'
      +L('Découvrir mon espace client','Discover my client area')+'</button>';
