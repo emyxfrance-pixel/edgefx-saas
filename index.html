@@ -856,6 +856,16 @@ body.tiktok-mode header,body.tiktok-mode footer,body.tiktok-mode .tabbar,body.ti
 }
 @media(prefers-reduced-motion:reduce){.auth-switch button{transition:none}}
 
+/* ===== v17 : backend Render + Brevo (envoi reel quand il repond) ===== */
+.real-note{border:1px solid var(--line2);border-radius:16px;padding:14px 16px;background:var(--glass2);font-size:13.5px;color:var(--ink2);line-height:1.55}
+.real-note b{color:var(--ink)}
+.backend-meta{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.backend-meta>div{border:1px solid var(--line);border-radius:15px;padding:14px 15px;background:var(--glass);min-width:0}
+.backend-meta span{display:block;color:var(--muted);font-size:12px;font-weight:750;letter-spacing:.04em;text-transform:uppercase;margin-bottom:5px}
+.backend-meta b{display:block;font-size:15px;overflow-wrap:anywhere}
+.backend-meta p{color:var(--muted);font-size:13px;margin-top:4px;line-height:1.5;overflow-wrap:anywhere}
+.server-accounts{margin-top:6px}
+@media(max-width:640px){.backend-meta{grid-template-columns:1fr}}
 </style>
 <noscript><style>.rv{opacity:1;transform:none}.view{display:block}</style></noscript>
 </head>
@@ -1543,8 +1553,8 @@ body.tiktok-mode header,body.tiktok-mode footer,body.tiktok-mode .tabbar,body.ti
     <div class="field" style="margin:22px 0 12px"><label for="adminPassword">Mot de passe</label>
      <input id="adminPassword" type="password" autocomplete="current-password" required placeholder="Mot de passe administrateur"></div>
     <p class="small" id="adminLoginError" role="alert" style="display:none;font-weight:700;margin-bottom:12px">Mot de passe incorrect. Réessaie.</p>
-    <button class="btn solid" type="submit" style="width:100%">Se connecter au superadmin</button>
-    <p class="small muted" style="margin-top:16px">Prototype : cette protection est temporaire dans le navigateur. La vraie protection serveur sera mise en place au déploiement GitHub.</p>
+    <button class="btn solid" id="adminLoginBtn" type="submit" style="width:100%">Se connecter au superadmin</button>
+    <p class="small muted" id="adminGateNote" style="margin-top:16px">Prototype : cette protection est temporaire dans le navigateur. La vraie protection serveur sera mise en place au déploiement GitHub.</p>
    </form>
   </div>
   <div id="adminContent" hidden>
@@ -1669,7 +1679,7 @@ body.tiktok-mode header,body.tiktok-mode footer,body.tiktok-mode .tabbar,body.ti
         <div class="field"><label for="adminPassNew">Nouveau mot de passe</label><input id="adminPassNew" type="password" autocomplete="new-password" minlength="6" required></div>
         <div class="field"><label for="adminPassConfirm">Confirmer le nouveau mot de passe</label><input id="adminPassConfirm" type="password" autocomplete="new-password" minlength="6" required></div>
         <button class="btn solid sm" type="submit">Changer le mot de passe</button>
-        <p class="small muted">Prototype : le changement vaut pour cette session. La vraie protection serveur viendra au déploiement GitHub.</p>
+        <p class="small muted" id="adminPassNote">Prototype : le changement vaut pour cette session. La vraie protection serveur viendra au déploiement GitHub.</p>
        </form>
        <form class="card glass form" onsubmit="saveSettings(event)">
         <h3 class="adm-h">Support et prix prestataires</h3>
@@ -6434,6 +6444,941 @@ renderEmailAdmin();
 renderClientGate();
 renderAll();
 if(curView==='client'&&!clientSession.email)renderClientGate();
+</script>
+
+<script>
+/* ===== v17 : backend Render + Brevo, vrais e-mails de code =====
+   Meme origine, aucune cle dans cette page :
+   GET /api/health, POST /api/auth/request-code, POST /api/auth/verify-code,
+   GET /api/auth/me, POST /api/auth/logout, POST /api/admin/login,
+   GET /api/admin/status, POST /api/admin/test-email.
+   Backend absent (apercu prototype / fichier telecharge) : simulation v16
+   inchangee et etiquetee. Backend present : aucun code ni apercu simulation
+   dans le parcours inscription/connexion, le code part par e-mail via Brevo. */
+var backendState={checked:false,present:false,brevo:false,real:false,senderEmail:'',senderName:''};
+var backendReady=null;
+var authBusy=false,adminBusy=false;
+var adminServer={authed:false,loading:false,status:null,error:'',testResult:'',testError:''};
+loginState.real=false;loginState.error='';
+
+function truthyFlag(v){
+ if(v===true)return true;
+ if(v&&typeof v==='object')return !!(v.configured||v.ok||v.enabled||v.connected||v.active);
+ return v==='true'||v===1;
+}
+function normalizeSender(v){
+ if(!v)return{email:'',name:''};
+ if(typeof v==='string'){
+  var m=v.match(/<([^>]+)>/);
+  return{email:normEmail(m?m[1]:v),name:m?v.replace(/<[^>]+>/,'').trim():''};
+ }
+ return{email:normEmail(v.email||v.address||v.from||''),name:String(v.name||v.senderName||'').trim()};
+}
+function senderLabel(){
+ var email=backendState.senderEmail||emailConfig.senderEmail||'no-reply@edgefx.fr';
+ return backendState.senderName?backendState.senderName+' <'+email+'>':email;
+}
+function apiCall(path,method,body,timeoutMs){
+ if(!/^https?:$/.test(location.protocol)||typeof fetch!=='function'){
+  return Promise.resolve({status:0,ok:false,data:null,network:true,retryAfter:0});
+ }
+ var ctrl=null,timer=null;
+ var opts={method:method||'GET',credentials:'same-origin',headers:{'Accept':'application/json'}};
+ if(body!==undefined){opts.headers['Content-Type']='application/json';opts.body=JSON.stringify(body);}
+ if(typeof AbortController!=='undefined'){
+  ctrl=new AbortController();opts.signal=ctrl.signal;
+  timer=setTimeout(function(){try{ctrl.abort();}catch(e){}},timeoutMs||8000);
+ }
+ return fetch(path,opts).then(function(res){
+  if(timer)clearTimeout(timer);
+  return res.text().then(function(text){
+   var data=null;
+   if(text){try{data=JSON.parse(text);}catch(e){data=null;}}
+   var retry=0;
+   try{retry=parseInt(res.headers.get('Retry-After'),10)||0;}catch(e){}
+   return{status:res.status,ok:res.ok,data:data,network:false,retryAfter:retry};
+  });
+ }).catch(function(){
+  if(timer)clearTimeout(timer);
+  return{status:0,ok:false,data:null,network:true,retryAfter:0};
+ });
+}
+function serverErrorRaw(data){
+ if(!data)return'';
+ if(typeof data.error==='string')return data.error;
+ if(data.error&&typeof data.error.message==='string')return data.error.message;
+ if(typeof data.message==='string')return data.message;
+ if(typeof data.code==='string')return data.code;
+ return'';
+}
+function retrySecondsOf(result){
+ var d=(result&&result.data)||{};
+ var v=d.retryAfter||d.retry_after||d.retryIn||d.resendIn||d.waitSeconds||d.seconds||(result&&result.retryAfter)||0;
+ v=parseInt(v,10);
+ if(!v||isNaN(v)){
+  var m=serverErrorRaw(d).match(/(\d+)\s*(?:s|sec|second)/i);
+  v=m?parseInt(m[1],10):0;
+ }
+ return v>0?Math.min(v,3600):0;
+}
+function expiryMsOf(data){
+ if(!data)return 0;
+ var secs=parseInt(data.expiresIn||data.expires_in||data.ttl||data.validitySeconds,10);
+ if(secs>0)return Date.now()+secs*1000;
+ var raw=data.expiresAt||data.expires_at||data.expiry;
+ if(raw){
+  var t=typeof raw==='number'?(raw<10000000000?raw*1000:raw):Date.parse(raw);
+  if(t&&t>Date.now())return t;
+ }
+ return 0;
+}
+function parseServerUser(data){
+ if(!data||data.ok===false)return null;
+ var u=data.user||data.account||data.client||data.me||data;
+ if(!u||typeof u!=='object')return null;
+ var email=normEmail(u.email||u.mail||data.email||data.mail);
+ if(!validEmail(email))return null;
+ return{email:email,
+  name:String(u.prenom||u.firstName||u.name||u.nom||data.prenom||data.name||'').trim(),
+  created:!!(data.created||data.isNew||data.newAccount||u.created||u.isNew),
+  source:u.source||data.source||''};
+}
+function authRequestError(result){
+ var raw=serverErrorRaw(result.data).toLowerCase(),wait=retrySecondsOf(result)||30;
+ if(result.status===429||/too many|rate|wait|attends|trop de/.test(raw))
+  return L('Attends '+wait+' s avant de demander un nouveau code.',
+           'Wait '+wait+' s before requesting a new code.');
+ if(result.status===502||result.status===503||/brevo|send|envoi|smtp|mail/.test(raw))
+  return L('Envoi impossible pour le moment : l’e-mail n’a pas pu partir. Réessaie dans quelques minutes ou contacte le support Telegram.',
+           'Sending is impossible right now: the email could not be sent. Try again in a few minutes or contact Telegram support.');
+ if(result.network||result.status===0)
+  return L('Connexion au serveur impossible. Vérifie ta connexion et réessaie.',
+           'Cannot reach the server. Check your connection and try again.');
+ if(result.status===400&&/mail|email|adresse/.test(raw))
+  return L('Entre un e-mail valide.','Enter a valid email.');
+ return L('Le serveur n’a pas pu envoyer le code (erreur '+result.status+'). Réessaie dans un instant.',
+          'The server could not send the code (error '+result.status+'). Try again in a moment.');
+}
+function authVerifyError(result){
+ var raw=serverErrorRaw(result.data).toLowerCase();
+ if(result.status===410||/expir/.test(raw))
+  return{kind:'expired',msg:L('Code expiré. Demande un nouveau code.','Code expired. Request a new code.')};
+ if(result.status===429||/too many|attempt|tentative|locked|bloqu/.test(raw))
+  return{kind:'attempts',msg:L('Trop de tentatives. Demande un nouveau code.','Too many attempts. Request a new code.')};
+ if(result.status===404||/no code|not found|aucun code/.test(raw))
+  return{kind:'nocode',msg:L('Aucun code actif pour cet e-mail. Demande un nouveau code.',
+                              'No active code for this email. Request a new code.')};
+ if(result.network||result.status===0)
+  return{kind:'network',msg:L('Connexion au serveur impossible. Vérifie ta connexion et réessaie.',
+                               'Cannot reach the server. Check your connection and try again.')};
+ if(result.status===401||result.status===400||/invalid|incorrect|wrong|code/.test(raw))
+  return{kind:'incorrect',msg:L('Code incorrect. Vérifie l’e-mail reçu et réessaie.',
+                                 'Incorrect code. Check the email you received and try again.')};
+ return{kind:'server',msg:L('Vérification impossible pour le moment (erreur '+result.status+'). Réessaie dans un instant.',
+                            'Verification is impossible right now (error '+result.status+'). Try again in a moment.')};
+}
+
+/* --- detection backend + restauration de session client --- */
+function captureAuthInputs(){
+ if(loginState.step==='code'){collectCode();return;}
+ var nameEl=$('signupName'),mailEl=$('signupEmail')||$('clientLoginEmail');
+ if(nameEl)loginState.name=nameEl.value.trim();
+ if(mailEl&&mailEl.value.trim())loginState.email=normEmail(mailEl.value);
+}
+function detectBackend(){
+ return apiCall('/api/health','GET',undefined,4500).then(function(result){
+  var data=result.data;
+  if(result.status===200&&data&&(data.ok===true||data.brevo!==undefined)){
+   backendState.present=true;
+   backendState.brevo=data.ok!==false&&truthyFlag(data.brevo);
+   var sender=normalizeSender(data.sender||data.senderEmail||data.from
+    ||(data.brevo&&typeof data.brevo==='object'?data.brevo.sender:null));
+   if(sender.email){backendState.senderEmail=sender.email;emailConfig.senderEmail=sender.email;}
+   if(sender.name){backendState.senderName=sender.name;emailConfig.senderName=sender.name;}
+   backendState.real=backendState.present&&backendState.brevo;
+   if(backendState.brevo){brevoCheck.backend='done';brevoCheck.secret='done';}
+  }
+  backendState.checked=true;
+  if(!backendState.present)return backendState;
+  return apiCall('/api/auth/me','GET',undefined,4500).then(function(me){
+   var user=me.ok?parseServerUser(me.data):null;
+   if(user&&!clientSession.email){
+    var account=ensureAccount(user.email,user.name,user.source||'login');
+    clientSession.email=user.email;
+    clientSession.name=user.name||(account?account.name:'');
+    syncMine();renderAll();
+   }
+   return backendState;
+  });
+ }).then(function(){
+  captureAuthInputs();
+  syncAdminGateNote();
+  renderClientGate();
+  if(adminAuthed)renderEmailAdmin();
+  return backendState;
+ }).catch(function(){
+  backendState.checked=true;
+  syncAdminGateNote();renderClientGate();
+  return backendState;
+ });
+}
+
+/* --- notes honnetes selon le mode --- */
+function checkingNoteHtml(){
+ return '<div class="sim-note"><b>'+L('Vérification du service d’envoi…','Checking the email service…')+'</b> '
+  +L('Un instant : on détecte si les codes partent en vrai par e-mail ou en simulation.',
+      'One moment: detecting whether codes are sent for real by email or simulated.')+'</div>';
+}
+function realAuthNoteHtml(){
+ if(backendState.brevo)return '<div class="real-note"><b>'+L('Envoi réel activé.','Real sending is on.')+'</b> '
+  +L('Ton code partira par e-mail depuis <b>'+esc(senderLabel())+'</b> via Brevo. Aucun mot de passe à retenir.',
+      'Your code will be sent by email from <b>'+esc(senderLabel())+'</b> via Brevo. No password to remember.')+'</div>';
+ return '<div class="sim-note"><b>'+L('Backend détecté, envoi e-mail pas encore actif.','Backend detected, email sending not active yet.')+'</b> '
+  +L('La clé Brevo semble manquante côté serveur : si l’envoi échoue, réessaie plus tard ou contacte le support Telegram. Aucun code ne sera affiché ici.',
+      'The Brevo key seems missing on the server: if sending fails, try again later or contact Telegram support. No code will be shown here.')+'</div>';
+}
+var _simNote17=simNoteHtml;
+simNoteHtml=function(){
+ if(!backendState.checked)return checkingNoteHtml();
+ if(backendState.present&&backendState.brevo)
+  return '<div class="sim-note"><b>'+L('Aperçu — cet e-mail automatique n’est pas encore branché côté serveur.',
+      'Preview — this automatic email is not connected on the server yet.')+'</b> '
+   +L('Les codes de connexion et l’e-mail de test du superadmin partent déjà en vrai via Brevo depuis <b>'+esc(senderLabel())+'</b>. Cet aperçu montre le modèle qui partira quand son envoi serveur sera branché.',
+       'Sign-in codes and the super admin test email are already sent for real via Brevo from <b>'+esc(senderLabel())+'</b>. This preview shows the template that will be sent once its server sending is connected.')
+   +'</div>';
+ if(backendState.present)
+  return '<div class="sim-note"><b>'+L('Simulation — backend détecté, clé Brevo manquante côté serveur.',
+      'Simulation — backend detected, Brevo key missing on the server.')+'</b> '
+   +L('Aucun e-mail réel ne peut partir tant que le secret BREVO_API_KEY n’est pas en place sur Render. Aperçu du modèle ci-dessous.',
+       'No real email can be sent until the BREVO_API_KEY secret is in place on Render. Template preview below.')
+   +'</div>';
+ return _simNote17();
+};
+var _logEmail17=logEmail;
+logEmail=function(type,to,data){
+ if(backendState.present&&(type==='code'||type==='welcome'||type==='test'))return null;
+ var entry=_logEmail17(type,to,data);
+ if(entry&&backendState.present){
+  entry.status=L('Simulé — envoi automatique pas encore branché côté serveur',
+                 'Simulated — automatic sending not connected on the server yet');
+  var j=$('mailJournal');if(j)j.innerHTML=mailJournalHtml();
+ }
+ return entry;
+};
+
+/* --- ecran inscription / connexion : reel sans code affiche, sinon simulation --- */
+renderClientGate=function(){
+ var gate=$('clientGate');if(!gate)return;
+ if(clientSession.email){gate.hidden=true;return;}
+ gate.hidden=false;
+ var now=Date.now();
+ var noteHtml=!backendState.checked?checkingNoteHtml()
+  :(backendState.present?realAuthNoteHtml():simNoteHtml());
+ if(loginState.step==='code'&&(loginState.code||loginState.real)){
+  var signup=loginState.mode==='signup';
+  var expired=now>loginState.expiresAt;
+  var resendIn=Math.ceil((loginState.resendAt-now)/1000);
+  var digits=[0,1,2,3,4,5].map(function(i){
+   return '<input class="code-digit" id="codeDigit'+i+'" inputmode="numeric" autocomplete="'+(i===0?'one-time-code':'off')+'" maxlength="1" aria-label="'+L('Chiffre','Digit')+' '+(i+1)+'" value="'+esc(loginState.entered.charAt(i)||'')+'" oninput="codeDigitInput('+i+',this)" onkeydown="codeDigitKey('+i+',event)" onpaste="codePaste(event)">';
+  }).join('');
+  gate.innerHTML='<form class="card glass client-login" onsubmit="verifyClientCode(event)">'
+   +'<span class="tag">'+(signup?L('Création de compte · Code e-mail','Account creation · Email code')
+                                :L('Espace client · Code e-mail','Client area · Email code'))+'</span>'
+   +'<h1>'+(signup?L('Confirme ton e-mail.','Confirm your email.'):L('Entre ton code.','Enter your code.'))+'</h1>'
+   +'<p class="muted">'+L('Code à 6 chiffres envoyé à <b style="color:var(--ink)">'+esc(loginState.email)+'</b>. '
+      +(expired?'<b style="color:var(--ink)">Ce code a expiré : demande-en un nouveau.</b>'
+               :'Il expire dans <b class="mono" style="color:var(--ink)" id="codeExpiry">'+fmtCountdown(loginState.expiresAt-now)+'</b> (validité 10 minutes).'),
+      '6-digit code sent to <b style="color:var(--ink)">'+esc(loginState.email)+'</b>. '
+      +(expired?'<b style="color:var(--ink)">This code has expired: request a new one.</b>'
+               :'It expires in <b class="mono" style="color:var(--ink)" id="codeExpiry">'+fmtCountdown(loginState.expiresAt-now)+'</b> (valid for 10 minutes).'))
+   +'</p>'
+   +(loginState.real?'<div class="real-note" style="margin-top:16px"><b>'+L('Code envoyé à ton email.','Code sent to your email.')+'</b> '
+      +L('Expéditeur : <b>'+esc(senderLabel())+'</b>. Pense à vérifier tes spams / promotions, et ne partage ce code avec personne.',
+          'Sender: <b>'+esc(senderLabel())+'</b>. Check your spam / promotions folder, and do not share this code with anyone.')
+      +'</div>':'')
+   +'<div class="code-row" role="group" aria-label="'+L('Code à 6 chiffres','6-digit code')+'">'+digits+'</div>'
+   +'<p class="small" id="clientCodeError" role="alert" style="display:'+(loginState.error?'block':'none')+';font-weight:700;margin:8px 0">'
+   +esc(loginState.error||'')+'</p>'
+   +'<button class="btn solid" id="verifyCodeBtn" type="submit" style="width:100%;margin-top:12px"'+(authBusy?' disabled style="width:100%;margin-top:12px;opacity:.55"':'')+'>'
+   +(authBusy?L('Vérification…','Verifying…')
+     :(signup?L('Valider et créer mon compte','Confirm and create my account')
+             :L('Accéder à mon espace client','Open my client area')))+'</button>'
+   +'<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">'
+   +'<button class="btn ghost sm" type="button" id="resendCodeBtn" onclick="resendClientCode()" '+((resendIn>0||authBusy)?'disabled style="opacity:.45"':'')+'>'
+   +(resendIn>0?L('Renvoyer le code dans ','Resend code in ')+resendIn+' s':L('Renvoyer un nouveau code','Resend a new code'))+'</button>'
+   +'<button class="btn ghost sm" type="button" onclick="changeLoginEmail()">'+L('Changer d’e-mail','Use another email')+'</button></div>'
+   +(loginState.real?'':'<div style="margin-top:20px">'+simNoteHtml()
+   +emailPreviewHtml('code',{email:loginState.email,name:loginState.name,code:loginState.code})
+   +'</div>')+'</form>';
+ }else if(authMode==='signup'){
+  gate.innerHTML='<form class="card glass client-login" onsubmit="requestClientCode(event)">'
+   +authSwitchHtml()
+   +'<span class="tag">'+L('Compte gratuit · Sans achat','Free account · No purchase')+'</span>'
+   +'<h1>'+L('Crée ton compte EDGEFX.','Create your EDGEFX account.')+'</h1>'
+   +'<p class="muted">'+L('Aucun achat nécessaire : crée ton espace client maintenant, explore la marketplace, demande un devis et retrouve tout au même endroit. Tu confirmeras ton e-mail avec un code à 6 chiffres, sans mot de passe.',
+      'No purchase needed: create your client area now, explore the marketplace, request a quote and find everything in one place. You will confirm your email with a 6-digit code, no password needed.')+'</p>'
+   +(authNotice?'<div class="auth-msg" role="alert">'+authNotice+'</div>':'')
+   +'<div class="field" style="margin:22px 0 14px"><label for="signupName">'+L('Ton prénom (optionnel)','Your first name (optional)')+'</label>'
+   +'<input id="signupName" type="text" autocomplete="given-name" placeholder="'+L('Ex. Killian','E.g. Killian')+'" value="'+esc(loginState.name||'')+'"></div>'
+   +'<div class="field" style="margin-bottom:12px"><label for="signupEmail">'+L('Ton e-mail','Your email')+'</label>'
+   +'<input id="signupEmail" type="email" autocomplete="email" required placeholder="'+L('ton@email.fr','you@email.com')+'" value="'+esc(loginState.email)+'"></div>'
+   +'<button class="btn solid" id="authSubmitBtn" type="submit" style="width:100%;white-space:normal;text-align:center;line-height:1.35;padding-top:14px;padding-bottom:14px'+(authBusy?';opacity:.55':'')+'"'+(authBusy?' disabled':'')+'>'
+   +(authBusy?L('Envoi du code…','Sending the code…'):L('Créer mon compte et recevoir mon code','Create my account and email me my code'))+'</button>'
+   +'<p class="small muted" style="margin-top:14px;text-align:center">'
+   +L('Déjà un compte ? ','Already have an account? ')
+   +'<button type="button" style="font-weight:800;text-decoration:underline" onclick="setAuthMode(\'login\')">'+L('Se connecter','Sign in')+'</button></p>'
+   +'<div style="margin-top:18px">'+noteHtml+'</div>'
+   +'</form>';
+ }else{
+  gate.innerHTML='<form class="card glass client-login" onsubmit="requestClientCode(event)">'
+   +authSwitchHtml()
+   +'<span class="tag">'+L('Espace client','Client area')+'</span>'
+   +'<h1>'+L('Ton espace, ton e-mail.','Your area, your email.')+'</h1>'
+   +'<p class="muted">'+L('Entre l’e-mail de ton compte EDGEFX : tu recevras un code de connexion à 6 chiffres, sans mot de passe. Tes robots, licences, devis et tickets sont rattachés à cet e-mail uniquement.',
+      'Enter your EDGEFX account email: you will receive a 6-digit sign-in code, no password needed. Your robots, licences, quotes and tickets are linked to this email only.')+'</p>'
+   +(authNotice?'<div class="auth-msg" role="alert">'+authNotice+'</div>':'')
+   +'<div class="field" style="margin:22px 0 12px"><label for="clientLoginEmail">'+L('Ton e-mail','Your email')+'</label>'
+   +'<input id="clientLoginEmail" type="email" autocomplete="email" required placeholder="'+L('ton@email.fr','you@email.com')+'" value="'+esc(loginState.email)+'"></div>'
+   +'<button class="btn solid" id="authSubmitBtn" type="submit" style="width:100%'+(authBusy?';opacity:.55':'')+'"'+(authBusy?' disabled':'')+'>'
+   +(authBusy?L('Envoi du code…','Sending the code…'):L('Recevoir mon code de connexion','Email me my sign-in code'))+'</button>'
+   +'<p class="small muted" style="margin-top:14px;text-align:center">'
+   +L('Pas encore de compte ? ','No account yet? ')
+   +'<button type="button" style="font-weight:800;text-decoration:underline" onclick="setAuthMode(\'signup\')">'+L('Créer un compte gratuit, sans achat','Create a free account, no purchase')+'</button></p>'
+   +'<div style="margin-top:18px">'+noteHtml+'</div>'
+   +(backendState.checked&&!backendState.present
+     ?'<p class="small muted" style="margin-top:14px;text-align:center">'+L('Compte de démonstration :','Demo account:')
+      +' <button type="button" style="font-weight:800;text-decoration:underline" onclick="fillDemoLogin()">alex@exemple.fr</button></p>':'')
+   +'</form>';
+ }
+ startLoginTimer();
+};
+
+function setAuthBusyUi(){
+ var submit=$('authSubmitBtn'),verify=$('verifyCodeBtn'),resend=$('resendCodeBtn');
+ if(submit){submit.disabled=authBusy;submit.style.opacity=authBusy?'.55':'';}
+ if(verify){verify.disabled=authBusy;verify.style.opacity=authBusy?'.55':'';}
+ if(resend&&authBusy){resend.disabled=true;resend.style.opacity='.45';}
+}
+function sendRealCode(email,name,mode){
+ if(authBusy)return Promise.resolve(false);
+ loginState.email=normEmail(email);loginState.name=name||'';loginState.mode=mode;
+ authBusy=true;setAuthBusyUi();
+ return apiCall('/api/auth/request-code','POST',
+  {email:loginState.email,prenom:loginState.name,mode:mode}).then(function(result){
+  authBusy=false;
+  if(result.ok&&(!result.data||result.data.ok!==false)){
+   loginState.step='code';loginState.real=true;loginState.code='';
+   loginState.entered='';loginState.attempts=0;loginState.error='';authNotice='';
+   loginState.expiresAt=expiryMsOf(result.data)||(Date.now()+10*60*1000);
+   loginState.resendAt=Date.now()+((retrySecondsOf(result)||30)*1000);
+   renderClientGate();
+   setTimeout(function(){var i=$('codeDigit0');if(i)i.focus();},60);
+   toast(L('Code envoyé à ton email','Code sent to your email'));
+   return true;
+  }
+  var raw=serverErrorRaw(result.data).toLowerCase();
+  if(/already|existe|exists|duplicate/.test(raw)&&mode==='signup'){
+   authMode='login';loginState.step='email';loginState.real=false;
+   authNotice=L('<b>Un compte existe déjà avec '+esc(loginState.email)+'.</b> Connecte-toi avec ton code e-mail ci-dessous.',
+                '<b>An account already exists with '+esc(loginState.email)+'.</b> Sign in with your email code below.');
+   renderClientGate();return false;
+  }
+  if(/not found|no account|aucun compte|unknown/.test(raw)&&mode==='login'){
+   authMode='signup';loginState.step='email';loginState.real=false;
+   authNotice=L('<b>Aucun compte EDGEFX avec '+esc(loginState.email)+' pour le moment.</b> Crée-le gratuitement ci-dessous, sans achat.',
+                '<b>No EDGEFX account with '+esc(loginState.email)+' yet.</b> Create it for free below, with no purchase.');
+   renderClientGate();return false;
+  }
+  var msg=authRequestError(result);
+  if(result.status===429)loginState.resendAt=Date.now()+((retrySecondsOf(result)||30)*1000);
+  if(loginState.step==='code'&&loginState.real){loginState.error=msg;}
+  else{loginState.step='email';authNotice='<b>'+esc(msg)+'</b>';}
+  renderClientGate();
+  return false;
+ });
+}
+var _requestClientCode17=requestClientCode;
+requestClientCode=function(e){
+ e.preventDefault();
+ if(authBusy)return;
+ return backendReady.then(function(){
+  if(!backendState.present)return _requestClientCode17(e);
+  authNotice='';loginState.error='';
+  if(authMode==='signup'){
+   var name=($('signupName')?$('signupName').value:'').trim();
+   var email=normEmail($('signupEmail')?$('signupEmail').value:'');
+   if(!validEmail(email)){toast(L('Entre un e-mail valide.','Enter a valid email.'));return;}
+   pendingSignup={name:name,email:email};
+   return sendRealCode(email,name,'signup');
+  }
+  var loginEmail=normEmail($('clientLoginEmail')?$('clientLoginEmail').value:'');
+  if(!validEmail(loginEmail)){toast(L('Entre un e-mail valide.','Enter a valid email.'));return;}
+  var known=accountFor(loginEmail);
+  return sendRealCode(loginEmail,loginState.email===loginEmail?loginState.name:(known?known.name:''),'login');
+ });
+};
+var _resendClientCode17=resendClientCode;
+resendClientCode=function(){
+ if(!loginState.real)return _resendClientCode17();
+ if(authBusy||Date.now()<loginState.resendAt)return;
+ loginState.error='';
+ return sendRealCode(loginState.email,loginState.name,loginState.mode);
+};
+changeLoginEmail=function(){
+ authMode=loginState.mode==='signup'?'signup':'login';
+ loginState.step='email';loginState.code='';loginState.real=false;
+ loginState.entered='';loginState.error='';authNotice='';
+ renderClientGate();
+ setTimeout(function(){
+  var i=$(authMode==='signup'?'signupEmail':'clientLoginEmail');
+  if(i){i.focus();i.select();}
+ },60);
+};
+var _setAuthMode17=setAuthMode;
+setAuthMode=function(mode){loginState.real=false;loginState.error='';_setAuthMode17(mode);};
+var _openSignup17=openSignup;
+openSignup=function(){loginState.real=false;loginState.error='';_openSignup17();};
+var _fillDemoLogin17=fillDemoLogin;
+fillDemoLogin=function(){if(backendState.present)return;_fillDemoLogin17();};
+
+var _verifyClientCode17=verifyClientCode;
+verifyClientCode=function(e){
+ if(e)e.preventDefault();
+ if(!loginState.real)return _verifyClientCode17(e);
+ if(authBusy)return;
+ var entered=collectCode();
+ if(entered.length<6){
+  loginState.error=L('Entre les 6 chiffres du code.','Enter the 6 digits of the code.');
+  renderClientGate();return;
+ }
+ authBusy=true;loginState.error='';setAuthBusyUi();
+ var verifyBtn=$('verifyCodeBtn');
+ if(verifyBtn)verifyBtn.textContent=L('Vérification…','Verifying…');
+ return apiCall('/api/auth/verify-code','POST',
+  {email:loginState.email,code:entered}).then(function(result){
+  if(!(result.ok&&(!result.data||result.data.ok!==false))){
+   authBusy=false;
+   var failure=authVerifyError(result);
+   loginState.attempts++;
+   loginState.error=failure.msg;
+   if(failure.kind==='expired'||failure.kind==='attempts'||failure.kind==='nocode'
+      ||(failure.kind==='incorrect'&&loginState.attempts>=5)){
+    if(failure.kind==='incorrect'&&loginState.attempts>=5)
+     loginState.error=L('Trop de tentatives. Demande un nouveau code.','Too many attempts. Request a new code.');
+    loginState.expiresAt=Date.now()-1;loginState.resendAt=Date.now();loginState.entered='';
+   }
+   renderClientGate();
+   if(failure.kind==='incorrect'||failure.kind==='network'||failure.kind==='server')
+    setTimeout(function(){var i=$('codeDigit0');if(i){i.focus();i.select();}},60);
+   return;
+  }
+  var user=parseServerUser(result.data);
+  var finish=function(serverUser){
+   authBusy=false;
+   var signup=loginState.mode==='signup';
+   var email=(serverUser&&serverUser.email)||loginState.email;
+   var name=(serverUser&&serverUser.name)||loginState.name||'';
+   var account=ensureAccount(email,name,signup?'signup':'login');
+   clientSession.email=email;
+   clientSession.name=name||(account?account.name:'');
+   pendingSignup=null;
+   loginState.code='';loginState.real=false;loginState.entered='';
+   loginState.step='email';loginState.error='';authNotice='';
+   syncMine();renderAll();
+   var btn=document.querySelector('#view-client [data-tab="'+pendingClientTab+'"]');
+   if(btn)tab(btn);
+   window.scrollTo(0,0);
+   if(signup||(serverUser&&serverUser.created)){
+    toast(L('Compte créé : bienvenue dans ton espace client, ','Account created: welcome to your client area, ')+clientSession.email);
+    $('modalBox').innerHTML='<div style="display:flex;justify-content:space-between;gap:14px;align-items:start"><div>'
+     +'<span class="tag">'+L('Compte créé · E-mail confirmé','Account created · Email confirmed')+'</span>'
+     +'<h3 style="font-size:25px;margin:12px 0 4px">'+L('Bienvenue chez EDGEFX ✓','Welcome to EDGEFX ✓')+'</h3>'
+     +'<p class="muted small">'+L('Ton compte ','Your account ')+'<b style="color:var(--ink)">'+esc(clientSession.email)+'</b>'
+     +L(' est actif, sans achat obligatoire. La prochaine fois, tu te connecteras avec un nouveau code reçu par e-mail — aucun mot de passe à retenir.',
+         ' is active, with no purchase required. Next time, you will sign in with a new code received by email — no password to remember.')+'</p></div>'
+     +'<button class="x" onclick="closeAll()" aria-label="'+L('Fermer','Close')+'">✕</button></div>'
+     +'<button class="btn solid" type="button" style="width:100%;margin-top:18px" onclick="closeAll()">'
+     +L('Découvrir mon espace client','Discover my client area')+'</button>';
+    $('modal').classList.add('open');$('overlay').classList.add('open');lockScroll(true);
+   }else{
+    toast(L('Connecté : espace client de ','Signed in: client area for ')+clientSession.email);
+   }
+  };
+  if(user&&user.name){finish(user);return;}
+  return apiCall('/api/auth/me','GET',undefined,4500).then(function(me){
+   finish((me.ok?parseServerUser(me.data):null)||user);
+  });
+ });
+};
+var _clientLogout17=clientLogout;
+clientLogout=function(){
+ var done=function(){loginState.real=false;loginState.error='';_clientLogout17();};
+ if(!backendState.present){done();return;}
+ return apiCall('/api/auth/logout','POST',undefined,4500).then(done,done);
+};
+var _openClientLogin17=openClientLogin;
+openClientLogin=function(email,tabName,autoCode){
+ if(tabName)pendingClientTab=tabName;
+ if(email)loginState.email=normEmail(email);
+ authMode='login';authNotice='';loginState.error='';
+ go('client');
+ return backendReady.then(function(){
+  if(clientSession.email){renderClient();return;}
+  if(autoCode&&validEmail(loginState.email)){
+   if(backendState.present){
+    var account=accountFor(loginState.email);
+    return sendRealCode(loginState.email,account?account.name:loginState.name,'login');
+   }
+   return _openClientLogin17(email,tabName,autoCode);
+  }
+  renderClientGate();
+ });
+};
+
+/* --- superadmin : connexion serveur quand le backend repond --- */
+function syncAdminGateNote(){
+ var note=$('adminGateNote'),btn=$('adminLoginBtn'),passNote=$('adminPassNote');
+ if(btn&&!adminBusy)btn.textContent=L('Se connecter au superadmin','Sign in to super admin');
+ if(note){
+  if(!backendState.checked)
+   note.textContent=L('Vérification du backend Render…','Checking the Render backend…');
+  else if(backendState.present&&backendState.brevo)
+   note.textContent=L('Connexion vérifiée côté serveur Render (cookie admin). Les e-mails de code et de test partent en vrai via Brevo depuis '+senderLabel()+'.',
+                      'Sign-in is verified on the Render server (admin cookie). Code and test emails are sent for real via Brevo from '+senderLabel()+'.');
+  else if(backendState.present)
+   note.textContent=L('Backend Render détecté, mais la clé Brevo semble manquante côté serveur : connecte-toi pour voir l’état exact dans Emails & domaine.',
+                      'Render backend detected, but the Brevo key seems missing on the server: sign in to see the exact state in Emails & domain.');
+  else
+   note.textContent=L('Prototype : cette protection est temporaire dans le navigateur. La vraie protection serveur sera mise en place au déploiement GitHub.',
+                      'Prototype: this protection is temporary in the browser. Real server-side protection will be added for the GitHub deployment.');
+ }
+ if(passNote&&backendState.present)
+  passNote.textContent=L('Backend branché : le mot de passe superadmin est géré côté serveur Render (variable d’environnement), pas ici. Change-le sur Render puis redéploie.',
+                         'Backend connected: the super admin password is managed on the Render server (environment variable), not here. Change it on Render, then redeploy.');
+}
+var _adminLogin17=adminLogin;
+adminLogin=function(e){
+ e.preventDefault();
+ if(adminBusy)return;
+ return backendReady.then(function(){
+  if(!backendState.present)return _adminLogin17(e);
+  var password=$('adminPassword').value;
+  if(!password)return;
+  adminBusy=true;
+  var btn=$('adminLoginBtn'),err=$('adminLoginError');
+  if(btn){btn.disabled=true;btn.style.opacity='.55';btn.textContent=L('Connexion au serveur…','Connecting to the server…');}
+  if(err)err.style.display='none';
+  return apiCall('/api/admin/login','POST',{password:password}).then(function(result){
+   adminBusy=false;
+   if(btn){btn.disabled=false;btn.style.opacity='';}
+   syncAdminGateNote();
+   if(result.ok&&(!result.data||result.data.ok!==false)){
+    adminAuthed=true;adminServer.authed=true;adminServer.error='';
+    $('adminPassword').value='';
+    if(err)err.style.display='none';
+    syncAdminGate();renderAll();
+    toast(L('Bienvenue dans le superadmin.','Welcome to the super admin.'));
+    return fetchAdminStatus();
+   }
+   var raw=serverErrorRaw(result.data).toLowerCase(),msg;
+   if(result.status===401||result.status===403||/password|mot de passe|invalid|incorrect/.test(raw))
+    msg=L('Mot de passe incorrect. Réessaie.','Incorrect password. Try again.');
+   else if(result.status===429)
+    msg=L('Trop de tentatives. Attends un instant puis réessaie.','Too many attempts. Wait a moment, then try again.');
+   else if(result.network||result.status===0)
+    msg=L('Connexion au serveur impossible. Vérifie ta connexion et réessaie.',
+          'Cannot reach the server. Check your connection and try again.');
+   else
+    msg=L('Connexion admin impossible côté serveur (erreur '+result.status+'). Vérifie la configuration Render du mot de passe admin.',
+          'Admin sign-in failed on the server (error '+result.status+'). Check the Render admin password configuration.');
+   if(err){err.textContent=msg;err.style.display='block';}
+   $('adminPassword').select();
+  });
+ });
+};
+var _adminLogout17=adminLogout;
+adminLogout=function(){
+ adminServer.authed=false;adminServer.status=null;adminServer.error='';
+ adminServer.testResult='';adminServer.testError='';
+ _adminLogout17();syncAdminGateNote();
+};
+var _changeAdminPassword17=changeAdminPassword;
+changeAdminPassword=function(e){
+ if(backendState.present){
+  e.preventDefault();
+  toast(L('Mot de passe géré côté serveur Render : change la variable d’environnement admin sur Render, puis redéploie.',
+          'Password managed on the Render server: change the admin environment variable on Render, then redeploy.'));
+  return;
+ }
+ return _changeAdminPassword17(e);
+};
+
+/* --- superadmin Emails : etat reel, comptes serveur, journal reel --- */
+function normalizeAdminStatus(data){
+ var root=(data&&(data.status||data.data))||data||{};
+ var brevoRaw=root.brevo;
+ var brevo=truthyFlag(brevoRaw)||truthyFlag(root.brevoConfigured)||truthyFlag(root.emailConfigured);
+ var sender=normalizeSender(root.sender||root.senderEmail||root.from
+  ||(brevoRaw&&typeof brevoRaw==='object'?brevoRaw.sender:null));
+ var accounts=root.accounts||root.users||root.clients||root.comptes||[];
+ var journal=root.emailLog||root.mailLog||root.journal||root.emails||root.logs||root.envois||[];
+ if(!Array.isArray(accounts))accounts=[];
+ if(!Array.isArray(journal))journal=[];
+ var counts=root.counts||{};
+ return{brevo:brevo,senderEmail:sender.email,senderName:sender.name,
+  accounts:accounts,journal:journal,
+  accountCount:typeof counts.accounts==='number'?counts.accounts:accounts.length,
+  journalCount:typeof counts.emails==='number'?counts.emails
+   :(typeof counts.journal==='number'?counts.journal:journal.length)};
+}
+function fmtServerDate(v){
+ if(!v)return'';
+ var t=typeof v==='number'?(v<10000000000?v*1000:v):Date.parse(v);
+ if(t&&!isNaN(t))return new Date(t).toLocaleDateString(LANG==='en'?'en-GB':'fr-FR');
+ return String(v).slice(0,10);
+}
+function fmtServerTime(v){
+ if(!v)return'';
+ var t=typeof v==='number'?(v<10000000000?v*1000:v):Date.parse(v);
+ if(t&&!isNaN(t))return fmtMailTime(t);
+ return String(v);
+}
+function serverAccountsHtml(status){
+ if(!status.accounts.length)
+  return '<p class="small muted" style="margin-top:10px">'
+   +L('Aucun compte créé côté serveur pour le moment. Les inscriptions et connexions par code e-mail apparaîtront ici.',
+      'No server-side account yet. Signups and email-code sign-ins will appear here.')+'</p>';
+ return '<div class="mail-log server-accounts">'+status.accounts.slice(0,20).map(function(a){
+  a=a||{};
+  var email=normEmail(a.email||a.mail||'');
+  var name=String(a.prenom||a.firstName||a.name||a.nom||'').trim();
+  var date=fmtServerDate(a.createdAt||a.created_at||a.date||a.created);
+  var src=a.source||a.origine||'';
+  var known=['signup','purchase','quote','login','admin','demo','email'];
+  return '<div class="mail-log-row"><div class="grow"><b>'+esc(name||email||'—')+'</b>'
+   +'<div class="mail-log-meta">'+esc(email)
+   +(src?' · '+esc(known.indexOf(src)>-1?sourceLabel(src):src):'')
+   +(date?' · '+L('Compte créé le ','Account created ')+esc(date):'')+'</div></div>'
+   +'<span class="status"><i></i> '+L('Serveur','Server')+'</span></div>';
+ }).join('')+'</div>'
+ +(status.accounts.length>20?'<p class="small muted">+ '+(status.accounts.length-20)+' '
+   +L('autres comptes côté serveur.','more server-side accounts.')+'</p>':'');
+}
+function backendStatusCardHtml(){
+ var status=adminServer.status;
+ var brevo=status?status.brevo:backendState.brevo;
+ var sender=status&&status.senderEmail
+  ?((status.senderName?status.senderName+' <':'')+status.senderEmail+(status.senderName?'>':''))
+  :senderLabel();
+ var intro;
+ if(adminServer.loading&&!status)
+  intro=L('Lecture de l’état réel depuis le serveur Render…','Reading the real state from the Render server…');
+ else if(adminServer.error&&!status)
+  intro=adminServer.error;
+ else if(brevo)
+  intro=L('Le backend Render répond et <b style="color:var(--ink)">Brevo est branché</b> : les codes d’inscription/connexion et l’e-mail de test ci-dessous partent en vrai. Les autres e-mails automatiques (achat, renouvellement, réponse devis) restent en aperçu tant que leur envoi serveur n’est pas branché. Aucune clé API ne transite par cette page.',
+          'The Render backend responds and <b style="color:var(--ink)">Brevo is connected</b>: signup/sign-in codes and the test email below are sent for real. Other automatic emails (purchase, renewal, quote reply) stay as previews until their server sending is connected. No API key ever goes through this page.');
+ else
+  intro=L('Le backend Render répond, mais <b style="color:var(--ink)">la clé Brevo est manquante côté serveur</b> : ajoute le secret BREVO_API_KEY dans les variables d’environnement Render, puis redéploie. En attendant, aucun code ne peut partir par e-mail et aucun code n’est affiché aux clients.',
+          'The Render backend responds, but <b style="color:var(--ink)">the Brevo key is missing on the server</b>: add the BREVO_API_KEY secret to the Render environment variables, then redeploy. Until then, no code can be sent by email and no code is shown to clients.');
+ return '<span class="brevo-badge">'+(brevo?L('Brevo · Envoi réel activé','Brevo · Real sending on')
+                                           :L('Backend détecté · Clé Brevo manquante','Backend detected · Brevo key missing'))+'</span>'
+  +' <span class="tag">Render · /api/health</span>'
+  +'<h3 class="adm-h" style="margin-top:12px">'+L('État réel du backend d’envoi','Real sending backend state')+'</h3>'
+  +'<p class="small muted">'+intro+'</p>'
+  +'<div class="backend-meta">'
+  +'<div><span>'+L('Backend Render','Render backend')+'</span><b>'+L('Répond','Responding')+'</b>'
+  +'<p>'+L('Session admin vérifiée côté serveur.','Admin session verified on the server.')+'</p></div>'
+  +'<div><span>Brevo</span><b>'+(brevo?L('Branché','Connected'):L('Clé manquante','Key missing'))+'</b>'
+  +'<p>'+(brevo?L('Secret BREVO_API_KEY présent côté serveur.','BREVO_API_KEY secret present on the server.')
+               :L('Secret BREVO_API_KEY à ajouter sur Render.','BREVO_API_KEY secret to add on Render.'))+'</p></div>'
+  +'<div><span>'+L('Expéditeur','Sender')+'</span><b>'+esc(sender)+'</b>'
+  +'<p>'+L('Adresse réelle utilisée par le serveur.','Real address used by the server.')+'</p></div>'
+  +'<div><span>'+L('Comptes / envois serveur','Server accounts / sends')+'</span><b>'
+  +(status?status.accountCount+' / '+status.journalCount:'—')+'</b>'
+  +'<p>'+L('Comptes créés et e-mails journalisés côté serveur.','Accounts created and emails logged on the server.')+'</p></div>'
+  +'</div>'
+  +'<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px">'
+  +'<button class="btn ghost sm" type="button" onclick="refreshAdminStatus()"'+(adminServer.loading?' disabled style="opacity:.5"':'')+'>'
+  +(adminServer.loading?L('Actualisation…','Refreshing…'):L('Actualiser l’état réel','Refresh real state'))+'</button>'
+  +(adminServer.error&&status?'<span class="small muted">'+esc(adminServer.error)+'</span>':'')
+  +'</div>'
+  +(status?'<h4 style="font-size:16px;margin:20px 0 4px">'+L('Comptes créés côté serveur','Server-side accounts')
+    +' ('+status.accountCount+')</h4>'+serverAccountsHtml(status):'');
+}
+function serverJournalHtml(){
+ var status=adminServer.status;
+ var head='';
+ if(adminServer.loading&&!status)
+  head='<div class="empty glass"><b style="color:var(--ink)">'+L('Chargement du journal réel…','Loading the real log…')+'</b></div>';
+ else if(adminServer.error&&!status)
+  head='<div class="empty glass"><b style="color:var(--ink)">'+esc(adminServer.error)+'</b></div>';
+ else if(!status||!status.journal.length)
+  head='<div class="empty glass"><b style="color:var(--ink)">'
+   +L('Aucun envoi réel journalisé côté serveur pour le moment.','No real send logged on the server yet.')+'</b><br>'
+   +L('Les codes d’inscription/connexion et les e-mails de test envoyés via Brevo apparaîtront ici.',
+       'Signup/sign-in codes and test emails sent via Brevo will appear here.')+'</div>';
+ else head='<div class="mail-log">'+status.journal.slice(0,30).map(function(m){
+   m=m||{};
+   var to=normEmail(m.to||m.email||m.recipient||m.destinataire||'');
+   var type=m.type||m.template||m.kind||'';
+   var subject=m.subject||m.objet||'';
+   var rawStatus=String(m.status||m.statut||'');
+   var sent=/sent|envoy|ok|success|delivered|accept/i.test(rawStatus);
+   var time=fmtServerTime(m.time||m.createdAt||m.created_at||m.date||m.timestamp);
+   return '<div class="mail-log-row"><div class="grow"><b>'+esc(to||'—')+'</b>'
+    +'<div class="mail-log-meta">'
+    +(type?esc(EMAIL_TYPES.indexOf(type)>-1||type==='test'?emailTypeLabel(type):type)+' · ':'')
+    +esc(subject)+'</div>'
+    +(time?'<div class="mail-log-meta">'+esc(time)+'</div>':'')
+    +(m.error?'<div class="mail-log-meta">'+esc(m.error)+'</div>':'')
+    +'</div><span class="status'+(sent?'':' off')+'"><i></i> '
+    +esc(rawStatus||L('Envoyé','Sent'))+'</span></div>';
+  }).join('')+'</div>'
+  +(status.journal.length>30?'<p class="small muted">+ '+(status.journal.length-30)+' '
+    +L('autres envois dans le journal serveur.','more sends in the server log.')+'</p>':'');
+ var local='';
+ if(mailLog.length){
+  local='<h4 style="font-size:15px;margin:20px 0 4px">'
+   +L('Envois simulés dans cette session','Simulated sends in this session')+'</h4>'
+   +'<p class="small muted">'+L('Achat/location, renouvellement et réponse devis : aperçus seulement, envoi serveur pas encore branché pour ces modèles.',
+       'Purchase/rental, renewal and quote reply: previews only, server sending not connected yet for these templates.')+'</p>'
+   +_mailJournalHtml17();
+ }
+ return head+local;
+}
+var _mailJournalHtml17=mailJournalHtml;
+mailJournalHtml=function(){
+ if(!backendState.present)return _mailJournalHtml17();
+ return serverJournalHtml();
+};
+function fetchAdminStatus(){
+ if(!backendState.present)return Promise.resolve(null);
+ adminServer.loading=true;adminServer.error='';
+ enhanceEmailAdminReal();
+ return apiCall('/api/admin/status','GET',undefined,8000).then(function(result){
+  adminServer.loading=false;
+  if(result.ok&&result.data&&result.data.ok!==false){
+   adminServer.status=normalizeAdminStatus(result.data);
+   adminServer.authed=true;
+   backendState.brevo=adminServer.status.brevo;
+   backendState.real=backendState.present&&backendState.brevo;
+   if(adminServer.status.senderEmail){
+    backendState.senderEmail=adminServer.status.senderEmail;
+    emailConfig.senderEmail=adminServer.status.senderEmail;
+   }
+   if(adminServer.status.senderName){
+    backendState.senderName=adminServer.status.senderName;
+    emailConfig.senderName=adminServer.status.senderName;
+   }
+   if(backendState.brevo){brevoCheck.backend='done';brevoCheck.secret='done';}
+  }else if(result.status===401||result.status===403){
+   adminServer.authed=false;
+   adminServer.error=L('Session admin serveur expirée : déconnecte-toi puis reconnecte-toi au superadmin pour relire l’état réel.',
+                       'Server admin session expired: sign out, then sign back in to the super admin to read the real state.');
+  }else if(result.network||result.status===0){
+   adminServer.error=L('État réel indisponible : connexion au serveur impossible.',
+                       'Real state unavailable: cannot reach the server.');
+  }else{
+   adminServer.error=L('État réel indisponible (erreur '+result.status+'). Réessaie avec « Actualiser l’état réel ».',
+                       'Real state unavailable (error '+result.status+'). Try “Refresh real state”.');
+  }
+  syncAdminGateNote();
+  enhanceEmailAdminReal();
+  return adminServer.status;
+ });
+}
+function refreshAdminStatus(){return fetchAdminStatus();}
+function upsertNote(parent,id,className,html,beforeEl){
+ if(!parent)return;
+ var el=document.getElementById(id);
+ if(!el){
+  el=document.createElement('div');el.id=id;el.className=className;
+  el.style.marginTop='14px';
+  if(beforeEl&&beforeEl.parentNode===parent)parent.insertBefore(el,beforeEl);
+  else parent.appendChild(el);
+ }
+ el.innerHTML=html;
+}
+function enhanceEmailAdminReal(){
+ var box=$('adminEmails');
+ if(!box||!backendState.present||!box.innerHTML.trim())return;
+ var card=document.getElementById('backendStatusCard');
+ if(!card){
+  card=document.createElement('div');
+  card.id='backendStatusCard';card.className='card glass';
+  card.style.marginBottom='18px';
+  box.insertBefore(card,box.firstChild);
+ }
+ card.innerHTML=backendStatusCardHtml();
+ var brevo=adminServer.status?adminServer.status.brevo:backendState.brevo;
+ /* carte d'intro */
+ var badge=null;
+ box.querySelectorAll('.brevo-badge').forEach(function(b){
+  if(!badge&&!card.contains(b))badge=b;
+ });
+ var introCard=badge?badge.closest('.card'):null;
+ if(badge)badge.textContent=brevo?L('Brevo · Envoi réel activé','Brevo · Real sending on')
+                                 :L('Brevo · Clé serveur manquante','Brevo · Server key missing');
+ if(introCard){
+  var introP=introCard.querySelector('p.small.muted');
+  if(introP)introP.innerHTML=brevo
+   ?L('Backend Render branché : les codes clients et l’e-mail de test partent en vrai via Brevo depuis <b style="color:var(--ink)">'+esc(senderLabel())+'</b>, sans gêner le site. Ci-dessous : checklist, expéditeur, modèles personnalisables, test réel et journal serveur. Aucune vraie clé ne doit être collée dans cette page.',
+      'Render backend connected: client codes and the test email are sent for real via Brevo from <b style="color:var(--ink)">'+esc(senderLabel())+'</b>, without affecting the site. Below: checklist, sender, customisable templates, real test and server log. No real key must ever be pasted into this page.')
+   :L('Backend Render détecté, mais <b style="color:var(--ink)">la clé Brevo est manquante côté serveur</b> : ajoute le secret BREVO_API_KEY sur Render puis redéploie. Ci-dessous : checklist, expéditeur, modèles, test et journal dès que l’envoi réel sera actif.',
+      'Render backend detected, but <b style="color:var(--ink)">the Brevo key is missing on the server</b>: add the BREVO_API_KEY secret on Render, then redeploy. Below: checklist, sender, templates, test and log once real sending is active.');
+ }
+ /* checklist : backend (+ secret) coches automatiquement quand Brevo repond */
+ var rows=box.querySelectorAll('.check-row');
+ if(rows.length>=7){
+  var secretDesc=rows[5].querySelector('p'),backendDesc=rows[6].querySelector('p');
+  var secretSel=rows[5].querySelector('select'),backendSel=rows[6].querySelector('select');
+  if(brevo){
+   brevoCheck.secret='done';brevoCheck.backend='done';
+   if(secretSel)secretSel.value='done';
+   if(backendSel)backendSel.value='done';
+   if(secretDesc)secretDesc.innerHTML=L('Clé détectée côté serveur Render (secret BREVO_API_KEY) : elle n’apparaît jamais dans cette page ni dans GitHub.',
+                                        'Key detected on the Render server (BREVO_API_KEY secret): it never appears on this page or in GitHub.');
+   if(backendDesc)backendDesc.innerHTML=L('Backend d’envoi branché : codes d’inscription/connexion et e-mail de test envoyés en vrai via Brevo, journalisés ci-dessous. Achat, renouvellement et réponse devis restent en aperçu tant que leur envoi serveur n’est pas branché.',
+                                          'Sending backend connected: signup/sign-in codes and test email sent for real via Brevo, logged below. Purchase, renewal and quote reply stay as previews until their server sending is connected.');
+  }else{
+   if(backendDesc)backendDesc.innerHTML=L('Backend Render détecté, mais envoi inactif : ajoute le secret BREVO_API_KEY dans les variables d’environnement Render, puis redéploie. Cette étape se cochera automatiquement quand Brevo répondra.',
+                                          'Render backend detected, but sending inactive: add the BREVO_API_KEY secret to the Render environment variables, then redeploy. This step will tick itself once Brevo responds.');
+  }
+  var progress=$('brevoProgress');
+  if(progress)progress.textContent=brevoProgressText();
+ }
+ /* configuration : l'expediteur reel vient du serveur */
+ var configForm=box.querySelector('form.card');
+ if(configForm){
+  var submitBtn=configForm.querySelector('button[type="submit"]');
+  upsertNote(configForm,'backendConfigNote','real-note',
+   '<b>'+L('Expéditeur réel côté serveur : ','Real sender on the server: ')+esc(senderLabel())+'.</b> '
+   +L('Les champs ci-dessus règlent les aperçus et l’e-mail de test dans cette session ; pour changer l’expéditeur réel des codes, modifie la configuration du serveur Render (et l’expéditeur validé dans Brevo).',
+       'The fields above control previews and the test email in this session; to change the real code sender, update the Render server configuration (and the validated sender in Brevo).'),
+   submitBtn);
+ }
+ /* modeles : apercu + test, code reel genere serveur */
+ var tplTabs=box.querySelector('.tpl-tabs');
+ var tplCard=tplTabs?tplTabs.closest('.card'):null;
+ if(tplCard){
+  upsertNote(tplCard,'backendTplNote','real-note',
+   '<b>'+L('Modèles utilisés pour l’aperçu et l’e-mail de test réel.','Templates used for the preview and the real test email.')+'</b> '
+   +L('L’e-mail de code envoyé aux clients est généré côté serveur ; personnaliser un modèle ici ne change pas encore le code réel tant que les modèles ne sont pas enregistrés côté backend.',
+       'The code email sent to clients is generated on the server; customising a template here does not change the real code email yet until templates are saved on the backend.'),
+   null);
+ }
+ /* e-mail de test reel */
+ var testTo=$('testMailTo');
+ var testCard=testTo?testTo.closest('.card'):null;
+ if(testCard){
+  var testDesc=testCard.querySelector('p.small.muted');
+  if(testDesc)testDesc.textContent=brevo
+   ?L('Choisis le destinataire et le modèle : l’aperçu montre l’e-mail exact, puis l’envoi part en vrai via Brevo depuis '+senderLabel()+'. Le résultat et le journal serveur sont mis à jour juste après.',
+      'Choose the recipient and template: the preview shows the exact email, then it is sent for real via Brevo from '+senderLabel()+'. The result and server log update right after.')
+   :L('Backend détecté mais clé Brevo manquante côté serveur : le test échouera tant que le secret BREVO_API_KEY n’est pas ajouté sur Render.',
+      'Backend detected but Brevo key missing on the server: the test will fail until the BREVO_API_KEY secret is added on Render.');
+  var testForm=testTo.closest('form');
+  var testBtn=testForm?testForm.querySelector('button[type="submit"]'):null;
+  if(testBtn){testBtn.id='testMailBtn';testBtn.textContent=L('Envoyer un e-mail de test réel','Send a real test email');}
+  if(testForm&&(adminServer.testResult||adminServer.testError)){
+   upsertNote(testForm,'testMailResult','real-note',
+    '<b>'+esc(adminServer.testResult||adminServer.testError)+'</b>',null);
+  }
+ }
+ /* journal reel serveur */
+ var journal=$('mailJournal');
+ var journalCard=journal?journal.closest('.card'):null;
+ if(journalCard){
+  var journalDesc=journalCard.querySelector('p.small.muted');
+  if(journalDesc)journalDesc.textContent=L('Journal réel du serveur : codes d’inscription/connexion et e-mails de test envoyés via Brevo (destinataire, modèle, objet, heure, statut). Les envois simulés de cette session, s’il y en a, sont listés séparément en dessous.',
+      'Real server log: signup/sign-in codes and test emails sent via Brevo (recipient, template, subject, time, status). Simulated sends from this session, if any, are listed separately below.');
+  var clearBtn=journalCard.querySelector('button.btn.ghost');
+  if(clearBtn){
+   clearBtn.textContent=L('Actualiser le journal','Refresh log');
+   clearBtn.setAttribute('onclick','refreshAdminStatus()');
+  }
+  journal.innerHTML=mailJournalHtml();
+ }
+}
+var _renderEmailAdmin17=renderEmailAdmin;
+renderEmailAdmin=function(){_renderEmailAdmin17();enhanceEmailAdminReal();};
+var _renderAdmin17=renderAdmin;
+renderAdmin=function(){_renderAdmin17();enhanceEmailAdminReal();};
+var _saveEmailConfig17=saveEmailConfig;
+saveEmailConfig=function(e){
+ _saveEmailConfig17(e);
+ if(backendState.present)
+  toast(L('Aperçus mis à jour pour cette session. Expéditeur réel côté serveur : '+senderLabel()+'.',
+          'Previews updated for this session. Real sender on the server: '+senderLabel()+'.'));
+};
+
+/* --- e-mail de test : envoi reel via le backend --- */
+var _sendTestEmail17=sendTestEmail;
+sendTestEmail=function(e){
+ e.preventDefault();
+ if(!backendState.present)return _sendTestEmail17(e);
+ var to=normEmail($('testMailTo').value);
+ if(!validEmail(to)){toast(L('Entre l’e-mail du destinataire de test.','Enter the test recipient email.'));return;}
+ testMail.to=to;testMail.type=$('testMailType').value;
+ adminServer.testResult='';adminServer.testError='';
+ var sampleLic=DB.licences.filter(function(l){
+  return testMail.type==='renewal'?(l.type==='rent'&&l.expiry):true;})[0];
+ var ctx=mailVars(testMail.type,{email:to,name:firstNameOf('',to),code:'482913',licence:sampleLic});
+ var tpl=tplOf(testMail.type);
+ var subject=fillVars(tpl.subject,ctx.vars);
+ var title=fillVars(tpl.title,ctx.vars);
+ var body=fillVars(tpl.intro,ctx.vars).replace(/\*\*/g,'');
+ if(testMail.type==='code')
+  body+='\n\n'+L('Code de test : 482 913 (exemple, aucun compte à valider avec ce code).',
+                 'Test code: 482 913 (example, no account to confirm with this code).');
+ if((testMail.type==='purchase'||testMail.type==='renewal')&&ctx.lic){
+  body+='\n\n'+L('Robot : ','Robot: ')+ctx.lic.robot+' · '+(ctx.lic.platform||'MT5')
+   +'\n'+L('Licence : ','Licence: ')+(ctx.lic.expiry
+     ?L('location 1 mois, expire le ','1-month rental, expires ')+fmtLicDate(ctx.lic.expiry)
+     :L('achat, licence à vie','purchase, lifetime licence'))
+   +'\n'+L('Clé de licence : ','Licence key: ')+ctx.lic.key
+   +'\n'+L('Compte client : ','Client account: ')+to;
+ }
+ var btn=$('testMailBtn');
+ if(btn){btn.disabled=true;btn.style.opacity='.55';btn.textContent=L('Envoi réel en cours…','Sending for real…');}
+ return apiCall('/api/admin/test-email','POST',
+  {to:to,subject:subject,title:title,body:body}).then(function(result){
+  if(result.ok&&(!result.data||result.data.ok!==false)){
+   testMail.sent=true;
+   adminServer.testResult=L('E-mail de test envoyé en vrai à '+to+' via Brevo. Vérifie ta boîte de réception (et les spams).',
+                            'Test email sent for real to '+to+' via Brevo. Check your inbox (and spam).');
+   toast(adminServer.testResult);
+   renderEmailAdmin();
+   return fetchAdminStatus();
+  }
+  var msg;
+  if(result.status===401||result.status===403)
+   msg=L('Session admin serveur expirée : reconnecte-toi au superadmin puis renvoie le test.',
+         'Server admin session expired: sign back in to the super admin, then resend the test.');
+  else if(result.status===502||result.status===503)
+   msg=L('Envoi impossible via Brevo : vérifie le secret BREVO_API_KEY et l’expéditeur validé côté serveur Render.',
+         'Sending via Brevo failed: check the BREVO_API_KEY secret and the validated sender on the Render server.');
+  else if(result.network||result.status===0)
+   msg=L('Connexion au serveur impossible : e-mail de test non envoyé.',
+         'Cannot reach the server: test email not sent.');
+  else
+   msg=L('E-mail de test refusé par le serveur (erreur '+result.status+').',
+         'Test email rejected by the server (error '+result.status+').');
+  adminServer.testError=msg;
+  toast(msg);
+  renderEmailAdmin();
+ });
+};
+
+/* langue : les notes backend suivent FR/EN */
+var _setLang17=setLang;
+setLang=function(l){_setLang17(l);syncAdminGateNote();};
+
+/* init v17 : detection au chargement, simulation intacte sans backend */
+syncAdminGateNote();
+renderClientGate();
+backendReady=detectBackend();
 </script>
 
 </body>

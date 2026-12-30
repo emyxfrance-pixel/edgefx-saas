@@ -1,6 +1,20 @@
 services:
   - type: web
     name: edgefx-saas
-    runtime: static
-    buildCommand: ""
-    staticPublishPath: .
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: node server.js
+    envVars:
+      - key: BREVO_API_KEY
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: SENDER_EMAIL
+        value: no-reply@edgefx.fr
+      - key: SENDER_NAME
+        value: EDGEFX
+      - key: REPLY_TO
+        value: contact@edgefx.fr

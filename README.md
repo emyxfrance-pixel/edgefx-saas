@@ -1,25 +1,29 @@
 # EDGEFX SaaS
 
-Prototype interactif de la plateforme EDGEFX : marketplace de robots MT5, service de codage sur mesure (prototypes white label) et service pour prestataires (support Telegram, contrats IB, campagnes publicitaires).
+Site EDGEFX (marketplace de robots MT5, service de codage, service prestataires)
+avec backend Node zéro dépendance pour les vrais emails via Brevo.
 
-- Site bilingue FR/EN avec auto-détection de la langue
-- Thèmes clair (gris premium) et sombre
-- Espace client et superadmin (lien direct `#/superadmin`)
-- Parcours de paiement simulés Whop Payments et NOWPayments
+## Déploiement Render (Web Service, pas Static Site)
 
-## Déploiement Render
+1. Render → New → Web Service → connecter ce dépôt GitHub.
+2. Runtime : Node. Build Command : `npm install`. Start Command : `node server.js`.
+3. Variables d'environnement (Environment) :
+   - `BREVO_API_KEY` : clé API Brevo (jamais dans le code ni dans GitHub)
+   - `ADMIN_PASSWORD` : mot de passe superadmin serveur
+   - `SESSION_SECRET` : longue chaîne aléatoire
+   - `SENDER_EMAIL` : no-reply@edgefx.fr
+   - `SENDER_NAME` : EDGEFX
+   - `REPLY_TO` : contact@edgefx.fr
+4. Domaine edgefx.fr : Settings → Custom Domains (enregistrements DNS chez Amen,
+   sans toucher aux enregistrements Brevo TXT/DKIM/DMARC).
 
-Ce dépôt contient un site statique (`index.html` autonome, assets intégrés).
+Vérification : ouvrir https://edgefx.fr/api/health → {"ok":true,"brevo":true,...}
 
-1. Sur Render, créer un **Static Site** connecté à ce dépôt GitHub.
-2. Build command : laisser vide.
-3. Publish directory : `.` (racine du dépôt).
-4. Déployer.
+## API
 
-Le fichier `render.yaml` décrit la même configuration en Blueprint.
+- POST /api/auth/request-code {email, prenom, mode} — envoie le code 6 chiffres par Brevo
+- POST /api/auth/verify-code {email, code} — session cookie HttpOnly
+- GET /api/auth/me · POST /api/auth/logout
+- POST /api/admin/login {password} · GET /api/admin/status · POST /api/admin/test-email
 
-## Notes avant production
-
-- Le verrou superadmin du prototype est côté navigateur uniquement : avant ouverture publique, mettre en place une vraie authentification serveur.
-- Les paiements Whop / NOWPayments sont simulés : brancher les vraies clés API côté serveur (secrets Render), jamais dans le code client.
-- Les données du prototype vivent le temps de la session : brancher une base de données pour la persistance.
+Comptes et journal en mémoire pour l'instant : base de données à brancher ensuite.
