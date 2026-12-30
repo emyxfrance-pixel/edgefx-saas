@@ -12218,6 +12218,35 @@ finishSiteStateLoad=function(){
 .plan-row-done b{text-decoration:line-through;opacity:.6}
 .plan-badge{margin-left:auto;background:var(--inv);color:var(--inv-ink);border-radius:999px;min-width:24px;height:24px;padding:0 7px;display:grid;place-items:center;font-size:12px;font-weight:800;flex:none}
 .plan-badge.late{background:#d92d20;color:#fff}
+.plan-chip.relance{border-color:rgba(217,45,32,.65);background:rgba(217,45,32,.15);color:#d92d20}
+.plan-chip.relance.done{color:var(--muted);background:var(--glass3);border-color:var(--line2)}
+.plan-legend i.relance{border-color:rgba(217,45,32,.65);background:rgba(217,45,32,.22)}
+.plan-urgent{display:inline-flex;align-items:center;background:#d92d20;color:#fff;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:900;letter-spacing:.05em;vertical-align:2px;margin-right:7px}
+.plan-row-done .plan-urgent{background:var(--faint)}
+.plan-sum span.relance,.plan-sum button.relance{border-color:rgba(217,45,32,.55);color:#d92d20}
+.plan-sum span.relance b,.plan-sum button.relance b{color:#d92d20}
+.plan-sum button{border:1px solid var(--line2);background:var(--glass);border-radius:999px;padding:7px 13px;font-size:13px;font-weight:700;color:var(--muted);cursor:pointer;font-family:inherit}
+.plan-sum button:hover{background:var(--glass3)}
+.plan-filter{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.plan-filter button{border:1px solid var(--line2);background:var(--glass);color:var(--muted);border-radius:999px;padding:8px 15px;font-size:13px;font-weight:800;cursor:pointer;font-family:inherit;min-height:40px}
+.plan-filter button:hover{background:var(--glass3);color:var(--ink)}
+.plan-filter button.on{background:var(--inv);color:var(--inv-ink);border-color:var(--inv)}
+.plan-filter button.on.relance{background:#d92d20;border-color:#d92d20;color:#fff}
+.relance-banner{border:1.5px solid rgba(217,45,32,.6);background:linear-gradient(160deg,rgba(217,45,32,.15),rgba(217,45,32,.05));border-radius:20px;padding:18px 20px;margin:0 0 18px}
+.relance-banner.slim{border:1px solid var(--line2);background:var(--glass);padding:12px 16px}
+.relance-top{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.relance-head{display:flex;align-items:center;gap:14px;flex:1;min-width:240px;text-align:left;background:none;border:0;padding:0;cursor:pointer;color:var(--ink);font-family:inherit}
+.relance-title{font-size:clamp(19px,2.6vw,25px);font-weight:900;line-height:1.2;letter-spacing:-.01em}
+.relance-count{background:#d92d20;color:#fff;border-radius:999px;min-width:36px;height:36px;padding:0 11px;display:grid;place-items:center;font-size:17px;font-weight:900;flex:none}
+.relance-sub{font-size:13.5px;color:var(--muted);font-weight:600;margin-top:8px;line-height:1.5}
+.relance-sub b{color:var(--ink)}
+.relance-list{margin-top:14px;display:flex;flex-direction:column;gap:8px}
+.relance-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--glass3);border:1px solid var(--line2);border-radius:14px;padding:11px 14px}
+.relance-row .grow{flex:1;min-width:190px}
+.btn.relance-done{background:#d92d20;color:#fff;border-color:#d92d20}
+.relance-quick{margin-top:14px;border-top:1px dashed rgba(217,45,32,.45);padding-top:16px}
+.relance-slim-txt{flex:1;min-width:200px;font-weight:800;color:var(--ink);font-size:14.5px}
+.relance-slim-txt span{color:var(--muted);font-weight:600}
 .plan-del-confirm{border-color:rgba(217,45,32,.6)!important;color:#d92d20!important}
 @media(max-width:640px){
  .plan-day{min-height:66px;padding:5px 4px;border-radius:10px;gap:4px}
@@ -12225,6 +12254,9 @@ finishSiteStateLoad=function(){
  .plan-chip{font-size:10px;padding:3px 5px;min-height:22px;border-radius:6px}
  .plan-grid{gap:4px}
  .plan-cal-head h3{font-size:18px}
+ .relance-banner{padding:15px 14px}
+ .relance-row .btn{flex:1}
+ .relance-head{min-width:0}
 }
 </style>
 <script>
@@ -12252,12 +12284,14 @@ finishSiteStateLoad=function(){
 var PLANNING_SEED={id:'plan-ea-edgefx-20270102',
  title:'Expert advisor MT5 Edgefx — livraison client',
  description:'Livraison de l’Expert Advisor MT5 au client (lien de paiement 49,99 €). Vérifier la licence attribuée, envoyer le fichier du robot et le guide d’installation, puis confirmer la réception sur Telegram.',
- deadline:'2027-01-02',client:'',done:false,status:'todo'};
+ deadline:'2027-01-02',client:'',done:false,status:'todo',type:'livraison'};
 var PLANNING=[cloneJson(PLANNING_SEED,{})];
 var planningSeedPending=true;
 var planCursor=null,planCursorTouched=false;
 var editingPlanId=null,planDeleteId=null,planWasAuthed=false;
-var planDraft={title:'',description:'',deadline:'',client:'',status:'todo'};
+var planDraft={title:'',description:'',deadline:'',client:'',status:'todo',
+ type:'livraison',amount:'',contact:''};
+var planFilter='all'; /* all | relance | livraison */
 
 function planValidDate(s){
  if(!/^\d{4}-\d{2}-\d{2}$/.test(String(s||'')))return false;
@@ -12272,7 +12306,9 @@ function normalizePlanTask(raw){
  return{id:String(raw.id),title:String(raw.title),
   description:strOr(raw.description),
   deadline:planValidDate(raw.deadline)?raw.deadline:'',
-  client:strOr(raw.client),done:status==='done',status:status};
+  client:strOr(raw.client),done:status==='done',status:status,
+  type:raw.type==='relance'?'relance':'livraison',
+  amount:strOr(raw.amount),contact:strOr(raw.contact)};
 }
 function planById(id){
  return PLANNING.filter(function(t){return t.id===id;})[0]||null;
@@ -12310,6 +12346,15 @@ function planFmtDate(iso){
 function planStatusLabel(s){
  return s==='done'?L('Terminé','Done')
   :s==='doing'?L('En cours','In progress'):L('À faire','To do');
+}
+function isRelance(t){return !!t&&t.type==='relance';}
+function openRelances(){
+ return planSorted(PLANNING.filter(function(t){
+  return isRelance(t)&&!t.done;}));
+}
+function setPlanFilter(f){
+ planFilter=['all','relance','livraison'].indexOf(f)>=0?f:'all';
+ renderPlanning();
 }
 function planSorted(list){
  return list.slice().sort(function(a,b){
@@ -12396,10 +12441,14 @@ function planCalendarHtml(){
   var tasks=planSorted(byDay[iso]||[]);
   var chips=tasks.slice(0,3).map(function(t){
    var late=!t.done&&planDiffDays(t.deadline)<0;
-   return '<button type="button" class="plan-chip'
+   var rel=isRelance(t);
+   return '<button type="button" class="plan-chip'+(rel?' relance':'')
     +(t.done?' done':late?' late':t.status==='doing'?' doing':'')
-    +'" title="'+esc(t.title)+'" onclick="event.stopPropagation();'
-    +'editPlanTask(\''+t.id+'\')">'+esc(t.title)+'</button>';
+    +'" title="'+esc((rel?L('URGENT — relance de paiement : ',
+      'URGENT — payment follow-up: '):'')+t.title)
+    +'" onclick="event.stopPropagation();'
+    +'editPlanTask(\''+t.id+'\')">'
+    +(rel&&!t.done?'⚠ ':'')+esc(t.title)+'</button>';
   }).join('');
   if(tasks.length>3)chips+='<span class="plan-more">+'
    +(tasks.length-3)+' '+L('autre(s)','more')+'</span>';
@@ -12431,6 +12480,9 @@ function planCalendarHtml(){
   +'<span><i class="today"></i>'+L('Aujourd’hui','Today')+'</span>'
   +'<span><i></i>'+L('Date maximum de livraison','Latest delivery date')+'</span>'
   +'<span><i class="late"></i>'+L('En retard','Late')+'</span>'
+  +'<span><i class="relance"></i>'
+  +L('⚠ Urgent — relance de paiement','⚠ Urgent — payment follow-up')
+  +'</span>'
   +'<span>'+L('Clique sur un jour pour ajouter une tâche, sur une tâche pour la modifier.',
               'Click a day to add a task, a task to edit it.')+'</span>'
   +'</div></div>';
@@ -12442,14 +12494,22 @@ function planRowHtml(t){
   +'<input type="checkbox" class="plan-check" '+(t.done?'checked ':'')
   +'aria-label="'+L('Marquer comme terminé','Mark as done')+' : '
   +esc(t.title)+'" onchange="togglePlanDone(\''+t.id+'\',this.checked)">'
-  +'<div class="grow"><b>'+esc(t.title)+'</b> '
+  +'<div class="grow">'
+  +(isRelance(t)?'<span class="plan-urgent">⚠ '
+    +L('URGENT — RELANCE','URGENT — FOLLOW-UP')+'</span>':'')
+  +'<b>'+esc(t.title)+'</b> '
   +statusPill({todo:['À faire','To do'],doing:['En cours','In progress'],
    done:['Terminé','Done']},t.status)
-  +'<div class="small muted">'+L('Livraison au plus tard','Deliver by')
+  +'<div class="small muted">'
+  +(isRelance(t)?L('Relancer au plus tard','Follow up by')
+                :L('Livraison au plus tard','Deliver by'))
   +' : <b style="color:var(--ink)">'+esc(planFmtDate(t.deadline))
   +'</b> · <span class="plan-count '+cd.cls+'">'+esc(cd.txt)+'</span>'
   +(t.client?' · '+L('Client / contact','Client / contact')+' : '
-    +esc(t.client):'')+'</div>'
+    +esc(t.client):'')
+  +(t.contact&&t.contact!==t.client?' · '+esc(t.contact):'')
+  +(t.amount?' · <b style="color:#d92d20">'+esc(t.amount)+'</b>':'')
+  +'</div>'
   +(t.description?'<div class="small muted">'+esc(t.description)
     +'</div>':'')
   +'</div>'
@@ -12460,6 +12520,10 @@ function planRowHtml(t){
      return '<option value="'+s+'"'+(t.status===s?' selected':'')
       +'>'+planStatusLabel(s)+'</option>';}).join('')
   +'</select>'
+  +(isRelance(t)&&!t.done
+    ?'<button class="btn solid sm relance-done" type="button"'
+     +' onclick="markRelanceDone(\''+t.id+'\')">✓ '
+     +L('C’est fait','Done — followed up')+'</button>':'')
   +'<button class="btn ghost sm" type="button" onclick="editPlanTask(\''
   +t.id+'\')">'+L('Modifier','Edit')+'</button>'
   +'<button class="btn ghost sm'+(confirming?' plan-del-confirm':'')
@@ -12469,6 +12533,7 @@ function planRowHtml(t){
   +'</div>';
 }
 function renderPlanning(){
+ if(typeof renderRelanceBanner==='function')renderRelanceBanner();
  var box=$('planningAdmin');if(!box)return;
  if(typeof adminAuthed==='undefined'||!adminAuthed){box.innerHTML='';return;}
  var lbl=$('planningTabLbl');
@@ -12476,29 +12541,41 @@ function renderPlanning(){
  var open=PLANNING.filter(function(t){return !t.done;});
  var late=open.filter(function(t){
   return planDiffDays(t.deadline)<0;});
+ var relOpen=open.filter(isRelance);
  var badge=$('planningTabBadge');
  if(badge){
   badge.hidden=!open.length;
   badge.textContent=open.length;
-  badge.classList.toggle('late',late.length>0);
+  badge.classList.toggle('late',late.length>0||relOpen.length>0);
   badge.title=open.length+' '+L('tâche(s) en cours','open task(s)')
+   +(relOpen.length?' · '+relOpen.length+' '
+     +L('relance(s) urgente(s)','urgent follow-up(s)'):'')
    +(late.length?' · '+late.length+' '+L('en retard','late'):'');
  }
  var d=planDraft;
- var upcoming=planSorted(open);
- var doneList=planSorted(PLANNING.filter(function(t){return t.done;}));
+ var planMatch=function(t){return planFilter==='all'
+  ||(planFilter==='relance')===isRelance(t);};
+ var upcoming=planSorted(open.filter(planMatch));
+ var doneList=planSorted(PLANNING.filter(function(t){
+  return t.done&&planMatch(t);}));
+ var doneAll=PLANNING.filter(function(t){return t.done;}).length;
  box.innerHTML='<div class="card glass">'
   +'<h3 class="adm-h">'+L('Planning — demandes & livraisons',
                           'Planning — requests & deliveries')+'</h3>'
   +'<div class="plan-note small muted">'
-  +L('Place chaque demande dans le calendrier avec sa <b>date maximum de livraison</b>. Tu reçois un <b>rappel par e-mail sur emyxsav@gmail.com</b> la veille, le jour J et si la tâche passe en retard (tant qu’elle n’est pas cochée « terminé »). Le planning est sauvegardé automatiquement, comme les robots et les liens de paiement.',
-     'Place each request in the calendar with its <b>latest delivery date</b>. You get an <b>email reminder at emyxsav@gmail.com</b> the day before, on the day, and if the task becomes late (until it is ticked “done”). The planning is saved automatically, just like robots and payment links.')
+  +L('Place chaque demande dans le calendrier avec sa <b>date maximum de livraison</b>. Tu reçois un <b>rappel par e-mail sur emyxsav@gmail.com</b> la veille, le jour J et si la tâche passe en retard (tant qu’elle n’est pas cochée « terminé »). Le planning est sauvegardé automatiquement, comme les robots et les liens de paiement. <b>Relance de paiement urgente ?</b> Choisis le type « Urgent — relance de paiement » ci-dessous (ou l’ajout rapide dans le bandeau en haut du superadmin) : tu reçois un <b>e-mail chaque jour sur emyxsav@gmail.com</b> tant qu’elle n’est pas marquée « C’est fait ».',
+     'Place each request in the calendar with its <b>latest delivery date</b>. You get an <b>email reminder at emyxsav@gmail.com</b> the day before, on the day, and if the task becomes late (until it is ticked “done”). The planning is saved automatically, just like robots and payment links. <b>Urgent payment follow-up?</b> Pick the “Urgent — payment follow-up” type below (or the quick add in the banner at the top of the super admin): you get an <b>email every day at emyxsav@gmail.com</b> until it is marked “Done — followed up”.')
   +'</div>'
   +'<div class="plan-sum">'
   +'<span><b>'+open.length+'</b> '+L('à livrer','to deliver')+'</span>'
   +(late.length?'<span class="late"><b>'+late.length+'</b> '
     +L('en retard','late')+'</span>':'')
-  +'<span><b>'+doneList.length+'</b> '+L('terminée(s)','done')+'</span>'
+  +(relOpen.length?'<button type="button" class="relance"'
+    +' onclick="goRelances()">⚠ <b>'+relOpen.length+'</b> '
+    +L('relance(s) urgente(s) — clients qui veulent payer',
+       'urgent follow-up(s) — clients who want to pay')
+    +'</button>':'')
+  +'<span><b>'+doneAll+'</b> '+L('terminée(s)','done')+'</span>'
   +'</div>'
   +planCalendarHtml()
   +'</div>'
@@ -12508,12 +12585,33 @@ function renderPlanning(){
     :L('Ajouter une demande au planning','Add a request to the planning'))
   +'</h3>'
   +'<form class="form" onsubmit="submitPlanTask(event)">'
+  +'<div class="field"><label for="planType">'
+  +L('Type de tâche','Task type')+'</label>'
+  +'<select id="planType" onchange="planDraftSet(\'type\',this.value);'
+  +'renderPlanning()">'
+  +'<option value="livraison"'+(d.type!=='relance'?' selected':'')+'>'
+  +L('Livraison','Delivery')+'</option>'
+  +'<option value="relance"'+(d.type==='relance'?' selected':'')+'>⚠ '
+  +L('Urgent — relance de paiement','Urgent — payment follow-up')
+  +'</option></select>'
+  +(d.type==='relance'
+    ?'<div class="small" style="margin-top:8px;color:#d92d20;'
+     +'font-weight:700">'
+     +L('E-mail de rappel chaque jour sur emyxsav@gmail.com tant que la relance n’est pas marquée « C’est fait ». Elle apparaît aussi dans le bandeau en haut du superadmin.',
+        'Daily reminder email to emyxsav@gmail.com until the follow-up is marked “Done”. It also shows in the banner at the top of the super admin.')
+     +'</div>':'')
+  +'</div>'
   +'<div class="field"><label for="planTitle">'
-  +L('Titre de la demande','Request title')
+  +(d.type==='relance'
+    ?L('Titre de la relance','Follow-up title')
+    :L('Titre de la demande','Request title'))
   +'</label><input id="planTitle" required maxlength="160" value="'
   +esc(d.title)+'" placeholder="'
-  +L('Ex. Application mobile white label — livraison client',
-       'E.g. White-label mobile app — client delivery')
+  +(d.type==='relance'
+    ?L('Ex. Relance de paiement — robot MT5 à 149,99 €',
+       'E.g. Payment follow-up — MT5 robot at €149.99')
+    :L('Ex. Application mobile white label — livraison client',
+       'E.g. White-label mobile app — client delivery'))
   +'" oninput="planDraftSet(\'title\',this.value)"></div>'
   +'<div class="field"><label for="planDesc">'
   +L('Description — ce que tu dois faire','Description — what you need to do')
@@ -12524,16 +12622,35 @@ function renderPlanning(){
   +esc(d.description)+'</textarea></div>'
   +'<div class="f2">'
   +'<div class="field"><label for="planDeadline">'
-  +L('Date maximum de livraison','Latest delivery date')
+  +(d.type==='relance'
+    ?L('Relancer au plus tard le','Follow up by')
+    :L('Date maximum de livraison','Latest delivery date'))
   +'</label><input id="planDeadline" type="date" required value="'
   +esc(d.deadline)+'" onchange="planDraftSet(\'deadline\',this.value)"></div>'
   +'<div class="field"><label for="planClient">'
-  +L('Client / contact (optionnel)','Client / contact (optional)')
+  +(d.type==='relance'
+    ?L('Client à relancer','Client to follow up')
+    :L('Client / contact (optionnel)','Client / contact (optional)'))
   +'</label><input id="planClient" maxlength="160" value="'
   +esc(d.client)+'" placeholder="'
   +L('Nom, pseudo Telegram ou WhatsApp','Name, Telegram username or WhatsApp')
   +'" oninput="planDraftSet(\'client\',this.value)"></div>'
   +'</div>'
+  +(d.type==='relance'
+    ?'<div class="f2">'
+     +'<div class="field"><label for="planAmount">'
+     +L('Montant / service attendu','Expected amount / service')
+     +'</label><input id="planAmount" maxlength="120" value="'
+     +esc(d.amount)+'" placeholder="'
+     +L('Ex. 149,99 € — robot MT5','E.g. €149.99 — MT5 robot')
+     +'" oninput="planDraftSet(\'amount\',this.value)"></div>'
+     +'<div class="field"><label for="planContact">'
+     +L('Contact (Telegram, WhatsApp, e-mail)','Contact (Telegram, WhatsApp, email)')
+     +'</label><input id="planContact" maxlength="160" value="'
+     +esc(d.contact)+'" placeholder="'
+     +L('Ex. @pseudo Telegram','E.g. @telegram username')
+     +'" oninput="planDraftSet(\'contact\',this.value)"></div>'
+     +'</div>':'')
   +'<div class="field"><label for="planStatus">'
   +L('Statut','Status')+'</label>'
   +'<select id="planStatus" onchange="planDraftSet(\'status\',this.value)">'
@@ -12544,20 +12661,53 @@ function renderPlanning(){
   +'<div style="display:flex;gap:10px;flex-wrap:wrap">'
   +'<button class="btn solid sm" type="submit">'
   +(editingPlanId?L('Enregistrer les modifications','Save changes')
-                 :L('Ajouter au planning','Add to planning'))+'</button>'
+    :d.type==='relance'
+     ?L('⚠ Ajouter la relance urgente','⚠ Add urgent follow-up')
+     :L('Ajouter au planning','Add to planning'))+'</button>'
   +(editingPlanId
     ?'<button class="btn ghost sm" type="button" onclick="newPlanTask()">'
-     +L('Nouvelle tâche','New task')+'</button>':'')
+     +L('Nouvelle tâche','New task')+'</button>'
+    :d.type!=='relance'
+     ?'<button class="btn ghost sm" type="button"'
+      +' onclick="newRelanceTask()" style="border-color:rgba(217,45,32,.55);'
+      +'color:#d92d20">⚠ '
+      +L('Relance de paiement urgente','Urgent payment follow-up')
+      +'</button>':'')
   +'</div></form></div>'
-  +'<div class="card glass" style="margin-top:18px">'
-  +'<h3 class="adm-h">'+L('Prochaines échéances','Upcoming deadlines')
+  +'<div class="card glass" style="margin-top:18px" id="planListCard">'
+  +'<h3 class="adm-h">'
+  +(planFilter==='relance'
+    ?L('⚠ Relances urgentes — clients à relancer',
+       '⚠ Urgent follow-ups — clients to chase')
+    :planFilter==='livraison'
+     ?L('Livraisons à venir','Upcoming deliveries')
+     :L('Prochaines échéances','Upcoming deadlines'))
   +'</h3>'
+  +'<div class="plan-filter" role="group" aria-label="'
+  +L('Filtrer le planning','Filter the planning')+'">'
+  +[['all',L('Tout','All'),''],
+    ['relance','⚠ '+L('Relances urgentes','Urgent follow-ups')
+     +' ('+relOpen.length+')','relance'],
+    ['livraison',L('Livraisons','Deliveries'),'']]
+   .map(function(f){
+     return '<button type="button" class="'+f[2]
+      +(planFilter===f[0]?' on':'')
+      +'" aria-pressed="'+(planFilter===f[0])+'"'
+      +' onclick="setPlanFilter(\''+f[0]+'\')">'+f[1]+'</button>';
+    }).join('')
+  +'</div>'
   +(upcoming.length?upcoming.map(planRowHtml).join('')
-    :emptyBox('Rien à livrer pour le moment. Ajoute une demande ci-dessus ou clique sur un jour du calendrier.',
+    :planFilter==='relance'
+     ?emptyBox('Aucune relance en attente : tous les clients ont été relancés. Ajoute-en une avec le bouton « Relance de paiement urgente » ci-dessus ou l’ajout rapide en haut du superadmin.',
+               'No follow-up pending: every client has been chased. Add one with the “Urgent payment follow-up” button above or the quick add at the top of the super admin.')
+     :emptyBox('Rien à livrer pour le moment. Ajoute une demande ci-dessus ou clique sur un jour du calendrier.',
               'Nothing to deliver right now. Add a request above or click a day in the calendar.'))
   +(doneList.length
     ?'<h3 class="adm-h" style="margin-top:26px">'
-     +L('Terminées','Done')+'</h3>'+doneList.map(planRowHtml).join('')
+     +(planFilter==='relance'
+       ?L('Relances terminées','Follow-ups done')
+       :L('Terminées','Done'))
+     +'</h3>'+doneList.map(planRowHtml).join('')
     :'')
   +'</div>';
 }
@@ -12573,35 +12723,50 @@ function submitPlanTask(e){
  var title=String(planDraft.title||'').trim();
  var deadline=String(planDraft.deadline||'').trim();
  if(!title||!planValidDate(deadline)){
-  toast(L('Indique un titre et une date maximum de livraison.',
-          'Enter a title and a latest delivery date.'));
+  toast(planDraft.type==='relance'
+   ?L('Indique un titre et la date au plus tard pour relancer.',
+      'Enter a title and the latest follow-up date.')
+   :L('Indique un titre et une date maximum de livraison.',
+      'Enter a title and a latest delivery date.'));
   return;
  }
  var status=['todo','doing','done'].indexOf(planDraft.status)>=0
   ?planDraft.status:'todo';
+ var type=planDraft.type==='relance'?'relance':'livraison';
  var data={title:title,
   description:String(planDraft.description||'').trim(),
   deadline:deadline,client:String(planDraft.client||'').trim(),
-  status:status,done:status==='done'};
+  status:status,done:status==='done',type:type,
+  amount:type==='relance'?String(planDraft.amount||'').trim():'',
+  contact:type==='relance'?String(planDraft.contact||'').trim():''};
  if(editingPlanId&&planById(editingPlanId)){
   var t=planById(editingPlanId);
   Object.keys(data).forEach(function(k){t[k]=data[k];});
-  planSaveAndRender(L('Tâche mise à jour et sauvegardée. Rappel e-mail programmé sur emyxsav@gmail.com.',
-                      'Task updated and saved. Email reminder scheduled to emyxsav@gmail.com.'));
+  planSaveAndRender(type==='relance'&&status!=='done'
+   ?L('Relance mise à jour : e-mail chaque jour sur emyxsav@gmail.com tant qu’elle n’est pas marquée « C’est fait ».',
+      'Follow-up updated: daily email to emyxsav@gmail.com until it is marked “Done”.')
+   :L('Tâche mise à jour et sauvegardée. Rappel e-mail programmé sur emyxsav@gmail.com.',
+      'Task updated and saved. Email reminder scheduled to emyxsav@gmail.com.'));
  }else{
   var id='plan-'+Date.now().toString(36)
    +Math.random().toString(36).slice(2,7);
   PLANNING.push(Object.assign({id:id},data));
   editingPlanId=id;
-  planSaveAndRender(L('Tâche ajoutée au planning et sauvegardée. Rappel e-mail programmé sur emyxsav@gmail.com.',
-                      'Task added to the planning and saved. Email reminder scheduled to emyxsav@gmail.com.'));
+  if(type==='relance')planFilter='relance';
+  planSaveAndRender(type==='relance'
+   ?L('⚠ Relance urgente ajoutée : bandeau en haut du superadmin + e-mail chaque jour sur emyxsav@gmail.com tant qu’elle n’est pas marquée « C’est fait ».',
+      '⚠ Urgent follow-up added: banner at the top of the super admin + daily email to emyxsav@gmail.com until it is marked “Done”.')
+   :L('Tâche ajoutée au planning et sauvegardée. Rappel e-mail programmé sur emyxsav@gmail.com.',
+      'Task added to the planning and saved. Email reminder scheduled to emyxsav@gmail.com.'));
  }
 }
 function editPlanTask(id){
  var t=planById(id);if(!t)return;
  editingPlanId=id;planDeleteId=null;
  planDraft={title:t.title,description:t.description,
-  deadline:t.deadline,client:t.client,status:t.status};
+  deadline:t.deadline,client:t.client,status:t.status,
+  type:isRelance(t)?'relance':'livraison',
+  amount:t.amount||'',contact:t.contact||''};
  renderPlanning();
  var el=$('planTitle');
  if(el){el.focus({preventScroll:true});
@@ -12609,9 +12774,21 @@ function editPlanTask(id){
 }
 function newPlanTask(){
  editingPlanId=null;planDeleteId=null;
- planDraft={title:'',description:'',deadline:'',client:'',status:'todo'};
+ planDraft={title:'',description:'',deadline:'',client:'',status:'todo',
+  type:'livraison',amount:'',contact:''};
  renderPlanning();
  var el=$('planTitle');if(el)el.focus();
+}
+function newRelanceTask(){
+ editingPlanId=null;planDeleteId=null;
+ planDraft={title:'',description:'',deadline:planTodayIso(),client:'',
+  status:'todo',type:'relance',amount:'',contact:''};
+ renderPlanning();
+ var el=$('planTitle');
+ if(el){el.focus({preventScroll:true});
+  el.scrollIntoView({behavior:'smooth',block:'center'});}
+ toast(L('⚠ Relance urgente : complète le client et le montant, puis « Ajouter la relance urgente ».',
+         '⚠ Urgent follow-up: fill in the client and amount, then “Add urgent follow-up”.'));
 }
 function planPickDay(iso){
  planDraft.deadline=iso;
@@ -12643,12 +12820,19 @@ function togglePlanDone(id,checked){
  t.done=!!checked;
  t.status=t.done?'done':'todo';
  if(editingPlanId===id)planDraft.status=t.status;
- planSaveAndRender(t.done
-  ?L('Tâche terminée : plus de rappel e-mail pour celle-ci.',
-     'Task done: no more email reminders for this one.')
-  :L('Tâche rouverte : les rappels e-mail reprennent.',
-     'Task reopened: email reminders are back on.'));
+ planSaveAndRender(isRelance(t)
+  ?(t.done
+    ?L('✓ C’est fait : relance terminée, plus d’e-mail quotidien pour ce client.',
+       '✓ Done: follow-up closed, no more daily email for this client.')
+    :L('Relance rouverte : l’e-mail quotidien reprend tant qu’elle n’est pas marquée « C’est fait ».',
+       'Follow-up reopened: the daily email resumes until it is marked “Done”.'))
+  :(t.done
+    ?L('Tâche terminée : plus de rappel e-mail pour celle-ci.',
+       'Task done: no more email reminders for this one.')
+    :L('Tâche rouverte : les rappels e-mail reprennent.',
+       'Task reopened: email reminders are back on.')));
 }
+function markRelanceDone(id){togglePlanDone(id,true);}
 function setPlanStatus(id,status){
  var t=planById(id);if(!t)return;
  if(['todo','doing','done'].indexOf(status)<0)return;
@@ -13161,6 +13345,225 @@ renderAdmin=function(){
 /* init v42 */
 injectManualPaymentsAdmin();
 renderManualPayments();
+if(LANG==='en')applyLang();
+</script>
+<script>
+/* ===== v43 : relances de paiement urgentes =====
+   - Chaque tâche du planning a un type : « Livraison » (défaut) ou
+     « Urgent — relance de paiement » (type:'relance' dans l'objet
+     planning sauvegardé, avec amount/contact optionnels). Badge
+     URGENT et couleur d'alerte dans le calendrier, la liste et le
+     résumé du planning ; filtre « Relances urgentes » dans la liste.
+   - Bandeau bien visible en haut du superadmin, au-dessus des
+     onglets, dès la connexion : « N'oublie pas de relancer ces
+     clients, ils veulent payer (X) » quand des relances sont en
+     attente. Clic sur le titre = planning filtré sur les relances.
+     Chaque relance a un bouton « C'est fait » qui la marque
+     terminée (depuis le bandeau ou la liste du planning).
+   - Ajout rapide d'une relance depuis le bandeau (client, contact,
+     montant/service, note, date au plus tard = aujourd'hui par
+     défaut), sans passer par le formulaire complet du planning.
+   - Rappel : le serveur envoie un e-mail chaque jour à
+     emyxsav@gmail.com tant qu'une relance n'est pas marquée
+     « C'est fait » (indiqué dans le bandeau et le planning). */
+var relanceQuickOpen=false;
+var relanceQuick={client:'',contact:'',amount:'',note:'',deadline:''};
+function relanceQuickSet(field,value){relanceQuick[field]=value;}
+function injectRelanceBanner(){
+ var content=$('adminContent');
+ if(!content||$('relanceBanner'))return;
+ var banner=document.createElement('div');
+ banner.id='relanceBanner';
+ banner.className='relance-banner slim';
+ banner.hidden=true;
+ var kpis=$('adminKpis');
+ if(kpis&&kpis.parentNode===content)content.insertBefore(banner,kpis);
+ else{
+  var shell=content.querySelector('.shell');
+  if(shell)content.insertBefore(banner,shell);
+  else content.appendChild(banner);
+ }
+}
+function relanceQuickFormHtml(){
+ var q=relanceQuick;
+ return '<form class="form relance-quick" onsubmit="relanceQuickSubmit(event)">'
+  +'<div class="f2">'
+  +'<div class="field"><label for="rqClient">'
+  +L('Client à relancer','Client to follow up')
+  +'</label><input id="rqClient" required maxlength="160" value="'
+  +esc(q.client)+'" placeholder="'
+  +L('Nom du client','Client name')
+  +'" oninput="relanceQuickSet(\'client\',this.value)"></div>'
+  +'<div class="field"><label for="rqContact">'
+  +L('Contact (Telegram, WhatsApp, e-mail)','Contact (Telegram, WhatsApp, email)')
+  +'</label><input id="rqContact" maxlength="160" value="'
+  +esc(q.contact)+'" placeholder="'
+  +L('Ex. @pseudo Telegram','E.g. @telegram username')
+  +'" oninput="relanceQuickSet(\'contact\',this.value)"></div>'
+  +'</div><div class="f2">'
+  +'<div class="field"><label for="rqAmount">'
+  +L('Montant / service attendu','Expected amount / service')
+  +'</label><input id="rqAmount" maxlength="120" value="'
+  +esc(q.amount)+'" placeholder="'
+  +L('Ex. 149,99 € — robot MT5','E.g. €149.99 — MT5 robot')
+  +'" oninput="relanceQuickSet(\'amount\',this.value)"></div>'
+  +'<div class="field"><label for="rqDeadline">'
+  +L('Relancer au plus tard le','Follow up by')
+  +'</label><input id="rqDeadline" type="date" required value="'
+  +esc(q.deadline||planTodayIso())
+  +'" onchange="relanceQuickSet(\'deadline\',this.value)"></div>'
+  +'</div>'
+  +'<div class="field"><label for="rqNote">'
+  +L('Note (optionnel)','Note (optional)')
+  +'</label><input id="rqNote" maxlength="500" value="'
+  +esc(q.note)+'" placeholder="'
+  +L('Ex. veut payer plus tard, relancer sur Telegram',
+       'E.g. wants to pay later, chase on Telegram')
+  +'" oninput="relanceQuickSet(\'note\',this.value)"></div>'
+  +'<div style="display:flex;gap:10px;flex-wrap:wrap">'
+  +'<button class="btn solid sm relance-done" type="submit">⚠ '
+  +L('Ajouter la relance urgente','Add urgent follow-up')+'</button>'
+  +'<button class="btn ghost sm" type="button"'
+  +' onclick="toggleRelanceQuick()">'+L('Annuler','Cancel')+'</button>'
+  +'</div>'
+  +'<div class="small muted" style="margin-top:10px">'
+  +L('Tu recevras un <b>e-mail chaque jour sur emyxsav@gmail.com</b> tant que cette relance n’est pas marquée « C’est fait ».',
+     'You will get an <b>email every day at emyxsav@gmail.com</b> until this follow-up is marked “Done”.')
+  +'</div></form>';
+}
+function renderRelanceBanner(){
+ var banner=$('relanceBanner');
+ if(!banner)return;
+ if(typeof adminAuthed==='undefined'||!adminAuthed){
+  banner.hidden=true;banner.innerHTML='';return;
+ }
+ var rel=openRelances();
+ banner.hidden=false;
+ banner.className='relance-banner'+(rel.length?'':' slim');
+ var addBtn='<button class="btn '+(rel.length?'ghost':'solid')
+  +' sm" type="button" onclick="toggleRelanceQuick()"'
+  +' aria-expanded="'+relanceQuickOpen+'">'
+  +(relanceQuickOpen?L('Fermer l’ajout rapide','Close quick add')
+                    :L('＋ Ajouter une relance','＋ Add a follow-up'))
+  +'</button>';
+ if(!rel.length){
+  banner.innerHTML='<div class="relance-top">'
+   +'<div class="relance-slim-txt">⚠ '
+   +L('Relances de paiement','Payment follow-ups')
+   +' <span>— '+L('aucune en attente, tous les clients ont été relancés.',
+                   'none pending, every client has been chased.')
+   +'</span></div>'+addBtn+'</div>'
+   +(relanceQuickOpen?relanceQuickFormHtml():'');
+  return;
+ }
+ banner.innerHTML='<div class="relance-top">'
+  +'<button type="button" class="relance-head" onclick="goRelances()"'
+  +' aria-label="'+L('Voir les relances urgentes dans le planning',
+                     'See urgent follow-ups in the planning')+'">'
+  +'<span class="relance-count">'+rel.length+'</span>'
+  +'<span class="relance-title">⚠ '
+  +L('N’oublie pas de relancer ces clients, ils veulent payer',
+     'Don’t forget to chase these clients, they want to pay')
+  +' ('+rel.length+')</span></button>'
+  +addBtn+'</div>'
+  +'<div class="relance-sub">'
+  +L('Clique sur le titre pour voir uniquement les relances dans le planning. Tu reçois un <b>e-mail chaque jour sur emyxsav@gmail.com</b> tant qu’une relance n’est pas marquée « C’est fait ».',
+     'Click the title to see only follow-ups in the planning. You get an <b>email every day at emyxsav@gmail.com</b> until a follow-up is marked “Done”.')
+  +'</div>'
+  +'<div class="relance-list">'
+  +rel.map(function(t){
+    var cd=planCountdown(t);
+    var meta=[];
+    if(t.client)meta.push(esc(t.client));
+    if(t.contact&&t.contact!==t.client)meta.push(esc(t.contact));
+    if(t.amount)meta.push('<b style="color:#d92d20">'
+     +esc(t.amount)+'</b>');
+    meta.push(L('Relancer au plus tard','Follow up by')+' '
+     +esc(planFmtDate(t.deadline))
+     +' · <span class="plan-count '+cd.cls+'">'+esc(cd.txt)+'</span>');
+    return '<div class="relance-row"><div class="grow">'
+     +'<span class="plan-urgent">⚠ '+L('URGENT','URGENT')+'</span>'
+     +'<b>'+esc(t.title)+'</b>'
+     +'<div class="small muted">'+meta.join(' · ')+'</div>'
+     +(t.description?'<div class="small muted">'
+       +esc(t.description)+'</div>':'')
+     +'</div>'
+     +'<button class="btn solid sm relance-done" type="button"'
+     +' onclick="markRelanceDone(\''+t.id+'\')">✓ '
+     +L('C’est fait','Done — followed up')+'</button>'
+     +'<button class="btn ghost sm" type="button"'
+     +' onclick="goRelanceEdit(\''+t.id+'\')">'
+     +L('Modifier','Edit')+'</button>'
+     +'</div>';
+   }).join('')
+  +'</div>'
+  +(relanceQuickOpen?relanceQuickFormHtml():'');
+}
+function toggleRelanceQuick(){
+ relanceQuickOpen=!relanceQuickOpen;
+ if(relanceQuickOpen&&!relanceQuick.deadline)
+  relanceQuick.deadline=planTodayIso();
+ renderRelanceBanner();
+ if(relanceQuickOpen){
+  var el=$('rqClient');
+  if(el){el.focus({preventScroll:true});
+   el.scrollIntoView({behavior:'smooth',block:'center'});}
+ }
+}
+function relanceQuickSubmit(e){
+ e.preventDefault();
+ var client=String(relanceQuick.client||'').trim();
+ var deadline=String(relanceQuick.deadline||'').trim()
+  ||planTodayIso();
+ if(!client||!planValidDate(deadline)){
+  toast(L('Indique le client à relancer et la date au plus tard.',
+          'Enter the client to chase and the latest follow-up date.'));
+  return;
+ }
+ var id='plan-'+Date.now().toString(36)
+  +Math.random().toString(36).slice(2,7);
+ PLANNING.push({id:id,
+  title:L('Relance de paiement','Payment follow-up')+' — '+client,
+  description:String(relanceQuick.note||'').trim(),
+  deadline:deadline,client:client,done:false,status:'todo',
+  type:'relance',
+  amount:String(relanceQuick.amount||'').trim(),
+  contact:String(relanceQuick.contact||'').trim()});
+ relanceQuick={client:'',contact:'',amount:'',note:'',deadline:''};
+ relanceQuickOpen=false;
+ planFilter='relance';
+ planSaveAndRender(L('⚠ Relance urgente ajoutée pour ','⚠ Urgent follow-up added for ')
+  +client
+  +L(' : e-mail chaque jour sur emyxsav@gmail.com tant qu’elle n’est pas marquée « C’est fait ».',
+     ': daily email to emyxsav@gmail.com until it is marked “Done”.'));
+}
+function goRelances(){
+ planFilter='relance';
+ activatePlanningTab();
+ var el=$('planListCard');
+ if(el)setTimeout(function(){
+  el.scrollIntoView({behavior:'smooth',block:'start'});},60);
+}
+function goRelanceEdit(id){
+ activatePlanningTab();
+ editPlanTask(id);
+}
+
+/* bandeau à jour à la connexion / déconnexion et à chaque rendu admin */
+var _syncAdminGate43=syncAdminGate;
+syncAdminGate=function(){
+ _syncAdminGate43();
+ renderRelanceBanner();
+};
+var _renderAdmin43=renderAdmin;
+renderAdmin=function(){
+ _renderAdmin43();
+ renderRelanceBanner();
+};
+
+/* init v43 */
+injectRelanceBanner();
+renderRelanceBanner();
 if(LANG==='en')applyLang();
 </script>
 </body>

@@ -187,6 +187,24 @@ async function dailyReminder19h(){
 setInterval(dailyReminder19h, 600000);
 setTimeout(dailyReminder19h, 45000);
 
+// ---- Relances paiement : rappel email chaque jour tant que pas fait ----
+let lastRelanceDay='';
+async function relanceReminders(){
+  try{
+    const items=((siteState&&siteState.planning)||[]).filter(it=>it&&it.type==='relance'&&!it.done);
+    if(!items.length) return;
+    const paris=new Date(new Date().toLocaleString('en-US',{timeZone:'Europe/Paris'}));
+    const key=paris.toISOString().slice(0,10);
+    if(paris.getHours()<9 || lastRelanceDay===key) return;
+    lastRelanceDay=key;
+    const list=items.map(it=>`<b>${it.title}</b>${it.client?' — '+it.client:''}${it.description?'<br>'+it.description:''}`).join('<br><br>');
+    await sendBrevo('emyxsav@gmail.com',`URGENT EDGEFX : ${items.length} relance(s) de paiement à faire`,
+      emailHtml("N'oublie pas de relancer ces clients, ils veulent payer",list+`<br><br>Marque-les « c'est fait » dans ton superadmin, onglet Planning, pour arrêter ce rappel quotidien.`,null));
+  }catch(e){}
+}
+setInterval(relanceReminders, 1800000);
+setTimeout(relanceReminders, 60000);
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   const p = url.pathname;
