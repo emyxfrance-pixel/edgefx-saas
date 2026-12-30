@@ -958,6 +958,28 @@ header{top:calc(14px + env(safe-area-inset-top,0px));margin-top:calc(14px + env(
  .tabbar a{min-height:64px;font-size:10px;letter-spacing:-.01em;line-height:1.12;gap:3px;padding:4px 1px}
  .tabbar a svg{width:22px;height:22px;flex:none}
 }
+body.pwa-app .toast{top:auto;bottom:calc(108px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+ transform:translate(-50%,24px);border-radius:18px;padding:15px 20px}
+body.pwa-app .toast.show{transform:translate(-50%,0)}
+/* planning / sections en mode app : titre deja dans la barre haute,
+   note longue masquee, navigation calendrier sur une ligne */
+body.pwa-app #view-admin .tabpane>:first-child>.adm-h:first-child,
+body.pwa-app #view-admin .tabpane>:first-child>.card:first-child>.adm-h:first-child{display:none}
+body.pwa-app .plan-note{display:none}
+body.pwa-app .plan-cal-nav{flex-wrap:nowrap;width:100%}
+body.pwa-app .plan-cal-nav .btn{flex:1;padding:10px 6px;font-size:13px;white-space:nowrap;min-height:48px}
+body.pwa-app .plan-cal-head{flex-direction:column;align-items:stretch}
+body.pwa-app .rowline .btn{min-height:48px}
+/* ligne relance : infos puis actions pleine largeur */
+.pwa-relance{flex-direction:column;align-items:stretch;gap:13px}
+.pwa-relance-main{display:flex;align-items:flex-start;gap:13px}
+.pwa-relance-actions{display:flex;gap:10px}
+.pwa-relance-actions .pwa-done-btn{flex:1}
+.pwa-edit-btn{flex:none;min-height:52px;padding:0 20px;border-radius:16px;
+ border:1px solid var(--line2);background:var(--glass2);color:var(--ink);
+ font-weight:800;font-size:14.5px;-webkit-tap-highlight-color:transparent;
+ transition:transform .15s}
+.pwa-edit-btn:active{transform:scale(.94)}
 @media(max-width:380px){
  .tabbar{left:8px;right:8px;padding:6px}
  .tabbar a{font-size:9.5px}
@@ -14111,6 +14133,1028 @@ injectPwaBar();
 syncPwaChrome();
 renderPwaCard();
 pwaInitBackend();
+if(LANG==='en')applyLang();
+</script>
+<style>
+/* ===== v45 : PWA compagnon iPhone — vrai ecran d'accueil app =====
+   Uniquement en mode application installee (standalone) + superadmin
+   connecte : accueil dedie (salutation, CA du mois, KPI tactiles,
+   a faire maintenant, actions rapides, dernieres ventes), ecrans
+   Relances / Ventes / Plus, barre basse flottante Accueil / Planning
+   / Relances / Ventes / Plus. Le superadmin PC et le site public ne
+   sont pas touches : tout est conditionne a body.pwa-app, pose par
+   le JS ci-dessous seulement en standalone. Noir/blanc glass, aucun
+   backdrop-filter (stabilite scroll iOS), safe-area iPhone. */
+#pwaApp,#pwaTopBar{display:none}
+body.pwa-app{padding-bottom:calc(104px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+body.pwa-app #view-admin .wrap{width:calc(100% - 28px);max-width:760px;
+ padding-top:calc(6px + env(safe-area-inset-top,0px))}
+body.pwa-app #view-admin .pagehead,
+body.pwa-app #relanceBanner,
+body.pwa-app #adminKpis,
+body.pwa-app #view-admin .side{display:none!important}
+body.pwa-app #pwaCard{display:none!important}
+body.pwa-app.pwa-scr-push #pwaCard{display:block!important;margin-top:14px}
+body.pwa-app.pwa-scr-app #pwaApp{display:block}
+body.pwa-app.pwa-scr-app #view-admin .shell,
+body.pwa-app.pwa-scr-push #view-admin .shell{display:none!important}
+body.pwa-app #view-admin .shell{grid-template-columns:1fr;gap:0;padding-bottom:26px}
+body.pwa-app #view-admin input,body.pwa-app #view-admin select,
+body.pwa-app #view-admin textarea{font-size:16px}
+body.pwa-app #view-admin .btn{min-height:52px}
+body.pwa-app #view-admin .card{border-radius:24px}
+/* ecran de connexion en mode app : centre, logo, grandes zones */
+body.pwa-standalone.pwa-admin-view #adminGate{padding-top:calc(28px + env(safe-area-inset-top,0px))}
+body.pwa-standalone.pwa-admin-view .admin-login{border-radius:28px;padding:30px 24px}
+body.pwa-standalone.pwa-admin-view .admin-login::before{content:"";display:block;
+ width:58px;height:58px;border-radius:16px;margin-bottom:18px;
+ background:#0b0b0c url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M13 12h35l-7 10H22v5h16l-6 10H22v5h26l-7 10H13z' fill='%23fff'/%3E%3Cpath d='M40 52 54 38v14z' fill='%23fff' opacity='.45'/%3E%3C/svg%3E") center/72% no-repeat;
+ box-shadow:0 14px 30px var(--glow)}
+body.pwa-standalone.pwa-admin-view .admin-login .btn{min-height:56px;font-size:16px}
+body.pwa-standalone.pwa-admin-view .admin-login input{min-height:56px;font-size:16px}
+/* barre basse flottante type app iPhone */
+html body.pwa-app #pwaAdminBar{display:grid;grid-template-columns:repeat(5,1fr);
+ gap:4px;position:fixed;z-index:300;left:12px;right:12px;
+ bottom:calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+ padding:7px;border:1px solid var(--line2);border-radius:26px;
+ background:var(--bar-bg,var(--bg));box-shadow:0 18px 44px var(--glow),inset 0 1px 0 var(--line2);
+ transform:translateZ(0);will-change:transform}
+html body.pwa-app #pwaAdminBar button{position:relative;display:flex;flex-direction:column;
+ align-items:center;justify-content:center;gap:3px;min-width:0;min-height:58px;
+ padding:7px 2px;border-radius:19px;font-size:11px;font-weight:800;color:var(--muted);
+ white-space:nowrap;overflow:hidden;transition:background .25s,color .25s,transform .15s;
+ -webkit-tap-highlight-color:transparent}
+html body.pwa-app #pwaAdminBar button svg{width:23px;height:23px;flex:none}
+html body.pwa-app #pwaAdminBar button.on{background:var(--inv);color:var(--inv-ink);
+ box-shadow:0 10px 24px var(--glow)}
+html body.pwa-app #pwaAdminBar button:active{transform:scale(.94)}
+html body.pwa-app #pwaAdminBar .pwa-badge{position:absolute;top:5px;right:calc(50% - 25px);
+ min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:#d92d20;color:#fff;
+ font-size:11.5px;font-weight:900;display:grid;place-items:center;
+ box-shadow:0 0 0 2px var(--bar-bg,var(--bg))}
+/* barre haute des ecrans sections / planning */
+body.pwa-app.pwa-scr-shell #pwaTopBar,body.pwa-app.pwa-scr-push #pwaTopBar{
+ display:flex;align-items:center;gap:12px;position:sticky;z-index:120;
+ top:calc(8px + env(safe-area-inset-top,0px));margin:8px 0 16px;padding:8px;
+ border:1px solid var(--line2);border-radius:22px;background:var(--bar-bg,var(--bg));
+ box-shadow:0 14px 34px var(--glow),inset 0 1px 0 var(--line2)}
+.pwa-back{flex:none;width:48px;height:48px;border-radius:16px;display:grid;place-items:center;
+ background:var(--inv);color:var(--inv-ink);-webkit-tap-highlight-color:transparent;
+ transition:transform .15s}
+.pwa-back:active{transform:scale(.92)}
+.pwa-back svg{width:22px;height:22px}
+.pwa-top-title{flex:1;min-width:0;font-size:19px;font-weight:900;letter-spacing:-.02em;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pwa-top-action{flex:none;min-height:48px;padding:0 18px;border-radius:16px;font-weight:800;
+ font-size:14px;border:1px solid var(--line2);background:var(--glass2);color:var(--ink);
+ -webkit-tap-highlight-color:transparent}
+.pwa-top-action:active{transform:scale(.96)}
+/* ecrans app */
+#pwaApp{padding-bottom:10px}
+.pwa-in{animation:pwaIn .38s cubic-bezier(.2,.8,.2,1)}
+@keyframes pwaIn{from{opacity:0;transform:translateY(16px) scale(.995)}to{opacity:1;transform:none}}
+.pwa-head{display:flex;align-items:center;gap:12px;padding:10px 2px 4px}
+.pwa-logo{flex:none;width:46px;height:46px;border-radius:14px;background:#0b0b0c;color:#fff;
+ display:grid;place-items:center;box-shadow:0 12px 26px var(--glow)}
+html[data-theme="dark"] .pwa-logo{background:#f7f7f8;color:#101114}
+.pwa-logo svg{width:27px;height:27px}
+.pwa-brand{flex:1;min-width:0;line-height:1.15}
+.pwa-brand b{display:block;font-size:16px;font-weight:900;letter-spacing:.06em}
+.pwa-brand span{display:block;font-size:12px;font-weight:700;color:var(--muted)}
+.pwa-iconbtn{flex:none;position:relative;width:48px;height:48px;border-radius:16px;
+ display:grid;place-items:center;border:1px solid var(--line2);
+ background:linear-gradient(160deg,var(--glass3),var(--glass));color:var(--ink);
+ box-shadow:inset 0 1px 0 var(--line2),var(--shadow-sm);
+ -webkit-tap-highlight-color:transparent;transition:transform .15s}
+.pwa-iconbtn:active{transform:scale(.92)}
+.pwa-iconbtn svg{width:22px;height:22px}
+.pwa-iconbtn .dot{position:absolute;top:9px;right:9px;width:9px;height:9px;border-radius:50%;
+ background:#d92d20;box-shadow:0 0 0 2px var(--bg)}
+.pwa-hello{padding:20px 2px 18px}
+.pwa-date{font-size:13.5px;font-weight:800;color:var(--muted)}
+.pwa-date::first-letter{text-transform:uppercase}
+.pwa-hello h1{font-size:clamp(32px,9vw,42px);font-weight:900;letter-spacing:-.03em;margin:4px 0 6px}
+.pwa-summary{font-size:15px;color:var(--muted);font-weight:600;line-height:1.5}
+.pwa-summary b{color:var(--ink)}
+.pwa-summary .urgent{color:#d92d20;font-weight:900}
+.pwa-screen-title{padding:16px 2px 14px}
+.pwa-screen-title h1{font-size:clamp(30px,8.5vw,38px);font-weight:900;letter-spacing:-.03em}
+.pwa-screen-title p{color:var(--muted);font-weight:600;margin-top:5px;font-size:14.5px;line-height:1.5}
+/* carte CA inversee noir/blanc */
+.pwa-ca{display:block;width:100%;text-align:left;border-radius:28px;padding:24px 22px 20px;
+ background:linear-gradient(155deg,var(--inv) 55%,var(--faint) 150%);color:var(--inv-ink);
+ box-shadow:0 24px 50px var(--glow),inset 0 1px 0 var(--line2);
+ -webkit-tap-highlight-color:transparent;transition:transform .18s}
+.pwa-ca:active{transform:scale(.985)}
+.pwa-ca-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.pwa-ca-label{font-size:12.5px;font-weight:900;letter-spacing:.09em;text-transform:uppercase;opacity:.72;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pwa-ca-chev{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;
+ border:1px solid var(--line2);background:var(--glass2);color:var(--inv-ink)}
+.pwa-ca-chev svg{width:17px;height:17px}
+.pwa-ca-amount{font-size:clamp(38px,11vw,50px);font-weight:900;letter-spacing:-.035em;
+ line-height:1.05;margin:8px 0 4px;font-variant-numeric:tabular-nums}
+.pwa-ca-total{font-size:14px;font-weight:700;opacity:.78}
+.pwa-ca-total b{opacity:1;font-variant-numeric:tabular-nums}
+.pwa-ca-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:20px;
+ padding-top:18px;border-top:1px solid var(--line2)}
+.pwa-ca-grid div{min-width:0}
+.pwa-ca-grid span{display:block;font-size:11px;font-weight:800;letter-spacing:.05em;
+ text-transform:uppercase;opacity:.66;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pwa-ca-grid b{display:block;font-size:14.5px;font-weight:900;margin-top:3px;
+ font-variant-numeric:tabular-nums;white-space:nowrap}
+.pwa-ca-note{font-size:12px;font-weight:600;opacity:.7;margin-top:14px;line-height:1.45}
+/* KPI tactiles */
+.pwa-kpis{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.pwa-kpi{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;
+ border-radius:24px;padding:18px;min-height:132px;border:1px solid var(--line);
+ background:linear-gradient(160deg,var(--glass3),var(--glass) 60%);color:var(--ink);
+ box-shadow:inset 0 1px 0 var(--line2),var(--shadow-sm);
+ -webkit-tap-highlight-color:transparent;transition:transform .18s,border-color .2s}
+.pwa-kpi:active{transform:scale(.97)}
+.pwa-kpi .ic{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;
+ background:var(--inv);color:var(--inv-ink);margin-bottom:10px}
+.pwa-kpi .ic svg{width:21px;height:21px}
+.pwa-kpi.alert{border-color:rgba(217,45,32,.6);
+ background:linear-gradient(160deg,rgba(217,45,32,.16),rgba(217,45,32,.05) 60%)}
+.pwa-kpi.alert .ic{background:#d92d20;color:#fff}
+.pwa-kpi b{font-size:31px;font-weight:900;letter-spacing:-.03em;line-height:1;
+ font-variant-numeric:tabular-nums}
+.pwa-kpi.alert b{color:#d92d20}
+.pwa-kpi .lbl{font-size:14px;font-weight:800;margin-top:5px}
+.pwa-kpi .sub{font-size:12.5px;font-weight:600;color:var(--muted);line-height:1.4}
+/* sections + listes */
+.pwa-sec{margin-top:26px}
+.pwa-sec-head{display:flex;align-items:center;justify-content:space-between;gap:12px;
+ padding:0 2px;margin-bottom:12px}
+.pwa-sec-head h2{font-size:20px;font-weight:900;letter-spacing:-.02em}
+.pwa-sec-head button{flex:none;min-height:40px;padding:0 6px;font-weight:800;font-size:13.5px;
+ color:var(--muted);-webkit-tap-highlight-color:transparent}
+.pwa-list{border-radius:24px;border:1px solid var(--line);overflow:hidden;
+ background:linear-gradient(160deg,var(--glass3),var(--glass) 60%);
+ box-shadow:inset 0 1px 0 var(--line2),var(--shadow-sm)}
+.pwa-row{display:flex;align-items:center;gap:13px;width:100%;text-align:left;
+ padding:16px 18px;min-height:68px;color:var(--ink);
+ -webkit-tap-highlight-color:transparent;transition:background .2s}
+.pwa-row+.pwa-row{border-top:1px solid var(--line)}
+button.pwa-row:active{background:var(--glass2)}
+.pwa-row .ic{flex:none;width:44px;height:44px;border-radius:15px;display:grid;place-items:center;
+ border:1px solid var(--line2);background:var(--glass2);color:var(--ink)}
+.pwa-row .ic svg{width:21px;height:21px}
+.pwa-row .ic.red{background:#d92d20;border-color:#d92d20;color:#fff}
+.pwa-row .ic.inv{background:var(--inv);border-color:var(--inv);color:var(--inv-ink)}
+.pwa-row .grow{flex:1;min-width:0}
+.pwa-row .grow b{display:block;font-size:15px;font-weight:800;line-height:1.35;
+ overflow-wrap:break-word}
+.pwa-row .grow span{display:block;font-size:13px;font-weight:600;color:var(--muted);
+ line-height:1.45;margin-top:2px}
+.pwa-row .grow span .late{color:#d92d20;font-weight:900}
+.pwa-row .amt{flex:none;font-size:16px;font-weight:900;font-variant-numeric:tabular-nums}
+.pwa-row .chev{flex:none;color:var(--faint);display:grid;place-items:center}
+.pwa-row .chev svg{width:19px;height:19px}
+.pwa-row .count{flex:none;min-width:28px;height:28px;padding:0 9px;border-radius:999px;
+ background:var(--inv);color:var(--inv-ink);font-size:13px;font-weight:900;
+ display:grid;place-items:center}
+.pwa-row .count.red{background:#d92d20;color:#fff}
+.pwa-done-btn{flex:none;min-height:52px;padding:0 20px;border-radius:16px;
+ background:#d92d20;color:#fff;font-weight:900;font-size:14.5px;
+ box-shadow:0 12px 26px rgba(217,45,32,.32);
+ -webkit-tap-highlight-color:transparent;transition:transform .15s}
+.pwa-done-btn:active{transform:scale(.94)}
+.pwa-empty{padding:26px 22px;text-align:center}
+.pwa-empty .ic{width:52px;height:52px;border-radius:50%;margin:0 auto 12px;
+ display:grid;place-items:center;background:var(--inv);color:var(--inv-ink)}
+.pwa-empty .ic svg{width:25px;height:25px}
+.pwa-empty b{display:block;font-size:16px;font-weight:900}
+.pwa-empty span{display:block;font-size:13.5px;font-weight:600;color:var(--muted);
+ margin-top:4px;line-height:1.5}
+/* actions rapides */
+.pwa-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pwa-action{display:flex;align-items:center;gap:13px;text-align:left;border-radius:22px;
+ padding:16px;min-height:82px;border:1px solid var(--line2);color:var(--ink);
+ background:linear-gradient(160deg,var(--glass3),var(--glass) 60%);
+ box-shadow:inset 0 1px 0 var(--line2),var(--shadow-sm);
+ -webkit-tap-highlight-color:transparent;transition:transform .18s}
+.pwa-action:active{transform:scale(.965)}
+.pwa-action .plus{flex:none;width:44px;height:44px;border-radius:50%;
+ background:var(--inv);color:var(--inv-ink);display:grid;place-items:center}
+.pwa-action .plus svg{width:21px;height:21px}
+.pwa-action.red .plus{background:#d92d20;color:#fff}
+.pwa-action b{display:block;font-size:15px;font-weight:900;line-height:1.3}
+.pwa-action span{display:block;font-size:12.5px;font-weight:600;color:var(--muted);
+ line-height:1.4;margin-top:2px}
+.pwa-bigbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;
+ min-height:60px;border-radius:20px;background:var(--inv);color:var(--inv-ink);
+ font-weight:900;font-size:16px;box-shadow:0 16px 34px var(--glow);
+ -webkit-tap-highlight-color:transparent;transition:transform .15s}
+.pwa-bigbtn:active{transform:scale(.98)}
+.pwa-bigbtn.red{background:#d92d20;color:#fff;box-shadow:0 16px 34px rgba(217,45,32,.3)}
+.pwa-bigbtn svg{width:21px;height:21px}
+.pwa-ghostbtn{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;
+ min-height:56px;border-radius:18px;border:1px solid var(--line2);
+ background:var(--glass2);color:var(--ink);font-weight:800;font-size:15px;
+ -webkit-tap-highlight-color:transparent;transition:transform .15s}
+.pwa-ghostbtn:active{transform:scale(.98)}
+.pwa-ghostbtn svg{width:21px;height:21px;flex:none}
+.pwa-note{font-size:13px;font-weight:600;color:var(--muted);line-height:1.55;
+ padding:14px 4px 0}
+.pwa-note b{color:var(--ink)}
+.pwa-stack{display:grid;gap:12px;margin-top:14px}
+@media(max-width:380px){
+ .pwa-ca-grid{grid-template-columns:1fr 1fr}
+ .pwa-kpi{padding:15px;min-height:124px}
+ .pwa-action{padding:14px;gap:11px}
+ .pwa-done-btn{padding:0 15px}
+}
+@media(prefers-reduced-motion:reduce){
+ .pwa-in{animation:none}
+ html body.pwa-app #pwaAdminBar button,.pwa-kpi,.pwa-action,.pwa-ca{transition:none}
+}
+</style>
+<script>
+/* ===== v45 : PWA compagnon iPhone — accueil app du superadmin =====
+   Mode application installee uniquement (standalone, ecran d'accueil
+   iPhone) : vrai compagnon de poche noir/blanc glass.
+   - Accueil dedie : salutation « Bonjour Killian », date du jour,
+     grande carte CA du mois en cours + CA total confirme (meme calcul
+     que les KPI du superadmin : paiements confirmes + commandes
+     payees/actives sans paiement rattache, jamais de double comptage,
+     + virements manuels), detail robots / services / devis /
+     virements, KPI tactiles (relances urgentes, echeances planning,
+     devis en attente, ventes), actions rapides en gros boutons
+     (Relance, Virement recu, Tache planning, Lien de paiement),
+     « A faire maintenant » (relances avec « C'est fait » en un tap,
+     prochaine echeance), dernieres ventes / paiements manuels.
+   - Navigation basse fluide : Accueil / Planning / Relances (badge)
+     / Ventes / Plus (toutes les sections admin, construites depuis
+     les onglets reels du superadmin).
+   - Donnees 100 % reelles et existantes (PLANNING, MANUAL_PAYMENTS,
+     DB.orders, DB.payments, DB.quotes, PAY_LINKS) : aucun chiffre
+     invente, etats vides propres. Le CA du mois ne compte que les
+     ventes datees dans le mois en cours ; une vente sans date
+     precise reste dans le total et c'est signale sur la carte.
+   - Le superadmin PC et le site public sont inchanges : tout est
+     conditionne a body.pwa-app (standalone + vue admin + connecte).
+   - Au retour au premier plan, les devis serveur sont relus (mecanisme
+     existant fetchQuotes28, limite a un appel / 5 s) et l'ecran est
+     rafraichi : compagnon toujours a jour apres une notification. */
+var pwaScreen45='home'; /* home|planning|relances|ventes|plus|section|push */
+var pwaSection45='',pwaSectionTitle45='',pwaReturn45='plus';
+var pwaWasAuthed45=false,pwaSig45='',pwaBarLang45='';
+
+function pwaIcon45(name){
+ var paths={
+  home:'<path d="M4 11.5 12 4l8 7.5"/><path d="M6 10v10h12V10"/><path d="M10 20v-6h4v6"/>',
+  calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  bell:'<path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 20a2 2 0 0 0 4 0"/>',
+  chart:'<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>',
+  grid:'<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  chev:'<path d="m9 5 7 7-7 7"/>',
+  back:'<path d="m15 5-7 7 7 7"/>',
+  check:'<path d="m4.5 12.5 5 5 10-11"/>',
+  doc:'<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h6M9 16h6"/>',
+  bag:'<path d="M4 7h16l-1.5 12h-13z"/><path d="M8 10V6a4 4 0 0 1 8 0v4"/>',
+  swap:'<path d="M4 8h13l-3.5-3.5M20 16H7l3.5 3.5"/>',
+  link:'<path d="M10 14a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 10a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
+  card:'<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10.5h18"/>',
+  users:'<circle cx="9" cy="8.5" r="3.5"/><path d="M3.5 20c.6-3.2 2.7-5 5.5-5s4.9 1.8 5.5 5"/><path d="M16 5.6a3.5 3.5 0 0 1 0 5.8M17.8 15.3c1.5.7 2.5 2.3 2.8 4.7"/>',
+  robot:'<rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 8V4M8.5 13.5h.01M15.5 13.5h.01M9 17h6"/>',
+  code:'<path d="m8 8-4 4 4 4M16 8l4 4-4 4"/>',
+  send:'<path d="M21 3 10.5 13.5M21 3l-6.8 18-3.7-7.5L3 9.8z"/>',
+  key:'<circle cx="8" cy="15" r="4.5"/><path d="m11.2 11.8 8.3-8.3M16 7l3 3M13.5 9.5l2.5 2.5"/>',
+  star:'<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/>',
+  euro:'<path d="M18.5 6.5A8 8 0 1 0 18.5 17.5"/><path d="M4 10h9M4 14h9"/>',
+  mail:'<rect x="3" y="5.5" width="18" height="13" rx="3"/><path d="m4 7.5 8 6 8-6"/>',
+  gear:'<circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5 5l1.8 1.8M17.2 17.2 19 19M19 5l-1.8 1.8M6.8 17.2 5 19"/>',
+  moon:'<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>',
+  logout:'<path d="M14 4h5v16h-5"/><path d="m10 8-4 4 4 4M6 12h11"/>',
+  clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'};
+ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"'
+  +' stroke-width="2" stroke-linecap="round" stroke-linejoin="round"'
+  +' aria-hidden="true">'+(paths[name]||paths.grid)+'</svg>';
+}
+function pwaLogo45(){
+ return '<svg viewBox="0 0 64 64" aria-hidden="true">'
+  +'<path d="M13 12h35l-7 10H22v5h16l-6 10H22v5h26l-7 10H13z" fill="currentColor"/>'
+  +'<path d="M40 52 54 38v14z" fill="currentColor" opacity=".45"/></svg>';
+}
+function pwaVibrate45(){try{if(navigator.vibrate)navigator.vibrate(10);}catch(e){}}
+
+/* --- dates reelles : ISO, JJ/MM/AAAA, « Aujourd'hui », timestamp --- */
+function pwaIsoOf45(v){
+ if(v==null||v==='')return '';
+ if(typeof v==='number'&&v>0){
+  var d=new Date(v<10000000000?v*1000:v);
+  return isNaN(d.getTime())?'':d.toISOString().slice(0,10);
+ }
+ var s=String(v).trim();
+ if(/aujourd|today/i.test(s))return planTodayIso();
+ var m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+ if(m)return m[1]+'-'+m[2]+'-'+m[3];
+ m=s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})/);
+ if(m){
+  var a=+m[1],b=+m[2],day=a,mon=b;
+  if(a<=12&&b>12){day=b;mon=a;} /* format MM/JJ eventuel */
+  if(mon>=1&&mon<=12&&day>=1&&day<=31)
+   return m[3]+'-'+String(mon).padStart(2,'0')+'-'
+    +String(day).padStart(2,'0');
+  return '';
+ }
+ var t=Date.parse(s);
+ return isNaN(t)?'':new Date(t).toISOString().slice(0,10);
+}
+function pwaDateOf45(x){
+ if(!x)return '';
+ return pwaIsoOf45(x.date)||pwaIsoOf45(x.createdAt)
+  ||pwaIsoOf45(x.created_at)||pwaIsoOf45(x.timestamp);
+}
+function pwaFmtDay45(iso){
+ if(!planValidDate(iso))return '';
+ var p=iso.split('-');
+ return new Date(+p[0],+p[1]-1,+p[2]).toLocaleDateString(
+  LANG==='en'?'en-GB':'fr-FR',{day:'numeric',month:'short',year:'numeric'});
+}
+
+/* --- CA : meme calcul que les KPI superadmin, + mois en cours --- */
+function pwaRevenue45(){
+ var monthPrefix=planTodayIso().slice(0,7);
+ var total={robots:0,services:0,devis:0,manuels:0};
+ var month={robots:0,services:0,devis:0,manuels:0};
+ var undated=0;
+ function kind(items,pay){
+  items=items||[];
+  if(items.some(function(i){return i.serviceId||i.mode==='service';})
+     ||(pay&&pay.serviceId))return 'services';
+  if(items.some(function(i){return i.quoteId;})
+     ||(pay&&pay.quoteId))return 'devis';
+  return 'robots';
+ }
+ function add(k,amount,iso){
+  var n=Number(amount)||0;
+  total[k]+=n;
+  if(iso&&iso.slice(0,7)===monthPrefix)month[k]+=n;
+  else if(!iso&&n>0)undated++;
+ }
+ (DB.payments||[]).filter(function(p){return p.status==='confirmed';})
+  .forEach(function(p){
+   var o=orderById(p.orderId);
+   add(kind(o?o.items:null,p),p.amount,pwaDateOf45(p)||pwaDateOf45(o));
+  });
+ (DB.orders||[]).filter(function(o){
+   return (o.status==='paid'||o.status==='active')
+    &&!(DB.payments||[]).some(function(p){return p.orderId===o.id;});
+  }).forEach(function(o){add(kind(o.items,null),o.total,pwaDateOf45(o));});
+ (typeof MANUAL_PAYMENTS!=='undefined'?MANUAL_PAYMENTS:[])
+  .forEach(function(p){add('manuels',p.amount,pwaDateOf45(p));});
+ function sum(x){return x.robots+x.services+x.devis+x.manuels;}
+ return{total:total,month:month,totalSum:sum(total),
+  monthSum:sum(month),undated:undated};
+}
+/* dernieres ventes : paiements confirmes + virements manuels */
+function pwaSales45(){
+ var out=[];
+ (DB.payments||[]).filter(function(p){return p.status==='confirmed';})
+  .forEach(function(p){
+   var o=orderById(p.orderId);
+   var items=o&&o.items?o.items.map(function(i){return i.name;})
+    .filter(Boolean).join(', '):'';
+   out.push({client:p.client||(o&&o.client)||'',
+    label:items||(p.provider==='now'?L('Paiement crypto','Crypto payment')
+      :L('Paiement par carte','Card payment')),
+    method:p.provider==='now'?L('Crypto','Crypto')
+      :L('Carte bancaire','Bank card'),
+    amount:Number(p.amount)||0,iso:pwaDateOf45(p)||pwaDateOf45(o),
+    icon:p.provider==='now'?'swap':'card'});
+  });
+ (typeof MANUAL_PAYMENTS!=='undefined'?MANUAL_PAYMENTS:[])
+  .forEach(function(p){
+   out.push({client:p.client||'',
+    label:p.description||manualMethodLabel(p.method),
+    method:manualMethodLabel(p.method),
+    amount:Number(p.amount)||0,iso:pwaDateOf45(p),icon:'swap'});
+  });
+ return out.sort(function(a,b){
+  return String(b.iso||'').localeCompare(String(a.iso||''));
+ });
+}
+function pwaData45(){
+ var rel=openRelances();
+ var openTasks=planSorted(PLANNING.filter(function(t){return !t.done;}));
+ var livraisons=openTasks.filter(function(t){return !isRelance(t);});
+ var late=openTasks.filter(function(t){
+  return planDiffDays(t.deadline)<0;});
+ return{
+  rel:rel,openTasks:openTasks,livraisons:livraisons,late:late,
+  next:livraisons[0]||null,
+  quotesPending:(DB.quotes||[]).filter(function(q){
+   return q.status==='new'||q.status==='inprogress';}).length,
+  quotesTotal:(DB.quotes||[]).length,
+  ordersTotal:(DB.orders||[]).length,
+  ordersPending:(DB.orders||[]).filter(function(o){
+   return o.status==='pending';}).length,
+  paymentsPending:(DB.payments||[]).filter(function(p){
+   return p.status==='pending';}).length,
+  ticketsOpen:(DB.tickets||[]).filter(function(t){
+   return t.status!=='closed';}).length,
+  rev:pwaRevenue45(),sales:pwaSales45()
+ };
+}
+function pwaPushOn45(){
+ return !!(typeof pwaState!=='undefined'&&pwaState.subscribed
+  &&pwaPermission()==='granted');
+}
+
+/* --- injection des conteneurs app --- */
+function injectPwaApp45(){
+ var content=$('adminContent');
+ if(!content)return;
+ if(!$('pwaApp')){
+  var app=document.createElement('div');
+  app.id='pwaApp';app.setAttribute('data-dyn','');
+  content.insertBefore(app,content.firstChild);
+ }
+ if(!$('pwaTopBar')){
+  var top=document.createElement('div');
+  top.id='pwaTopBar';top.setAttribute('data-dyn','');
+  var appEl=$('pwaApp');
+  if(appEl&&appEl.parentNode===content)
+   content.insertBefore(top,appEl.nextSibling);
+  else content.insertBefore(top,content.firstChild);
+ }
+}
+function buildPwaBar45(){
+ var bar=$('pwaAdminBar');
+ if(!bar||pwaBarLang45===LANG&&bar.querySelector('[data-pwa="home"]'))return;
+ pwaBarLang45=LANG;
+ bar.innerHTML=
+  '<button type="button" data-pwa="home" onclick="pwaAppGo45(\'home\')">'
+  +pwaIcon45('home')+L('Accueil','Home')+'</button>'
+  +'<button type="button" data-pwa="planning" onclick="pwaAppGo45(\'planning\')">'
+  +pwaIcon45('calendar')+L('Planning','Planning')+'</button>'
+  +'<button type="button" data-pwa="relances" onclick="pwaAppGo45(\'relances\')">'
+  +pwaIcon45('bell')+L('Relances','Follow-ups')
+  +'<span class="pwa-badge" id="pwaRelanceBadge" hidden></span></button>'
+  +'<button type="button" data-pwa="ventes" onclick="pwaAppGo45(\'ventes\')">'
+  +pwaIcon45('chart')+L('Ventes','Sales')+'</button>'
+  +'<button type="button" data-pwa="plus" onclick="pwaAppGo45(\'plus\')">'
+  +pwaIcon45('grid')+L('Plus','More')+'</button>';
+}
+
+/* --- navigation app --- */
+function pwaIsAppScreen45(s){
+ return ['home','relances','ventes','plus'].indexOf(s)>=0;
+}
+function pwaAppGo45(screen){
+ pwaVibrate45();
+ pwaScreen45=screen;
+ if(screen==='planning'){
+  planFilter='all';
+  activatePlanningTab();
+ }
+ applyPwaScreen45(true);
+ window.scrollTo(0,0);
+}
+function pwaSectionLabel45(id){
+ var btn=document.querySelector(
+  '#view-admin .side button[data-tab="'+id+'"]');
+ if(!btn)return id;
+ var clone=btn.cloneNode(true);
+ clone.querySelectorAll('.ic,.plan-badge').forEach(function(n){
+  n.remove();});
+ return clone.textContent.replace(/\s+/g,' ').trim()||id;
+}
+function pwaOpenSection45(id,ret){
+ pwaVibrate45();
+ if(id==='a-planning'){pwaAppGo45('planning');return;}
+ var btn=document.querySelector(
+  '#view-admin .side button[data-tab="'+id+'"]');
+ if(btn)btn.click();
+ pwaSection45=id;
+ pwaSectionTitle45=pwaSectionLabel45(id);
+ pwaReturn45=ret||'plus';
+ pwaScreen45='section';
+ applyPwaScreen45(true);
+ window.scrollTo(0,0);
+}
+function pwaBack45(){
+ pwaVibrate45();
+ pwaScreen45=pwaIsAppScreen45(pwaReturn45)?pwaReturn45:'plus';
+ applyPwaScreen45(true);
+ window.scrollTo(0,0);
+}
+function pwaOpenPush45(){
+ pwaVibrate45();
+ pwaReturn45=pwaIsAppScreen45(pwaScreen45)?pwaScreen45:'plus';
+ pwaScreen45='push';
+ renderPwaCard();
+ applyPwaScreen45(true);
+ window.scrollTo(0,0);
+}
+/* actions rapides : les vrais formulaires existants, en un tap */
+function pwaQuick45(kind){
+ pwaVibrate45();
+ if(kind==='relance'){
+  pwaScreen45='planning';
+  applyPwaScreen45(true);
+  newRelanceTask();
+ }else if(kind==='virement'){
+  pwaOpenSection45('a-manual','home');
+  newManualPayment();
+ }else if(kind==='tache'){
+  pwaScreen45='planning';
+  applyPwaScreen45(true);
+  newPlanTask();
+ }else if(kind==='lien'){
+  pwaOpenSection45('a-paylinks','home');
+  if(editingPayLinkId)newPayLink();
+  else{
+   var el=$('plTitle');
+   if(el){el.focus({preventScroll:true});
+    el.scrollIntoView({behavior:'smooth',block:'center'});}
+  }
+ }
+}
+function pwaEditRelance45(id){
+ pwaVibrate45();
+ pwaScreen45='planning';
+ applyPwaScreen45(true);
+ goRelanceEdit(id);
+}
+function pwaRelanceDone45(id){
+ pwaVibrate45();
+ markRelanceDone(id); /* sauvegarde + re-rendu via les hooks */
+}
+function pwaToggleTheme45(){
+ toggleTheme();
+ syncPwaApp45(true);
+}
+
+/* --- rendu des ecrans app --- */
+function pwaHead45(d){
+ var dark=document.documentElement.getAttribute('data-theme')==='dark';
+ return '<div class="pwa-head">'
+  +'<span class="pwa-logo">'+pwaLogo45()+'</span>'
+  +'<span class="pwa-brand"><b>EDGEFX</b><span>'
+  +L('Admin · ton compagnon','Admin · your companion')+'</span></span>'
+  +'<button type="button" class="pwa-iconbtn" onclick="pwaOpenPush45()"'
+  +' aria-label="'+L('Notifications push','Push notifications')+'">'
+  +pwaIcon45('bell')+(pwaPushOn45()?'':'<span class="dot"></span>')
+  +'</button>'
+  +'<button type="button" class="pwa-iconbtn" onclick="pwaToggleTheme45()"'
+  +' aria-label="'+L('Basculer thème clair / sombre',
+                     'Toggle light / dark theme')+'">'
+  +pwaIcon45(dark?'sun':'moon')+'</button></div>';
+}
+function pwaCaCard45(d){
+ var monthLabel=new Date().toLocaleDateString(
+  LANG==='en'?'en-GB':'fr-FR',{month:'long',year:'numeric'});
+ var m=d.rev.month;
+ return '<button type="button" class="pwa-ca" onclick="pwaAppGo45(\'ventes\')"'
+  +' aria-label="'+L('Voir les ventes','See sales')+'">'
+  +'<span class="pwa-ca-top"><span class="pwa-ca-label">'
+  +L('CA du mois','Revenue this month')+' · '+esc(monthLabel)+'</span>'
+  +'<span class="pwa-ca-chev">'+pwaIcon45('chev')+'</span></span>'
+  +'<span class="pwa-ca-amount" style="display:block">'
+  +money(d.rev.monthSum)+'</span>'
+  +'<span class="pwa-ca-total" style="display:block">'
+  +L('Total confirmé','Confirmed total')+' : <b>'
+  +money(d.rev.totalSum)+'</b></span>'
+  +'<span class="pwa-ca-grid">'
+  +'<span><span>'+L('Robots','Robots')+'</span><b>'+money(m.robots)+'</b></span>'
+  +'<span><span>'+L('Services','Services')+'</span><b>'+money(m.services)+'</b></span>'
+  +'<span><span>'+L('Devis','Quotes')+'</span><b>'+money(m.devis)+'</b></span>'
+  +'<span><span>'+L('Virements','Transfers')+'</span><b>'+money(m.manuels)+'</b></span>'
+  +'</span>'
+  +(d.rev.undated
+    ?'<span class="pwa-ca-note" style="display:block">'
+     +d.rev.undated+' '+L('vente(s) sans date précise, comptée(s) dans le total uniquement.',
+                          'sale(s) without a precise date, counted in the total only.')
+     +'</span>':'')
+  +'</button>';
+}
+function pwaSaleRow45(s){
+ var meta=[s.method];
+ if(s.iso)meta.push(pwaFmtDay45(s.iso));
+ return '<div class="pwa-row"><span class="ic">'+pwaIcon45(s.icon)+'</span>'
+  +'<span class="grow"><b>'+esc(s.client||s.label)+'</b>'
+  +'<span>'+esc(s.client?s.label+' · ':'')+esc(meta.join(' · '))
+  +'</span></span>'
+  +'<span class="amt">+'+money(s.amount)+'</span></div>';
+}
+function pwaRelanceRow45(t,withEdit){
+ var cd=planCountdown(t);
+ var meta=[];
+ if(t.client)meta.push(esc(t.client));
+ if(t.contact&&t.contact!==t.client)meta.push(esc(t.contact));
+ if(t.amount)meta.push('<b style="color:#d92d20">'+esc(t.amount)+'</b>');
+ meta.push(L('au plus tard','by')+' '+esc(planFmtDate(t.deadline))
+  +' · <span class="'+(cd.cls==='late'?'late':'')+'">'+esc(cd.txt)+'</span>');
+ return '<div class="pwa-row pwa-relance"><div class="pwa-relance-main">'
+  +'<span class="ic red">'+pwaIcon45('bell')+'</span>'
+  +'<span class="grow"><b>'+esc(t.title)+'</b>'
+  +'<span>'+meta.join(' · ')+'</span></span></div>'
+  +'<div class="pwa-relance-actions">'
+  +'<button type="button" class="pwa-done-btn" onclick="pwaRelanceDone45(\''
+  +esc(t.id)+'\')">✓ '+L('C’est fait','Done')+'</button>'
+  +(withEdit?'<button type="button" class="pwa-edit-btn" '
+    +'onclick="pwaEditRelance45(\''+esc(t.id)+'\')">'
+    +L('Modifier','Edit')+'</button>':'')
+  +'</div></div>';
+}
+function pwaHomeHtml45(d){
+ var now=new Date(),hour=now.getHours();
+ var hello=hour>=18?L('Bonsoir Killian','Good evening, Killian')
+  :L('Bonjour Killian','Hello Killian');
+ var dateLabel=now.toLocaleDateString(LANG==='en'?'en-GB':'fr-FR',
+  {weekday:'long',day:'numeric',month:'long',year:'numeric'});
+ var parts=[];
+ if(d.rel.length)parts.push('<span class="urgent">⚠ '+d.rel.length+' '
+  +L('relance(s) urgente(s)','urgent follow-up(s)')+'</span>');
+ if(d.late.length)parts.push('<b>'+d.late.length+' '
+  +L('échéance(s) en retard','deadline(s) late')+'</b>');
+ if(d.quotesPending)parts.push('<b>'+d.quotesPending+' '
+  +L('devis en attente','quote(s) pending')+'</b>');
+ var summary=parts.length?parts.join(' · ')
+  :L('Tout est à jour, rien d’urgent pour le moment.',
+     'All up to date, nothing urgent right now.');
+ var nextSub=d.next
+  ?L('Prochaine','Next')+' : '+planCountdown(d.next).txt.toLowerCase()
+  :L('Aucune livraison en attente','No delivery pending');
+ var html=pwaHead45(d)
+  +'<div class="pwa-hello"><div class="pwa-date">'+esc(dateLabel)+'</div>'
+  +'<h1>'+hello+'</h1><p class="pwa-summary">'+summary+'</p></div>'
+  +pwaCaCard45(d)
+  +'<div class="pwa-kpis">'
+  +'<button type="button" class="pwa-kpi'+(d.rel.length?' alert':'')
+  +'" onclick="pwaAppGo45(\'relances\')"><span class="ic">'
+  +pwaIcon45('bell')+'</span><b>'+d.rel.length+'</b>'
+  +'<span class="lbl">'+L('Relances urgentes','Urgent follow-ups')+'</span>'
+  +'<span class="sub">'+(d.rel.length
+    ?L('Clients qui veulent payer','Clients who want to pay')
+    :L('Aucune en attente','None pending'))+'</span></button>'
+  +'<button type="button" class="pwa-kpi" onclick="pwaAppGo45(\'planning\')">'
+  +'<span class="ic">'+pwaIcon45('calendar')+'</span><b>'
+  +d.livraisons.length+'</b>'
+  +'<span class="lbl">'+L('Échéances à venir','Upcoming deadlines')+'</span>'
+  +'<span class="sub">'+esc(nextSub)+'</span></button>'
+  +'<button type="button" class="pwa-kpi" '
+  +'onclick="pwaOpenSection45(\'a-quotes\',\'home\')">'
+  +'<span class="ic">'+pwaIcon45('doc')+'</span><b>'+d.quotesPending+'</b>'
+  +'<span class="lbl">'+L('Devis en attente','Pending quotes')+'</span>'
+  +'<span class="sub">'+d.quotesTotal+' '
+  +L('demande(s) au total','request(s) in total')+'</span></button>'
+  +'<button type="button" class="pwa-kpi" onclick="pwaAppGo45(\'ventes\')">'
+  +'<span class="ic">'+pwaIcon45('bag')+'</span><b>'+d.ordersTotal+'</b>'
+  +'<span class="lbl">'+L('Ventes / commandes','Sales / orders')+'</span>'
+  +'<span class="sub">'+(d.paymentsPending
+    ?d.paymentsPending+' '+L('paiement(s) en attente','payment(s) pending')
+    :L('Aucun paiement en attente','No payment pending'))+'</span></button>'
+  +'</div>'
+  /* actions rapides */
+  +'<div class="pwa-sec"><div class="pwa-sec-head"><h2>'
+  +L('Actions rapides','Quick actions')+'</h2></div>'
+  +'<div class="pwa-actions">'
+  +'<button type="button" class="pwa-action red" onclick="pwaQuick45(\'relance\')">'
+  +'<span class="plus">'+pwaIcon45('plus')+'</span><span><b>'
+  +L('Relance','Follow-up')+'</b><span>'
+  +L('Client qui doit payer','Client who must pay')+'</span></span></button>'
+  +'<button type="button" class="pwa-action" onclick="pwaQuick45(\'virement\')">'
+  +'<span class="plus">'+pwaIcon45('plus')+'</span><span><b>'
+  +L('Virement reçu','Transfer received')+'</b><span>'
+  +L('Ajouter au CA','Add to revenue')+'</span></span></button>'
+  +'<button type="button" class="pwa-action" onclick="pwaQuick45(\'tache\')">'
+  +'<span class="plus">'+pwaIcon45('plus')+'</span><span><b>'
+  +L('Tâche planning','Planning task')+'</b><span>'
+  +L('Livraison à placer','Delivery to schedule')+'</span></span></button>'
+  +'<button type="button" class="pwa-action" onclick="pwaQuick45(\'lien\')">'
+  +'<span class="plus">'+pwaIcon45('plus')+'</span><span><b>'
+  +L('Lien de paiement','Payment link')+'</b><span>'
+  +L('Service sur mesure','Custom service')+'</span></span></button>'
+  +'</div></div>'
+  /* a faire maintenant */
+  +'<div class="pwa-sec"><div class="pwa-sec-head"><h2>'
+  +L('À faire maintenant','To do now')+'</h2>'
+  +(d.rel.length?'<button type="button" onclick="pwaAppGo45(\'relances\')">'
+    +L('Tout voir','See all')+'</button>':'')
+  +'</div><div class="pwa-list">';
+ if(d.rel.length){
+  html+=d.rel.slice(0,4).map(function(t){return pwaRelanceRow45(t);}).join('');
+  if(d.rel.length>4)html+='<button type="button" class="pwa-row" '
+   +'onclick="pwaAppGo45(\'relances\')"><span class="grow"><b>+'
+   +(d.rel.length-4)+' '+L('autre(s) relance(s)','more follow-up(s)')
+   +'</b></span><span class="chev">'+pwaIcon45('chev')+'</span></button>';
+ }
+ if(d.next){
+  var cd=planCountdown(d.next);
+  html+='<button type="button" class="pwa-row" onclick="pwaAppGo45(\'planning\')">'
+   +'<span class="ic inv">'+pwaIcon45('calendar')+'</span>'
+   +'<span class="grow"><b>'+esc(d.next.title)+'</b>'
+   +'<span>'+L('Livraison au plus tard','Deliver by')+' '
+   +esc(planFmtDate(d.next.deadline))+' · <span class="'
+   +(cd.cls==='late'?'late':'')+'">'+esc(cd.txt)+'</span>'
+   +(d.next.client?' · '+esc(d.next.client):'')+'</span></span>'
+   +'<span class="chev">'+pwaIcon45('chev')+'</span></button>';
+ }
+ if(!d.rel.length&&!d.next){
+  html+='<div class="pwa-empty"><span class="ic">'+pwaIcon45('check')
+   +'</span><b>'+L('Rien d’urgent','Nothing urgent')+'</b>'
+   +'<span>'+L('Tous les clients ont été relancés et aucune livraison n’est en attente.',
+               'Every client has been chased and no delivery is pending.')
+   +'</span></div>';
+ }
+ html+='</div></div>'
+  /* dernieres ventes */
+  +'<div class="pwa-sec"><div class="pwa-sec-head"><h2>'
+  +L('Dernières ventes','Latest sales')+'</h2>'
+  +(d.sales.length?'<button type="button" onclick="pwaAppGo45(\'ventes\')">'
+    +L('Tout voir','See all')+'</button>':'')
+  +'</div><div class="pwa-list">'
+  +(d.sales.length?d.sales.slice(0,5).map(pwaSaleRow45).join('')
+    :'<div class="pwa-empty"><span class="ic">'+pwaIcon45('chart')
+     +'</span><b>'+L('Aucune vente pour le moment','No sales yet')+'</b>'
+     +'<span>'+L('Les paiements confirmés et virements listés apparaîtront ici.',
+                 'Confirmed payments and listed transfers will appear here.')
+     +'</span></div>')
+  +'</div></div>'
+  /* notifications + deconnexion */
+  +'<div class="pwa-stack">'
+  +(pwaPushOn45()
+    ?'<div class="pwa-list"><div class="pwa-row"><span class="ic inv">'
+     +pwaIcon45('bell')+'</span><span class="grow"><b>'
+     +L('Notifications push activées','Push notifications on')+'</b>'
+     +'<span>'+L('Ventes, devis, relances et rappel 19h sur cet iPhone.',
+                 'Sales, quotes, follow-ups and 7pm reminder on this iPhone.')
+     +'</span></span></div></div>'
+    :'<button type="button" class="pwa-bigbtn" onclick="pwaOpenPush45()">'
+     +pwaIcon45('bell')+L('Activer les notifications push',
+                           'Enable push notifications')+'</button>')
+  +'<button type="button" class="pwa-ghostbtn" onclick="adminLogout()">'
+  +pwaIcon45('logout')+L('Déconnexion admin','Admin sign out')+'</button>'
+  +'</div>';
+ return html;
+}
+function pwaRelancesHtml45(d){
+ var html=pwaHead45(d)
+  +'<div class="pwa-screen-title"><h1>'
+  +L('Relances','Follow-ups')+(d.rel.length?' ('+d.rel.length+')':'')
+  +'</h1><p>'+L('N’oublie pas de relancer ces clients, ils veulent payer. Un tap sur « C’est fait » quand c’est relancé.',
+                'Don’t forget to chase these clients, they want to pay. One tap on “Done” once chased.')
+  +'</p></div>'
+  +'<button type="button" class="pwa-bigbtn red" onclick="pwaQuick45(\'relance\')">'
+  +pwaIcon45('plus')+L('Ajouter une relance urgente','Add an urgent follow-up')
+  +'</button>'
+  +'<div class="pwa-sec"><div class="pwa-list">'
+  +(d.rel.length?d.rel.map(function(t){
+     return pwaRelanceRow45(t,true);
+    }).join('')
+    :'<div class="pwa-empty"><span class="ic">'+pwaIcon45('check')
+     +'</span><b>'+L('Aucune relance en attente','No follow-up pending')
+     +'</b><span>'+L('Tous les clients ont été relancés. Ajoute-en une dès qu’un client doit payer plus tard.',
+                     'Every client has been chased. Add one as soon as a client has to pay later.')
+     +'</span></div>')
+  +'</div>'
+  +'<p class="pwa-note">'+L('Tu reçois un <b>e-mail chaque jour sur emyxsav@gmail.com</b> tant qu’une relance n’est pas marquée « C’est fait », en plus des notifications push.',
+                            'You get an <b>email every day at emyxsav@gmail.com</b> until a follow-up is marked “Done”, on top of push notifications.')
+  +'</p></div>';
+ return html;
+}
+function pwaVentesHtml45(d){
+ var t=d.rev.total;
+ function row(icon,label,sub,section,count,red){
+  return '<button type="button" class="pwa-row" onclick="pwaOpenSection45(\''
+   +section+'\',\'ventes\')"><span class="ic">'+pwaIcon45(icon)+'</span>'
+   +'<span class="grow"><b>'+label+'</b><span>'+sub+'</span></span>'
+   +(count?'<span class="count'+(red?' red':'')+'">'+count+'</span>':'')
+   +'<span class="chev">'+pwaIcon45('chev')+'</span></button>';
+ }
+ return pwaHead45(d)
+  +'<div class="pwa-screen-title"><h1>'+L('Ventes','Sales')+'</h1><p>'
+  +L('Ton chiffre d’affaires confirmé, en direct depuis tes vraies données.',
+     'Your confirmed revenue, live from your real data.')+'</p></div>'
+  +pwaCaCard45(d)
+  +'<div class="pwa-sec"><div class="pwa-sec-head"><h2>'
+  +L('Détail du total confirmé','Confirmed total breakdown')+'</h2></div>'
+  +'<div class="pwa-list">'
+  +'<div class="pwa-row"><span class="ic">'+pwaIcon45('robot')+'</span>'
+  +'<span class="grow"><b>'+L('Robots','Robots')+'</b></span>'
+  +'<span class="amt">'+money(t.robots)+'</span></div>'
+  +'<div class="pwa-row"><span class="ic">'+pwaIcon45('link')+'</span>'
+  +'<span class="grow"><b>'+L('Services (liens de paiement)','Services (payment links)')
+  +'</b></span><span class="amt">'+money(t.services)+'</span></div>'
+  +'<div class="pwa-row"><span class="ic">'+pwaIcon45('doc')+'</span>'
+  +'<span class="grow"><b>'+L('Devis','Quotes')+'</b></span>'
+  +'<span class="amt">'+money(t.devis)+'</span></div>'
+  +'<div class="pwa-row"><span class="ic">'+pwaIcon45('swap')+'</span>'
+  +'<span class="grow"><b>'+L('Virements manuels','Manual transfers')
+  +'</b></span><span class="amt">'+money(t.manuels)+'</span></div>'
+  +'</div></div>'
+  +'<div class="pwa-sec"><div class="pwa-sec-head"><h2>'
+  +L('Dernières ventes','Latest sales')+'</h2></div>'
+  +'<div class="pwa-list">'
+  +(d.sales.length?d.sales.slice(0,10).map(pwaSaleRow45).join('')
+    :'<div class="pwa-empty"><span class="ic">'+pwaIcon45('chart')
+     +'</span><b>'+L('Aucune vente pour le moment','No sales yet')+'</b>'
+     +'<span>'+L('Les paiements confirmés et virements listés apparaîtront ici.',
+                 'Confirmed payments and listed transfers will appear here.')
+     +'</span></div>')
+  +'</div></div>'
+  +'<div class="pwa-sec"><div class="pwa-sec-head"><h2>'
+  +L('Gérer','Manage')+'</h2></div><div class="pwa-list">'
+  +row('bag',L('Commandes','Orders'),
+       d.ordersTotal+' '+L('commande(s)','order(s)'),'a-orders',
+       d.ordersPending||'',!!d.ordersPending)
+  +row('card',L('Paiements','Payments'),
+       d.paymentsPending?d.paymentsPending+' '
+        +L('en attente de confirmation','awaiting confirmation')
+        :L('Carte bancaire et crypto','Card and crypto'),
+       'a-payments',d.paymentsPending||'',!!d.paymentsPending)
+  +row('swap',L('Virements manuels','Manual transfers'),
+       L('Lister un paiement reçu hors site','List an off-site payment'),
+       'a-manual','',false)
+  +row('link',L('Liens de paiement','Payment links'),
+       (typeof PAY_LINKS!=='undefined'?PAY_LINKS.length:0)+' '
+        +L('lien(s) créé(s)','link(s) created'),'a-paylinks','',false)
+  +'</div>'
+  +'<div class="pwa-stack"><button type="button" class="pwa-bigbtn" '
+  +'onclick="pwaQuick45(\'virement\')">'+pwaIcon45('plus')
+  +L('Virement reçu','Transfer received')+'</button></div></div>';
+}
+function pwaPlusHtml45(d){
+ var icons={'a-planning':'calendar','a-quotes':'doc','a-orders':'bag',
+  'a-clients':'users','a-robots':'robot','a-projects':'code',
+  'a-providers':'send','a-licences':'key','a-reviews':'star',
+  'a-paylinks':'link','a-payments':'euro','a-manual':'swap',
+  'a-tickets':'mail','a-emails':'mail','a-settings':'gear'};
+ var counts={'a-planning':d.openTasks.length,
+  'a-quotes':d.quotesPending,'a-tickets':d.ticketsOpen};
+ var buttons=document.querySelectorAll('#view-admin .side button[data-tab]');
+ var rows='';
+ buttons.forEach(function(btn){
+  var id=btn.getAttribute('data-tab');
+  var count=counts[id]||0;
+  rows+='<button type="button" class="pwa-row" onclick="pwaOpenSection45(\''
+   +id+'\',\'plus\')"><span class="ic">'+pwaIcon45(icons[id]||'grid')
+   +'</span><span class="grow"><b>'+esc(pwaSectionLabel45(id))+'</b></span>'
+   +(count?'<span class="count'+(id==='a-planning'&&d.rel.length?' red':'')
+     +'">'+count+'</span>':'')
+   +'<span class="chev">'+pwaIcon45('chev')+'</span></button>';
+ });
+ var dark=document.documentElement.getAttribute('data-theme')==='dark';
+ return pwaHead45(d)
+  +'<div class="pwa-screen-title"><h1>'+L('Plus','More')+'</h1><p>'
+  +L('Tout le superadmin, comme sur PC, dans ta poche.',
+     'The whole super admin, like on desktop, in your pocket.')+'</p></div>'
+  +'<div class="pwa-list">'
+  +'<button type="button" class="pwa-row" onclick="pwaOpenPush45()">'
+  +'<span class="ic'+(pwaPushOn45()?' inv':' red')+'">'+pwaIcon45('bell')
+  +'</span><span class="grow"><b>'+L('Notifications push','Push notifications')
+  +'</b><span>'+(pwaPushOn45()
+    ?L('Activées sur cet iPhone','On for this iPhone')
+    :L('À activer sur cet iPhone','To enable on this iPhone'))
+  +'</span></span><span class="chev">'+pwaIcon45('chev')+'</span></button>'
+  +'<button type="button" class="pwa-row" onclick="pwaToggleTheme45()">'
+  +'<span class="ic">'+pwaIcon45(dark?'sun':'moon')+'</span>'
+  +'<span class="grow"><b>'+L('Thème','Theme')+'</b><span>'
+  +(dark?L('Sombre — toucher pour passer en clair','Dark — tap for light')
+        :L('Clair — toucher pour passer en sombre','Light — tap for dark'))
+  +'</span></span><span class="chev">'+pwaIcon45('chev')+'</span></button>'
+  +'</div>'
+  +'<div class="pwa-sec"><div class="pwa-sec-head"><h2>'
+  +L('Toutes les sections','All sections')+'</h2></div>'
+  +'<div class="pwa-list">'+rows+'</div></div>'
+  +'<div class="pwa-stack"><button type="button" class="pwa-ghostbtn" '
+  +'onclick="adminLogout()">'+pwaIcon45('logout')
+  +L('Déconnexion admin','Admin sign out')+'</button></div>';
+}
+function pwaRenderApp45(force){
+ var app=$('pwaApp');
+ if(!app||!pwaIsAppScreen45(pwaScreen45))return;
+ var d=pwaData45();
+ var sig=JSON.stringify([pwaScreen45,LANG,
+  document.documentElement.getAttribute('data-theme'),
+  d.rel.map(function(t){return t.id+t.title+t.amount+t.deadline;}),
+  d.openTasks.map(function(t){return t.id+t.status+t.deadline;}),
+  d.quotesPending,d.quotesTotal,d.ordersTotal,d.ordersPending,
+  d.paymentsPending,d.ticketsOpen,
+  d.rev.monthSum,d.rev.totalSum,d.rev.undated,
+  d.sales.slice(0,10).map(function(s){
+   return s.client+s.amount+s.iso;}),
+  pwaPushOn45(),
+  (typeof PAY_LINKS!=='undefined'?PAY_LINKS.length:0),
+  new Date().getHours()]);
+ if(!force&&sig===pwaSig45&&app.innerHTML)return;
+ pwaSig45=sig;
+ var y=window.scrollY||0;
+ app.innerHTML=pwaScreen45==='home'?pwaHomeHtml45(d)
+  :pwaScreen45==='relances'?pwaRelancesHtml45(d)
+  :pwaScreen45==='ventes'?pwaVentesHtml45(d)
+  :pwaPlusHtml45(d);
+ if(force){
+  app.classList.remove('pwa-in');
+  void app.offsetWidth;
+  app.classList.add('pwa-in');
+ }else if(y)window.scrollTo(0,y);
+}
+function applyPwaScreen45(force){
+ var appScreen=pwaIsAppScreen45(pwaScreen45);
+ document.body.classList.toggle('pwa-scr-app',appScreen);
+ document.body.classList.toggle('pwa-scr-push',pwaScreen45==='push');
+ document.body.classList.toggle('pwa-scr-shell',
+  pwaScreen45==='planning'||pwaScreen45==='section');
+ /* barre basse : onglet actif */
+ var active=pwaScreen45==='section'
+  ?(['home','ventes','planning','relances'].indexOf(pwaReturn45)>=0
+    ?pwaReturn45:'plus')
+  :pwaScreen45==='push'?'plus':pwaScreen45;
+ document.querySelectorAll('#pwaAdminBar button').forEach(function(b){
+  var on=b.getAttribute('data-pwa')===active;
+  b.classList.toggle('on',on);
+  if(on)b.setAttribute('aria-current','page');
+  else b.removeAttribute('aria-current');
+ });
+ /* barre haute des ecrans sections / planning / push */
+ var top=$('pwaTopBar');
+ if(top){
+  var title=pwaScreen45==='planning'?L('Planning','Planning')
+   :pwaScreen45==='push'?L('Notifications push','Push notifications')
+   :pwaSectionTitle45;
+  var back=pwaScreen45==='planning'?'home':pwaReturn45;
+  top.innerHTML='<button type="button" class="pwa-back" '
+   +'onclick="pwaScreen45=\''+back+'\';applyPwaScreen45(true);window.scrollTo(0,0)"'
+   +' aria-label="'+L('Retour','Back')+'">'+pwaIcon45('back')+'</button>'
+   +'<span class="pwa-top-title">'+esc(title)+'</span>'
+   +(pwaScreen45==='planning'
+     ?'<button type="button" class="pwa-top-action" '
+      +'onclick="pwaQuick45(\'tache\')">＋ '+L('Tâche','Task')+'</button>'
+     :'');
+ }
+ if(appScreen)pwaRenderApp45(force);
+ pwaUpdateBadge();
+}
+function syncPwaApp45(force){
+ injectPwaApp45();
+ buildPwaBar45();
+ var adminView=(typeof curView!=='undefined'
+   &&(curView==='superadmin'||curView==='admin'))
+  ||!!document.querySelector('#view-admin.on');
+ var on=pwaStandalone()&&adminView
+  &&typeof adminAuthed!=='undefined'&&!!adminAuthed;
+ document.body.classList.toggle('pwa-app',on);
+ if(!on){
+  document.body.classList.remove('pwa-scr-app','pwa-scr-shell',
+   'pwa-scr-push');
+  return;
+ }
+ applyPwaScreen45(force);
+}
+
+/* --- branchements sur l'existant, sans rien casser --- */
+var _go45=go;
+go=function(v){
+ var prev=curView;
+ _go45(v);
+ if((v==='superadmin'||v==='admin')&&prev!==v&&prev!=='superadmin'
+    &&prev!=='admin'&&pwaStandalone()&&adminAuthed){
+  pwaScreen45='home'; /* retour dans l'app : accueil compagnon */
+ }
+ syncPwaApp45();
+};
+var _syncAdminGate45=syncAdminGate;
+syncAdminGate=function(){
+ _syncAdminGate45();
+ var now=typeof adminAuthed!=='undefined'&&!!adminAuthed;
+ if(now&&!pwaWasAuthed45&&pwaStandalone())pwaScreen45='home';
+ pwaWasAuthed45=now;
+ syncPwaApp45();
+};
+var _renderAdmin45=renderAdmin;
+renderAdmin=function(){_renderAdmin45();syncPwaApp45();};
+var _renderPlanning45=renderPlanning;
+renderPlanning=function(){_renderPlanning45();syncPwaApp45();};
+var _renderRelanceBanner45=renderRelanceBanner;
+renderRelanceBanner=function(){_renderRelanceBanner45();syncPwaApp45();};
+var _applyLang45=applyLang;
+applyLang=function(){
+ _applyLang45();
+ pwaBarLang45='';
+ buildPwaBar45();
+ pwaSig45='';
+ syncPwaApp45(true);
+};
+/* retour au premier plan : devis serveur relus + ecran rafraichi */
+document.addEventListener('visibilitychange',function(){
+ if(document.visibilityState!=='visible')return;
+ if(!document.body.classList.contains('pwa-app'))return;
+ if(typeof fetchQuotes28==='function')fetchQuotes28(false);
+ pwaSig45='';
+ syncPwaApp45();
+});
+
+/* init v45 */
+injectPwaApp45();
+buildPwaBar45();
+syncPwaApp45();
 if(LANG==='en')applyLang();
 </script>
 </body>
