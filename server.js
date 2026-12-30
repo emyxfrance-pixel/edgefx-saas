@@ -17,6 +17,8 @@ const INDEX = path.join(__dirname, 'index.html');
 const codes = new Map();    // email -> {hash, exp, tries, last}
 const sessions = new Map(); // token -> {email, exp}
 const adminSessions = new Set();
+function signAdmin(){ const exp=Date.now()+180*24*3600*1000; const body='admin.'+exp; const sig=crypto.createHmac('sha256',SECRET).update(body).digest('base64url'); return body+'.'+sig; }
+function isAdminToken(t){ if(!t) return false; if(adminSessions.has(t)) return true; const parts=String(t).split('.'); if(parts.length!==3||parts[0]!=='admin') return false; if(Date.now()>Number(parts[1])) return false; const sig=crypto.createHmac('sha256',SECRET).update(parts[0]+'.'+parts[1]).digest('base64url'); try{ return crypto.timingSafeEqual(Buffer.from(sig),Buffer.from(parts[2])); }catch(e){ return false; } }
 const accounts = new Map(); // email -> {prenom, createdAt, source}
 const emailLog = [];
 const WHOP_API_KEY = process.env.WHOP_API_KEY || '';
@@ -256,7 +258,7 @@ const server = http.createServer(async (req, res) => {
   if (p === '/icon-192.png' || p === '/icon-512.png') { res.writeHead(200,{'Content-Type':'image/png','Cache-Control':'public,max-age=86400'}); return res.end(iconPng(p.includes('512')?512:192)); }
   if (p === '/api/push/key' && req.method === 'GET') return json(res,200,{key:VAPID_PUB||null});
   if (p === '/api/push/subscribe' && req.method === 'POST') {
-    if (!adminSessions.has(cookies(req).edgefx_admin)) return json(res,401,{error:'admin requis'});
+    if (!isAdminToken(cookies(req).edgefx_admin)) return json(res,401,{error:'admin requis'});
     const b=await readBody(req);
     if(!b||!b.endpoint) return json(res,400,{error:'abonnement invalide'});
     if(!pushSubs.some(x=>x.endpoint===b.endpoint)){ pushSubs.push(b); savePushSubs(); }
@@ -265,18 +267,18 @@ const server = http.createServer(async (req, res) => {
   }
   if (p === '/api/health') return json(res, 200, {ok:true, brevo:!!BREVO_API_KEY, sender:SENDER_EMAIL, whop:!!WHOP_API_KEY, nowpayments:!!NOWPAYMENTS_API_KEY, webhookWhop:SITE_URL+'/webhooks/whop', ipnNowpayments:SITE_URL+'/ipn/nowpayments', github:!!GH_TOKEN});
   if (p === '/api/admin/status') {
-    if (!adminSessions.has(cookies(req).edgefx_admin)) return json(res, 401, {error:'admin requis'});
+    if (!isAdminToken(cookies(req).edgefx_admin)) return json(res, 401, {error:'admin requis'});
     return json(res, 200, {brevo:!!BREVO_API_KEY, sender:SENDER_EMAIL, accounts:[...accounts.entries()].map(([email,a])=>({email,...a})), emailLog:emailLog.slice(0,50), payments:{whop:!!WHOP_API_KEY,nowpayments:!!NOWPAYMENTS_API_KEY,webhookWhop:SITE_URL+'/webhooks/whop',ipnNowpayments:SITE_URL+'/ipn/nowpayments'}, orders:[...orders.values()].slice(-50)});
   }
   if (req.method === 'POST' && p === '/api/admin/login') {
     const b = await readBody(req);
     if (!ADMIN_PASSWORD || b.password !== ADMIN_PASSWORD) return json(res, 401, {error:'mot de passe incorrect'});
-    const t = crypto.randomBytes(24).toString('hex'); adminSessions.add(t);
-    res.writeHead(200, {'Content-Type':'application/json','Set-Cookie':`edgefx_admin=${t}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=86400`});
+    const t = signAdmin();
+    res.writeHead(200, {'Content-Type':'application/json','Set-Cookie':`edgefx_admin=${t}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=15552000`});
     return res.end(JSON.stringify({ok:true}));
   }
   if (req.method === 'POST' && p === '/api/admin/test-email') {
-    if (!adminSessions.has(cookies(req).edgefx_admin)) return json(res, 401, {error:'admin requis'});
+    if (!isAdminToken(cookies(req).edgefx_admin)) return json(res, 401, {error:'admin requis'});
     const b = await readBody(req);
     if (!validEmail(b.to)) return json(res, 400, {error:'email invalide'});
     const atts = Array.isArray(b.attachments) ? b.attachments.filter(a=>a&&a.name&&a.content).slice(0,5).map(a=>({name:String(a.name).slice(0,120), content:String(a.content)})) : [];
@@ -364,17 +366,24 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (p === '/api/state' && req.method === 'GET') {
-    if (adminSessions.has(cookies(req).edgefx_admin)) return json(res, 200, {state: siteState});
+    if (isAdminToken(cookies(req).edgefx_admin)) return json(res, 200, {state: siteState});
     const pub = siteState ? {...siteState} : null; if (pub) { delete pub.planning; delete pub.manualPayments; }
     return json(res, 200, {state: pub});
   }
   if (p === '/api/state' && req.method === 'PUT') {
-    if (!adminSessions.has(cookies(req).edgefx_admin)) return json(res, 401, {error:'admin requis'});
+    if (!isAdminToken(cookies(req).edgefx_admin)) return json(res, 401, {error:'admin requis'});
     const raw = await readRaw(req);
     if (raw.length > 8000000) return json(res, 413, {error:'état trop volumineux'});
     let incoming; try { incoming = JSON.parse(raw); } catch(e) { return json(res, 400, {error:'JSON invalide'}); }
     if (incoming && !Array.isArray(incoming.planning) && siteState && Array.isArray(siteState.planning)) incoming.planning = siteState.planning;
     if (incoming && !Array.isArray(incoming.manualPayments) && siteState && Array.isArray(siteState.manualPayments)) incoming.manualPayments = siteState.manualPayments;
+    for (const key of ['planning','manualPayments']) {
+      if (incoming && siteState && Array.isArray(siteState[key])) {
+        const inc=Array.isArray(incoming[key])?incoming[key]:[];
+        const ids=new Set(inc.map(x=>x&&x.id));
+        incoming[key]=[...inc, ...siteState[key].filter(x=>x&&!ids.has(x.id))];
+      }
+    }
     if (incoming && siteState && Array.isArray(siteState.payLinks)) {
       const inc=Array.isArray(incoming.payLinks)?incoming.payLinks:[];
       const ids=new Set(inc.map(l=>l.id));
@@ -389,7 +398,7 @@ const server = http.createServer(async (req, res) => {
     return json(res,200,{payLinks:(siteState&&siteState.payLinks)||[]});
   }
   if (p === '/api/paylinks' && req.method === 'POST') {
-    if (!adminSessions.has(cookies(req).edgefx_admin)) return json(res,401,{error:'admin requis, reconnecte-toi au superadmin'});
+    if (!isAdminToken(cookies(req).edgefx_admin)) return json(res,401,{error:'admin requis, reconnecte-toi au superadmin'});
     const b=await readBody(req);
     if(!b||!b.id||!b.title) return json(res,400,{error:'lien invalide'});
     siteState=siteState||{}; siteState.payLinks=Array.isArray(siteState.payLinks)?siteState.payLinks:[];
@@ -399,9 +408,27 @@ const server = http.createServer(async (req, res) => {
     return json(res,200,{ok:true,count:siteState.payLinks.length});
   }
   if (p.startsWith('/api/paylinks/') && req.method === 'DELETE') {
-    if (!adminSessions.has(cookies(req).edgefx_admin)) return json(res,401,{error:'admin requis'});
+    if (!isAdminToken(cookies(req).edgefx_admin)) return json(res,401,{error:'admin requis'});
     const id=decodeURIComponent(p.slice('/api/paylinks/'.length));
     if(siteState&&Array.isArray(siteState.payLinks)) siteState.payLinks=siteState.payLinks.filter(l=>l.id!==id);
+    fs.writeFile(STATE_FILE,JSON.stringify(siteState),()=>{}); ghPut('state.json',siteState);
+    return json(res,200,{ok:true});
+  }
+  if ((p === '/api/planning' || p === '/api/manual-payments') && req.method === 'POST') {
+    if (!isAdminToken(cookies(req).edgefx_admin)) return json(res,401,{error:'admin requis, reconnecte-toi au superadmin'});
+    const key = p === '/api/planning' ? 'planning' : 'manualPayments';
+    const b=await readBody(req);
+    const items=Array.isArray(b)?b:[b];
+    siteState=siteState||{}; siteState[key]=Array.isArray(siteState[key])?siteState[key]:[];
+    for(const it of items){ if(!it||!it.id) continue; const i=siteState[key].findIndex(x=>x.id===it.id); if(i>=0) siteState[key][i]=it; else siteState[key].push(it); }
+    fs.writeFile(STATE_FILE,JSON.stringify(siteState),()=>{}); ghPut('state.json',siteState);
+    return json(res,200,{ok:true,count:siteState[key].length});
+  }
+  if ((p.startsWith('/api/planning/') || p.startsWith('/api/manual-payments/')) && req.method === 'DELETE') {
+    if (!isAdminToken(cookies(req).edgefx_admin)) return json(res,401,{error:'admin requis'});
+    const key = p.startsWith('/api/planning/') ? 'planning' : 'manualPayments';
+    const id=decodeURIComponent(p.split('/').pop());
+    if(siteState&&Array.isArray(siteState[key])) siteState[key]=siteState[key].filter(x=>x.id!==id);
     fs.writeFile(STATE_FILE,JSON.stringify(siteState),()=>{}); ghPut('state.json',siteState);
     return json(res,200,{ok:true});
   }
@@ -420,7 +447,7 @@ const server = http.createServer(async (req, res) => {
     return json(res, 200, {ok:true, review});
   }
   if (p.startsWith('/api/reviews/') && req.method === 'DELETE') {
-    if (!adminSessions.has(cookies(req).edgefx_admin)) return json(res, 401, {error:'admin requis'});
+    if (!isAdminToken(cookies(req).edgefx_admin)) return json(res, 401, {error:'admin requis'});
     reviews = reviews.filter(r=>r.id!==p.split('/')[3]); saveReviews();
     return json(res, 200, {ok:true});
   }
@@ -434,13 +461,13 @@ const server = http.createServer(async (req, res) => {
     return json(res, 200, {ok:true, id:q.id});
   }
   if (p === '/api/quotes' && req.method === 'GET') {
-    if (adminSessions.has(cookies(req).edgefx_admin)) return json(res, 200, {quotes});
+    if (isAdminToken(cookies(req).edgefx_admin)) return json(res, 200, {quotes});
     const sess = sessions.get(cookies(req).edgefx_session);
     if (!sess) return json(res, 401, {error:'connexion requise'});
     return json(res, 200, {quotes: quotes.filter(q=>q.email===sess.email)});
   }
   if (p.startsWith('/api/quotes/') && req.method === 'PATCH') {
-    if (!adminSessions.has(cookies(req).edgefx_admin)) return json(res, 401, {error:'admin requis'});
+    if (!isAdminToken(cookies(req).edgefx_admin)) return json(res, 401, {error:'admin requis'});
     const id = p.split('/')[3]; const b = await readBody(req);
     const q = quotes.find(x=>x.id===id); if (!q) return json(res, 404, {error:'devis introuvable'});
     if (b.status) q.status = b.status;

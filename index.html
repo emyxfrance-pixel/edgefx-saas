@@ -15714,5 +15714,755 @@ if(backendReady)backendReady.then(function(){
 });
 if(LANG==='en')applyLang();
 </script>
+<style>
+/* ===== v48 : session superadmin persistante + enregistrement confirmé ===== */
+.admin-session-check{text-align:left}
+.admin-session-check .asc-dot{display:inline-block;width:11px;height:11px;
+ border-radius:50%;background:var(--inv);margin-right:9px;vertical-align:-1px;
+ animation:ascPulse 1.1s ease-in-out infinite}
+@keyframes ascPulse{0%,100%{opacity:.25}50%{opacity:1}}
+@media(prefers-reduced-motion:reduce){
+ .admin-session-check .asc-dot{animation:none}}
+</style>
+<script>
+/* ===== v48 : tout s'enregistre, session PWA sans mot de passe =====
+   Cause des pertes : planning / relances / paiements manuels ne
+   partaient que dans la sauvegarde globale de l'état (PUT /api/state),
+   qui pouvait échouer ou être écrasée lors d'une mise à jour, et la
+   session admin n'était jamais relue à l'ouverture : le mot de passe
+   était redemandé à chaque fermeture de la PWA.
+   Correctifs côté page, branchés sur les routes serveur dédiées :
+   - ouverture du superadmin / de la PWA : GET /api/admin/status.
+     La session signée du serveur (cookie persistant propre à CET
+     appareil, 180 jours, survit aux redéploiements) fait foi : si
+     elle est valide, entrée directe sans mot de passe + rechargement
+     de l'état complet. Aucun mot de passe ni jeton n'est stocké dans
+     la page : un autre appareil, sans ce cookie, voit toujours
+     l'écran mot de passe. Jamais de redemande tant que la session
+     serveur est valide, y compris après fermeture de la PWA.
+   - chaque création / modification de tâche du planning ou de
+     relance : POST /api/planning (objet, upsert par id) ; chaque
+     paiement manuel : POST /api/manual-payments ; suppressions :
+     DELETE /api/planning/<id> et /api/manual-payments/<id>.
+     Confirmation visible « enregistré sur le serveur » ou alerte
+     claire si le serveur ne confirme pas (suppression non confirmée
+     = élément remis dans la liste pour réessayer).
+   - copie de secours locale de tout élément non confirmé : fermé,
+     mis à jour ou hors ligne, rien n'est perdu ; renvoi automatique
+     à la reconnexion, au retour au premier plan et au retour du
+     réseau.
+   - à la connexion admin (manuelle ou session retrouvée) :
+     migration — les planning et paiements manuels locaux absents du
+     serveur (mémoire, copies de secours, ancien état du navigateur)
+     sont envoyés en POST et récupérés sans ressaisie.
+   - déconnexion : session locale effacée sur cet appareil (cookie
+     serveur fermé au mieux + verrou local) : le mot de passe sera
+     redemandé ici, et seulement ici. */
+var ADMIN48_OPTOUT_KEY='edgefx-admin-logged-out-v1';
+var PLAN48_RESCUE_KEY='edgefx-planning-rescue-v1';
+var MANUAL48_RESCUE_KEY='edgefx-manual-rescue-v1';
+var planRescue48={},manualRescue48={};
+var serverPlanIds48=null,serverManualIds48=null;
+var adminCheck48={busy:false,promise:null,lastAt:0,lastResult:''};
+var rescueRetry48At=0;
+(function(){
+ try{
+  var rawPlan=localStorage.getItem(PLAN48_RESCUE_KEY);
+  var listPlan=rawPlan?JSON.parse(rawPlan):[];
+  (Array.isArray(listPlan)?listPlan:[]).forEach(function(item){
+   var t=normalizePlanTask(cloneJson(item,null));
+   if(t)planRescue48[t.id]=t;
+  });
+ }catch(e){}
+ try{
+  var rawMan=localStorage.getItem(MANUAL48_RESCUE_KEY);
+  var listMan=rawMan?JSON.parse(rawMan):[];
+  (Array.isArray(listMan)?listMan:[]).forEach(function(item){
+   var p=normalizeManualPayment(cloneJson(item,null));
+   if(p)manualRescue48[p.id]=p;
+  });
+ }catch(e){}
+})();
+function optOut48(){
+ try{return localStorage.getItem(ADMIN48_OPTOUT_KEY)==='1';}
+ catch(e){return false;}
+}
+function setOptOut48(on){
+ try{
+  if(on)localStorage.setItem(ADMIN48_OPTOUT_KEY,'1');
+  else localStorage.removeItem(ADMIN48_OPTOUT_KEY);
+ }catch(e){}
+}
+function rescueMap48(kind){
+ return kind==='planning'?planRescue48:manualRescue48;
+}
+function rescueSave48(kind){
+ try{
+  var map=rescueMap48(kind);
+  localStorage.setItem(kind==='planning'
+   ?PLAN48_RESCUE_KEY:MANUAL48_RESCUE_KEY,
+   JSON.stringify(Object.keys(map).map(function(id){
+    return map[id];})));
+ }catch(e){}
+}
+function rescueAdd48(kind,item){
+ if(item&&item.id){
+  rescueMap48(kind)[item.id]=cloneJson(item,null);
+  rescueSave48(kind);
+ }
+}
+function sameJson48(a,b){
+ try{return JSON.stringify(a)===JSON.stringify(b);}
+ catch(e){return false;}
+}
+function rescueRemove48(kind,item){
+ var map=rescueMap48(kind);
+ /* ne retirer la copie de secours que si elle correspond à
+    l'élément confirmé : une modification plus récente en attente
+    d'envoi ne doit jamais être effacée par un envoi précédent */
+ if(item&&map[item.id]&&sameJson48(map[item.id],item)){
+  delete map[item.id];rescueSave48(kind);
+ }
+}
+function listFrom48(data,kind){
+ if(Array.isArray(data))return data;
+ if(!data||typeof data!=='object')return null;
+ var keys=kind==='planning'
+  ?['planning','tasks','items','data','results']
+  :['manualPayments','manual_payments','payments','items','data','results'];
+ for(var i=0;i<keys.length;i++)
+  if(Array.isArray(data[keys[i]]))return data[keys[i]];
+ if(data.state&&Array.isArray(data.state[kind==='planning'
+    ?'planning':'manualPayments']))
+  return data.state[kind==='planning'
+   ?'planning':'manualPayments'];
+ return null;
+}
+function normalizeItem48(kind,raw){
+ return kind==='planning'
+  ?normalizePlanTask(cloneJson(raw,null))
+  :normalizeManualPayment(cloneJson(raw,null));
+}
+/* envoi confirmé d'un ou plusieurs éléments (upsert par id) */
+function postItems48(kind,items){
+ var path=kind==='planning'
+  ?'/api/planning':'/api/manual-payments';
+ var payload=items.length===1?items[0]:items;
+ return payApi47(path,'POST',payload,12000)
+  .then(function(result){
+   var ok=result.ok&&(!result.data||result.data.ok!==false);
+   if(ok){
+    var list=listFrom48(result.data,kind);
+    var ids={};
+    if(list){
+     list.forEach(function(raw){
+      var it=normalizeItem48(kind,raw);
+      if(it)ids[it.id]=1;
+     });
+     if(kind==='planning')serverPlanIds48=ids;
+     else serverManualIds48=ids;
+    }else{
+     ids=kind==='planning'
+      ?(serverPlanIds48||{}):(serverManualIds48||{});
+     items.forEach(function(it){ids[it.id]=1;});
+     if(kind==='planning')serverPlanIds48=ids;
+     else serverManualIds48=ids;
+    }
+    items.forEach(function(it){rescueRemove48(kind,it);});
+   }
+   return{ok:ok,status:result.status,network:!!result.network};
+  });
+}
+function lockAdmin48(){
+ adminAuthed=false;
+ if(typeof adminServer!=='undefined'){
+  adminServer.authed=false;adminServer.status=null;
+ }
+ PLANNING=[];MANUAL_PAYMENTS=[];
+ syncAdminGate();renderPlanning();renderManualPayments();
+ renderRelanceBanner();
+ setTimeout(function(){
+  var i=$('adminPassword');if(i)i.focus();},80);
+}
+function syncFailToast48(status){
+ if(status===401||status===403)
+  toast(L('⚠ Session admin expirée : reconnecte-toi au superadmin. Ton élément est gardé en copie de secours sur cet appareil et sera enregistré juste après ta connexion, sans ressaisie.',
+          '⚠ Admin session expired: sign in to the super admin again. Your item is kept in a backup copy on this device and will be saved right after you sign in, with nothing to re-enter.'));
+ else
+  toast(L('⚠ Pas encore enregistré sur le serveur (connexion ?). Il est gardé en copie de secours sur cet appareil et repartira automatiquement : ne le ressaisis pas.',
+          '⚠ Not saved on the server yet (connection?). It is kept in a backup copy on this device and will be resent automatically: do not re-enter it.'));
+}
+/* création / modification d'un élément : POST confirmé + message */
+function syncItem48(kind,item,opts){
+ opts=opts||{};
+ if(!item||!item.id)return Promise.resolve({ok:false});
+ var snapshot=cloneJson(item,null);
+ rescueAdd48(kind,snapshot);
+ var run=function(){
+  if(!backendState.present)
+   return{ok:false,local:true}; /* aperçu local : sauvegarde navigateur existante */
+  return postItems48(kind,[snapshot]).then(function(res){
+   if(res.ok){
+    if(opts.successMsg)toast(opts.successMsg);
+   }else{
+    /* garder la copie de secours (sauf modification plus récente) */
+    var map=rescueMap48(kind);
+    if(!map[snapshot.id])rescueAdd48(kind,snapshot);
+    syncFailToast48(res.status);
+    if(res.status===401||res.status===403)lockAdmin48();
+   }
+   return res;
+  });
+ };
+ if(typeof backendState!=='undefined'&&!backendState.checked
+    &&backendReady)
+  return backendReady.then(run);
+ return Promise.resolve(run());
+}
+/* suppression : DELETE confirmé, sinon l'élément revient */
+function deleteItem48(kind,snapshot,restore){
+ if(!snapshot)return Promise.resolve({ok:false});
+ var run=function(){
+  if(!backendState.present)return{ok:false,local:true};
+  var path=(kind==='planning'
+   ?'/api/planning/':'/api/manual-payments/')
+   +encodeURIComponent(snapshot.id);
+  return payApi47(path,'DELETE',undefined,12000)
+   .then(function(result){
+    var ok=(result.ok&&(!result.data||result.data.ok!==false))
+     ||result.status===404;
+    if(ok){
+     var map=rescueMap48(kind);
+     if(map[snapshot.id]){
+      delete map[snapshot.id];rescueSave48(kind);
+     }
+     if(kind==='planning'&&serverPlanIds48)
+      delete serverPlanIds48[snapshot.id];
+     if(kind==='manual'&&serverManualIds48)
+      delete serverManualIds48[snapshot.id];
+     toast(kind==='planning'
+      ?L('✓ Suppression enregistrée sur le serveur : la tâche ne reviendra pas après une mise à jour.',
+         '✓ Deletion saved on the server: the task will not come back after an update.')
+      :L('✓ Suppression enregistrée sur le serveur : le paiement manuel ne reviendra pas après une mise à jour.',
+         '✓ Deletion saved on the server: the manual payment will not come back after an update.'));
+     return{ok:true,status:result.status};
+    }
+    rescueAdd48(kind,snapshot);
+    if(restore)restore();
+    if(result.status===401||result.status===403){
+     toast(L('⚠ Session admin expirée : la suppression n’est pas confirmée. Reconnecte-toi au superadmin, l’élément est remis dans ta liste pour réessayer.',
+             '⚠ Admin session expired: deletion is not confirmed. Sign in to the super admin again; the item is back in your list so you can retry.'));
+     lockAdmin48();
+    }else
+     toast(L('⚠ Suppression pas confirmée par le serveur : l’élément est remis dans ta liste, réessaie avant de considérer qu’il est supprimé.',
+             '⚠ Deletion not confirmed by the server: the item is back in your list, retry before considering it deleted.'));
+    return{ok:false,status:result.status};
+   });
+ };
+ if(typeof backendState!=='undefined'&&!backendState.checked
+    &&backendReady)
+  return backendReady.then(run);
+ return Promise.resolve(run());
+}
+/* --- candidats locaux à récupérer (migration) --- */
+function localState48(){
+ try{
+  var raw=localStorage.getItem(SITE_STATE_KEY);
+  return raw?JSON.parse(raw):null;
+ }catch(e){return null;}
+}
+function captureCandidates48(){
+ var planById48={},manById48={};
+ var local=localState48();
+ if(local&&Array.isArray(local.planning))
+  local.planning.forEach(function(raw){
+   var t=normalizePlanTask(cloneJson(raw,null));
+   if(t)planById48[t.id]=t;
+  });
+ if(local&&Array.isArray(local.manualPayments))
+  local.manualPayments.forEach(function(raw){
+   var p=normalizeManualPayment(cloneJson(raw,null));
+   if(p)manById48[p.id]=p;
+  });
+ PLANNING.forEach(function(t){
+  var n=normalizePlanTask(cloneJson(t,null));
+  if(n)planById48[n.id]=n;
+ });
+ MANUAL_PAYMENTS.forEach(function(p){
+  var n=normalizeManualPayment(cloneJson(p,null));
+  if(n)manById48[n.id]=n;
+ });
+ Object.keys(planRescue48).forEach(function(id){
+  planById48[id]=cloneJson(planRescue48[id],null);});
+ Object.keys(manualRescue48).forEach(function(id){
+  manById48[id]=cloneJson(manualRescue48[id],null);});
+ return{
+  planning:Object.keys(planById48).map(function(id){
+   return planById48[id];}),
+  manual:Object.keys(manById48).map(function(id){
+   return manById48[id];})
+ };
+}
+function upsertLocal48(kind,item){
+ var list=kind==='planning'?PLANNING:MANUAL_PAYMENTS;
+ var idx=-1;
+ list.forEach(function(x,i){if(x.id===item.id)idx=i;});
+ if(idx>=0)list[idx]=cloneJson(item,null);
+ else list.push(cloneJson(item,null));
+}
+function migrate48(candidates,opts){
+ opts=opts||{};
+ if(typeof backendState==='undefined'||!backendState.present
+    ||!adminAuthed)
+  return Promise.resolve({ok:0,fail:0});
+ candidates=candidates||captureCandidates48();
+ function todoOf(kind,list,serverIds){
+  var rescue=rescueMap48(kind);
+  return list.filter(function(item){
+   if(opts.rescueOnly)return !!rescue[item.id];
+   return !!rescue[item.id]||!serverIds||!serverIds[item.id];
+  });
+ }
+ var planTodo=todoOf('planning',candidates.planning||[],
+  serverPlanIds48);
+ var manTodo=todoOf('manual',candidates.manual||[],
+  serverManualIds48);
+ planTodo.forEach(function(t){
+  upsertLocal48('planning',t);rescueAdd48('planning',t);});
+ manTodo.forEach(function(p){
+  upsertLocal48('manual',p);rescueAdd48('manual',p);});
+ if(planTodo.length||manTodo.length){
+  renderPlanning();renderManualPayments();renderRelanceBanner();
+ }
+ var ok=0,fail=0,chain=Promise.resolve();
+ if(planTodo.length)
+  chain=chain.then(function(){
+   return postItems48('planning',planTodo).then(function(r){
+    if(r.ok)ok+=planTodo.length;else fail+=planTodo.length;
+   });
+  });
+ if(manTodo.length)
+  chain=chain.then(function(){
+   return postItems48('manual',manTodo).then(function(r){
+    if(r.ok)ok+=manTodo.length;else fail+=manTodo.length;
+   });
+  });
+ return chain.then(function(){
+  renderPlanning();renderManualPayments();renderRelanceBanner();
+  renderAdmin();
+  var total=planTodo.length+manTodo.length;
+  if(total&&fail===0)
+   toast(L('✓ '+ok+' élément(s) récupéré(s) et enregistré(s) sur le serveur : planning, relances et paiements manuels sont à jour et survivront aux mises à jour.',
+           '✓ '+ok+' item(s) recovered and saved on the server: planning, follow-ups and manual payments are up to date and will survive updates.'));
+  else if(total)
+   toast(L('⚠ '+fail+' élément(s) pas encore enregistré(s) sur le serveur : ils restent en copie de secours sur cet appareil et repartiront automatiquement. Rien n’est perdu.',
+           '⚠ '+fail+' item(s) not saved on the server yet: they stay in a backup copy on this device and will be resent automatically. Nothing is lost.'));
+  return{ok:ok,fail:fail};
+ });
+}
+function retryRescue48(){
+ if(!adminAuthed||typeof backendState==='undefined'
+    ||!backendState.present)return;
+ if(!Object.keys(planRescue48).length
+    &&!Object.keys(manualRescue48).length)return;
+ var now=Date.now();
+ if(now-rescueRetry48At<10000)return;
+ rescueRetry48At=now;
+ migrate48(captureCandidates48(),{rescueOnly:true});
+}
+/* --- état serveur appliqué : vérité des ids + rien ne se perd --- */
+var _applySiteState48=applySiteState;
+applySiteState=function(state,source){
+ var prevPlan=PLANNING.slice(),prevManual=MANUAL_PAYMENTS.slice();
+ var planArr=state&&Array.isArray(state.planning)
+  ?state.planning:null;
+ var manArr=state&&Array.isArray(state.manualPayments)
+  ?state.manualPayments:null;
+ if(source==='server'&&planArr){
+  serverPlanIds48={};
+  planArr.forEach(function(raw){
+   var t=normalizePlanTask(cloneJson(raw,null));
+   if(t)serverPlanIds48[t.id]=1;
+  });
+ }
+ if(source==='server'&&manArr){
+  serverManualIds48={};
+  manArr.forEach(function(raw){
+   var p=normalizeManualPayment(cloneJson(raw,null));
+   if(p)serverManualIds48[p.id]=1;
+  });
+ }
+ var r=_applySiteState48(state,source);
+ if(adminAuthed){
+  /* état public appliqué après l'état complet (course au
+     démarrage) : ne jamais écraser le planning privé déjà chargé */
+  if(!planArr&&prevPlan.length)PLANNING=prevPlan;
+  if(!manArr&&prevManual.length)MANUAL_PAYMENTS=prevManual;
+  /* copies de secours non confirmées : visibles et prioritaires
+     jusqu'à leur envoi confirmé, jamais perdues dans un rechargement */
+  Object.keys(planRescue48).forEach(function(id){
+   upsertLocal48('planning',planRescue48[id]);});
+  Object.keys(manualRescue48).forEach(function(id){
+   upsertLocal48('manual',manualRescue48[id]);});
+  renderPlanning();renderManualPayments();renderRelanceBanner();
+ }
+ return r;
+};
+/* Avec un backend, le POST/DELETE dédié est la seule autorité pour
+   le planning, les relances et les paiements manuels : la sauvegarde
+   globale PUT /api/state déclenchée par ces mutations est supprimée,
+   pour qu'un état périmé ne puisse jamais écraser un élément confirmé
+   ni masquer un échec d'envoi. Sans backend (aperçu local), la
+   sauvegarde navigateur existante reste inchangée. */
+var suppressSiteSave48=false;
+var _scheduleSiteSave48=scheduleSiteSave;
+scheduleSiteSave=function(){
+ if(suppressSiteSave48&&typeof backendState!=='undefined'
+    &&backendState.present)return;
+ return _scheduleSiteSave48();
+};
+function withDedicatedSave48(fn){
+ suppressSiteSave48=true;
+ try{return fn();}
+ finally{suppressSiteSave48=false;}
+}
+/* --- mutations planning / relances : POST ou DELETE confirmé --- */
+function idsOf48(list){
+ var ids={};list.forEach(function(x){ids[x.id]=1;});return ids;
+}
+function newItem48(list,before,preferredId){
+ var found=null;
+ list.forEach(function(x){
+  if(preferredId&&x.id===preferredId)found=x;});
+ if(found)return found;
+ list.forEach(function(x){if(!before[x.id])found=x;});
+ return found;
+}
+var _submitPlanTask48=submitPlanTask;
+submitPlanTask=function(e){
+ var valid=!!String(planDraft.title||'').trim()
+  &&planValidDate(String(planDraft.deadline||'').trim());
+ var before=idsOf48(PLANNING),editingId=editingPlanId;
+ withDedicatedSave48(function(){_submitPlanTask48(e);});
+ if(!valid)return;
+ var task=newItem48(PLANNING,before,editingId||editingPlanId);
+ if(!task)return;
+ syncItem48('planning',task,{successMsg:isRelance(task)
+  ?L('✓ Relance enregistrée sur le serveur — elle survivra aux mises à jour. E-mail chaque jour sur emyxsav@gmail.com tant qu’elle n’est pas marquée « C’est fait ».',
+     '✓ Follow-up saved on the server — it will survive updates. Daily email to emyxsav@gmail.com until it is marked “Done”.')
+  :L('✓ Tâche enregistrée sur le serveur — elle survivra aux mises à jour. Rappel e-mail programmé sur emyxsav@gmail.com.',
+     '✓ Task saved on the server — it will survive updates. Email reminder scheduled to emyxsav@gmail.com.')});
+};
+var _relanceQuickSubmit48=relanceQuickSubmit;
+relanceQuickSubmit=function(e){
+ var valid=!!String(relanceQuick.client||'').trim();
+ var before=idsOf48(PLANNING);
+ withDedicatedSave48(function(){_relanceQuickSubmit48(e);});
+ if(!valid)return;
+ var task=newItem48(PLANNING,before,null);
+ if(!task)return;
+ syncItem48('planning',task,{successMsg:
+  L('✓ Relance enregistrée sur le serveur — elle survivra aux mises à jour. E-mail chaque jour sur emyxsav@gmail.com tant qu’elle n’est pas marquée « C’est fait ».',
+    '✓ Follow-up saved on the server — it will survive updates. Daily email to emyxsav@gmail.com until it is marked “Done”.')});
+};
+var _togglePlanDone48=togglePlanDone;
+togglePlanDone=function(id,checked){
+ withDedicatedSave48(function(){_togglePlanDone48(id,checked);});
+ var task=planById(id);if(!task)return;
+ syncItem48('planning',task,{successMsg:isRelance(task)
+  ?(task.done
+    ?L('✓ C’est fait et enregistré sur le serveur : plus d’e-mail quotidien pour ce client.',
+       '✓ Done and saved on the server: no more daily email for this client.')
+    :L('✓ Relance rouverte et enregistrée sur le serveur : l’e-mail quotidien reprend.',
+       '✓ Follow-up reopened and saved on the server: the daily email resumes.'))
+  :(task.done
+    ?L('✓ Tâche terminée et enregistrée sur le serveur.',
+       '✓ Task done and saved on the server.')
+    :L('✓ Tâche rouverte et enregistrée sur le serveur.',
+       '✓ Task reopened and saved on the server.'))});
+};
+var _setPlanStatus48=setPlanStatus;
+setPlanStatus=function(id,status){
+ withDedicatedSave48(function(){_setPlanStatus48(id,status);});
+ var task=planById(id);if(!task)return;
+ syncItem48('planning',task,{successMsg:
+  L('✓ Statut enregistré sur le serveur.',
+    '✓ Status saved on the server.')});
+};
+var _deletePlanTask48=deletePlanTask;
+deletePlanTask=function(id){
+ var existing=planById(id);
+ if(!existing||planDeleteId!==id){
+  _deletePlanTask48(id);return; /* premier clic : confirmation */
+ }
+ var snapshot=cloneJson(existing,null);
+ withDedicatedSave48(function(){_deletePlanTask48(id);});
+ deleteItem48('planning',snapshot,function(){
+  if(!planById(id))PLANNING.push(snapshot);
+  renderPlanning();renderRelanceBanner();renderAdmin();
+ });
+};
+/* --- mutations paiements manuels : POST ou DELETE confirmé --- */
+var _submitManualPayment48=submitManualPayment;
+submitManualPayment=function(e){
+ var amount=parseFloat(String(manualDraft.amount||'')
+  .replace(',','.'));
+ var valid=!!String(manualDraft.client||'').trim()
+  &&amount>0
+  &&planValidDate(String(manualDraft.date||'').trim());
+ var before=idsOf48(MANUAL_PAYMENTS),editingId=editingManualId;
+ withDedicatedSave48(function(){_submitManualPayment48(e);});
+ if(!valid)return;
+ var payment=newItem48(MANUAL_PAYMENTS,before,editingId);
+ if(!payment)return;
+ syncItem48('manual',payment,{successMsg:
+  L('✓ Paiement manuel enregistré sur le serveur et comptabilisé dans le chiffre d’affaires — il survivra aux mises à jour.',
+    '✓ Manual payment saved on the server and counted in revenue — it will survive updates.')});
+};
+var _deleteManualPayment48=deleteManualPayment;
+deleteManualPayment=function(id){
+ var existing=manualById(id);
+ if(!existing||manualDeleteId!==id){
+  _deleteManualPayment48(id);return;
+ }
+ var snapshot=cloneJson(existing,null);
+ withDedicatedSave48(function(){_deleteManualPayment48(id);});
+ deleteItem48('manual',snapshot,function(){
+  if(!manualById(id))MANUAL_PAYMENTS.push(snapshot);
+  renderManualPayments();renderAdmin();
+ });
+};
+/* --- session retrouvée : entrée directe, sans mot de passe --- */
+function waitLoadSettled48(){
+ return new Promise(function(resolve){
+  var tries=0;
+  (function poll(){
+   if(typeof siteState==='undefined'||siteState.loadSettled
+      ||tries++>80){resolve();return;}
+   setTimeout(poll,100);
+  })();
+ });
+}
+function enterAdmin48(){
+ var candidates=captureCandidates48();
+ var payCandidates=typeof capturePayCandidates47==='function'
+  ?capturePayCandidates47():[];
+ adminAuthed=true;
+ if(typeof adminServer!=='undefined'){
+  adminServer.authed=true;adminServer.error='';
+ }
+ setOptOut48(false);
+ syncAdminGate();renderAll();
+ toast(L('Session retrouvée sur cet appareil ✓ Pas de mot de passe à retaper : ton superadmin est ouvert.',
+         'Session restored on this device ✓ No password to re-enter: your super admin is open.'));
+ if(typeof planningReloadGate41!=='undefined'){
+  planningReloadGate41=true;planningSaveDeferred41=false;
+ }
+ return waitLoadSettled48().then(function(){
+  return typeof reloadAdminState41==='function'
+   ?reloadAdminState41():true;
+ }).then(function(loaded){
+  if(typeof planningReloadGate41!=='undefined'){
+   planningReloadGate41=false;
+   if(loaded&&planningSaveDeferred41){
+    planningSaveDeferred41=false;saveSiteStateNow();
+   }else planningSaveDeferred41=false;
+  }
+  if(typeof siteState!=='undefined'
+     &&siteState.source==='server-empty'
+     &&siteState.loadSettled&&!siteState.dirty
+     &&!siteState.saving)
+   saveSiteStateNow();
+  updateSiteStateStatus();
+  return migrate48(candidates);
+ }).then(function(){
+  if(typeof migratePayLinks47==='function')
+   return migratePayLinks47(payCandidates,{announce:true});
+ }).then(function(){
+  if(typeof fetchAdminStatus==='function')fetchAdminStatus();
+  if(typeof fetchQuotes28==='function')fetchQuotes28(true);
+  renderAll();
+ });
+}
+function adminView48(){
+ return (typeof curView!=='undefined'
+    &&(curView==='superadmin'||curView==='admin'))
+  ||!!document.querySelector('#view-admin.on');
+}
+function injectAdminCheck48(){
+ var gate=$('adminGate');
+ if(!gate||$('adminSessionCheck48'))return;
+ var panel=document.createElement('div');
+ panel.id='adminSessionCheck48';
+ panel.className='card glass admin-login admin-session-check';
+ panel.setAttribute('role','status');
+ panel.hidden=true;
+ panel.innerHTML='<span class="tag">'
+  +L('Accès privé','Private access')+'</span>'
+  +'<h1 style="font-size:34px;margin:16px 0 8px">Superadmin EDGEFX</h1>'
+  +'<p class="muted"><span class="asc-dot" aria-hidden="true"></span>'
+  +'<span id="adminSessionCheckTxt48"></span></p>';
+ gate.insertBefore(panel,gate.firstChild);
+}
+function syncAdminCheckUi48(){
+ injectAdminCheck48();
+ var panel=$('adminSessionCheck48');
+ var form=document.querySelector('#adminGate form');
+ var checking=adminCheck48.busy&&!adminAuthed;
+ if(panel){
+  panel.hidden=!checking;
+  var txt=$('adminSessionCheckTxt48');
+  if(txt)txt.textContent=L(
+   'Vérification de ta session sécurisée sur cet appareil… Si elle est toujours valide, tu entres directement, sans mot de passe.',
+   'Checking your secure session on this device… If it is still valid, you go straight in, with no password.');
+ }
+ if(form)form.hidden=checking;
+}
+var _syncAdminGate48=syncAdminGate;
+syncAdminGate=function(){
+ _syncAdminGate48();
+ syncAdminCheckUi48();
+};
+var _syncAdminGateNote48=syncAdminGateNote;
+syncAdminGateNote=function(){
+ _syncAdminGateNote48();
+ var note=$('adminGateNote');
+ if(note&&typeof backendState!=='undefined'
+    &&backendState.present)
+  note.textContent+=' '+L(
+   'Session sécurisée propre à cet appareil : une fois connecté ici, tu n’auras plus à retaper ton mot de passe (180 jours, même après fermeture de l’application). Un autre appareil devra toujours le taper.',
+   'Secure session specific to this device: once signed in here, you will not have to re-enter your password (180 days, even after closing the app). Another device will always have to enter it.');
+};
+function checkAdminSession48(opts){
+ opts=opts||{};
+ if(adminAuthed)return Promise.resolve(true);
+ if(optOut48()){syncAdminCheckUi48();return Promise.resolve(false);}
+ if(adminCheck48.busy&&adminCheck48.promise)
+  return adminCheck48.promise;
+ var now=Date.now();
+ if(!opts.force&&adminCheck48.lastResult==='none'
+    &&now-adminCheck48.lastAt<30000)
+  return Promise.resolve(false);
+ if(!opts.force&&adminCheck48.lastResult==='error'
+    &&now-adminCheck48.lastAt<4000)
+  return Promise.resolve(false);
+ adminCheck48.busy=true;
+ syncAdminCheckUi48();
+ var passwordInput=$('adminPassword');
+ if(passwordInput&&document.activeElement===passwordInput)
+  passwordInput.blur();
+ adminCheck48.promise=Promise.resolve(backendReady)
+  .then(function(){
+   if(typeof backendState==='undefined'||!backendState.present){
+    adminCheck48.lastResult='none';
+    adminCheck48.lastAt=Date.now();
+    return false;
+   }
+   return payApi47('/api/admin/status','GET',undefined,9000)
+    .then(function(result){
+     var data=result.data||{};
+     /* assertion explicite du serveur exigée : une réponse 200
+        générique sans ok/authed/admin/authenticated positif
+        n'ouvre jamais le superadmin */
+     var authed=result.ok
+      &&(data.ok===true||data.authed===true
+        ||data.admin===true||data.authenticated===true)
+      &&data.authed!==false&&data.admin!==false
+      &&data.authenticated!==false;
+     adminCheck48.lastAt=Date.now();
+     if(authed){
+      adminCheck48.lastResult='ok';
+      return enterAdmin48().then(function(){return true;});
+     }
+     if(result.status===401||result.status===403){
+      /* pas de session sur cet appareil : mot de passe demandé,
+         comme sur tout nouvel appareil */
+      adminCheck48.lastResult='none';
+      return false;
+     }
+     adminCheck48.lastResult='error';
+     /* coupure réseau passagère : nouvel essai automatique,
+        sans redemander le mot de passe si la session est valide */
+     if(!opts.retried)
+      setTimeout(function(){
+       if(!adminAuthed&&adminView48()&&!optOut48())
+        checkAdminSession48({force:true,retried:true});
+      },3000);
+     return false;
+    });
+  }).then(function(ok){
+   adminCheck48.busy=false;adminCheck48.promise=null;
+   syncAdminCheckUi48();syncAdminGateNote();
+   return ok;
+  },function(){
+   adminCheck48.busy=false;adminCheck48.promise=null;
+   adminCheck48.lastResult='error';
+   adminCheck48.lastAt=Date.now();
+   syncAdminCheckUi48();syncAdminGateNote();
+   return false;
+  });
+ return adminCheck48.promise;
+}
+/* --- connexion manuelle : migration après rechargement complet --- */
+var _adminLogin48=adminLogin;
+adminLogin=function(e){
+ var candidates=captureCandidates48();
+ var r=_adminLogin48(e);
+ return Promise.resolve(r).then(function(){
+  if(typeof backendState!=='undefined'&&backendState.present
+     &&adminAuthed
+     &&typeof adminServer!=='undefined'&&adminServer.authed){
+   setOptOut48(false);
+   adminCheck48.lastResult='ok';
+   return migrate48(candidates);
+  }
+ });
+};
+/* --- déconnexion : session locale effacée sur cet appareil --- */
+var _adminLogout48=adminLogout;
+adminLogout=function(){
+ setOptOut48(true);
+ adminCheck48.lastResult='none';
+ adminCheck48.lastAt=Date.now();
+ if(typeof backendState!=='undefined'&&backendState.present)
+  payApi47('/api/admin/logout','POST',undefined,6000)
+   .catch(function(){});
+ _adminLogout48();
+ PLANNING=[];MANUAL_PAYMENTS=[];
+ if(typeof pwaScreen45!=='undefined')pwaScreen45='home';
+ syncAdminGate();renderPlanning();renderManualPayments();
+ renderRelanceBanner();
+ toast(L('Déconnecté sur cet appareil : le mot de passe sera redemandé à la prochaine ouverture ici. Tes données restent enregistrées sur le serveur.',
+         'Signed out on this device: the password will be asked again next time you open it here. Your data stays saved on the server.'));
+};
+/* --- ouverture du superadmin : session vérifiée d'abord --- */
+var _go48=go;
+go=function(v){
+ _go48(v);
+ if(v==='superadmin'||v==='admin'){
+  if(!adminAuthed)checkAdminSession48();
+  else retryRescue48();
+ }
+};
+document.addEventListener('visibilitychange',function(){
+ if(document.visibilityState!=='visible')return;
+ if(adminAuthed){retryRescue48();return;}
+ if(adminView48())checkAdminSession48();
+});
+window.addEventListener('pageshow',function(){
+ if(!adminAuthed&&adminView48())checkAdminSession48();
+});
+window.addEventListener('online',function(){
+ if(adminAuthed)retryRescue48();
+ else if(adminView48())
+  checkAdminSession48({force:true});
+});
+/* init v48 : PWA / lien direct superadmin, session relue d'emblée */
+injectAdminCheck48();
+if(/^#\/?(superadmin|admin)$/.test(location.hash||'')
+   &&!adminAuthed)
+ checkAdminSession48();
+if(LANG==='en')applyLang();
+</script>
 </body>
 </html>
