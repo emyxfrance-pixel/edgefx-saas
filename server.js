@@ -68,7 +68,22 @@ async function ghPut(file, data){
 
 const readRaw = (req) => new Promise((ok)=>{let d='';req.on('data',c=>d+=c);req.on('end',()=>ok(d));});
 const sortObj=(o)=>Array.isArray(o)?o.map(sortObj):(o&&typeof o==='object'?Object.keys(o).sort().reduce((r,k)=>(r[k]=sortObj(o[k]),r),{}):o);
-function makeLicense(order){const part=()=>crypto.randomBytes(2).toString('hex').toUpperCase();order.license=`EDGEFX-${part()}-${part()}-${part()}`;order.expiresAt=order.plan==='monthly'?new Date(Date.now()+30*24*3600*1000).toISOString():null;order.status='paid';if(order.email)sendBrevo(order.email,'Ton robot EDGEFX est prêt',emailHtml('Paiement confirmé',`Merci ! Ton robot <b>${order.robot}</b> (${order.plan==='monthly'?'location 1 mois':'achat à vie'}) est actif.<br><br>Ta clé de licence : <b>${order.license}</b>${order.expiresAt?`<br>Valable jusqu'au ${new Date(order.expiresAt).toLocaleDateString('fr-FR')}`:'<br>Licence à vie.'}`,null)).catch(()=>{});}
+function makeLicense(order){
+  order.status='paid';
+  const wantLicense = order.kind!=='service' || order.withLicense;
+  if (wantLicense) {
+    const part=()=>crypto.randomBytes(2).toString('hex').toUpperCase();
+    order.license=`EDGEFX-${part()}-${part()}-${part()}`;
+    const months = order.licenseMonths || (order.plan==='monthly'?1:0);
+    order.expiresAt = months ? new Date(Date.now()+months*30*24*3600*1000).toISOString() : null;
+  }
+  if (!order.email) return;
+  const recap = `Merci pour ton achat !<br><br><b>${order.robot}</b><br>Montant payé : <b>${Number(order.price).toFixed(2).replace('.',',')} €</b> (${order.provider==='whop'?'carte bancaire':'cryptomonnaie'})`
+    + (order.delivery?`<br>Livraison estimée : <b>${new Date(order.delivery).toLocaleDateString('fr-FR')}</b>`:'')
+    + (order.license?`<br><br>Ta clé de licence : <b>${order.license}</b>${order.expiresAt?`<br>Valable jusqu'au ${new Date(order.expiresAt).toLocaleDateString('fr-FR')}`:'<br>Licence à vie.'}<br>Retrouve-la aussi dans ton espace client.`:'')
+    + `<br><br>Une question ? Support Telegram : t.me/edgefxsav ou WhatsApp : +33 7 73 33 35 88.`;
+  sendBrevo(order.email, order.kind==='service' ? 'Merci pour ton achat EDGEFX — confirmation' : 'Ton robot EDGEFX est prêt', emailHtml('Paiement confirmé ✓', recap, null)).catch(()=>{});
+}
 let whopCompanyId = WHOP_COMPANY_ID;
 async function whopCompany(H){
   if (whopCompanyId) return whopCompanyId;
@@ -134,7 +149,7 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   const p = url.pathname;
 
-  if (p === '/api/health') return json(res, 200, {ok:true, brevo:!!BREVO_API_KEY, sender:SENDER_EMAIL, whop:!!WHOP_API_KEY, nowpayments:!!NOWPAYMENTS_API_KEY, webhookWhop:SITE_URL+'/webhooks/whop', ipnNowpayments:SITE_URL+'/ipn/nowpayments'});
+  if (p === '/api/health') return json(res, 200, {ok:true, brevo:!!BREVO_API_KEY, sender:SENDER_EMAIL, whop:!!WHOP_API_KEY, nowpayments:!!NOWPAYMENTS_API_KEY, webhookWhop:SITE_URL+'/webhooks/whop', ipnNowpayments:SITE_URL+'/ipn/nowpayments', github:!!GH_TOKEN});
   if (p === '/api/admin/status') {
     if (!adminSessions.has(cookies(req).edgefx_admin)) return json(res, 401, {error:'admin requis'});
     return json(res, 200, {brevo:!!BREVO_API_KEY, sender:SENDER_EMAIL, accounts:[...accounts.entries()].map(([email,a])=>({email,...a})), emailLog:emailLog.slice(0,50), payments:{whop:!!WHOP_API_KEY,nowpayments:!!NOWPAYMENTS_API_KEY,webhookWhop:SITE_URL+'/webhooks/whop',ipnNowpayments:SITE_URL+'/ipn/nowpayments'}, orders:[...orders.values()].slice(-50)});
@@ -198,7 +213,7 @@ const server = http.createServer(async (req, res) => {
     const price = Number(b.price);
     if (!b.robot || !['monthly','lifetime'].includes(b.plan) || !(price > 0)) return json(res, 400, {error:'commande invalide'});
     if (!validEmail(b.email||'')) return json(res, 400, {error:'connecte-toi avec ton email avant de payer'});
-    const order = {id:'ord_'+crypto.randomBytes(8).toString('hex'), robot:String(b.robot), plan:b.plan, price, email:String(b.email).toLowerCase(), provider:b.provider, contact:String(b.contact||'').slice(0,120), name:String(b.name||'').slice(0,80), status:'pending', at:new Date().toISOString()};
+    const order = {id:'ord_'+crypto.randomBytes(8).toString('hex'), robot:String(b.robot), plan:b.plan, price, email:String(b.email).toLowerCase(), provider:b.provider, contact:String(b.contact||'').slice(0,120), name:String(b.name||'').slice(0,80), kind:String(b.kind||'robot').slice(0,20), withLicense:!!b.withLicense, licenseMonths:parseInt(b.licenseMonths,10)||0, delivery:String(b.delivery||'').slice(0,20), status:'pending', at:new Date().toISOString()};
     orders.set(order.id, order);
     try {
       let payment_url;

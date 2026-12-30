@@ -3465,7 +3465,7 @@ function licenceLine(l,admin){
  var st=licEffectiveStatus(l);
  return '<div class="rowline"><div class="grow" style="min-width:210px"><b>'+esc(l.robot)+'</b> <span class="tag">'+esc(l.platform)+'</span>'
   +'<div class="small muted">'+(admin?esc(l.client)+(l.mail?' · '+esc(l.mail):'')+' · ':'')
-  +(l.type==='buy'?L('Achat','Purchase'):L('Location','Rental'))
+  +(l.type==='buy'?L('Achat','Purchase'):l.type==='service'?L('Service sur mesure','Custom service'):L('Location','Rental'))
   +' · '+L('Début','Start')+' '+fmtLicDate(l.start)
   +' · '+(l.expiry?L('Expire le','Expires')+' '+fmtLicDate(l.expiry):L('Licence à vie','Lifetime licence'))
   +(l.account?' · '+L('Compte MT','MT account')+' '+esc(l.account):'')+'</div>'
@@ -3944,7 +3944,7 @@ licenceLine=function(l,admin){
    :(l.duration&&l.duration>1?l.duration+' '+L('mois','months'):L('1 mois','1 month'));
  return '<div class="rowline"><div class="grow" style="min-width:210px"><b>'+esc(l.robot)+'</b> <span class="tag">'+esc(l.platform)+'</span> <span class="lic-badge">'+badge+'</span>'
   +'<div class="small muted">'+(admin?esc(l.client)+(l.mail?' · '+esc(l.mail):'')+' · ':'')
-  +(l.type==='buy'?L('Achat','Purchase'):L('Location','Rental'))
+  +(l.type==='buy'?L('Achat','Purchase'):l.type==='service'?L('Service sur mesure','Custom service'):L('Location','Rental'))
   +' · '+L('Début','Start')+' '+fmtLicDate(l.start)
   +' · '+(l.expiry?L('Expire le','Expires')+' '+fmtLicDate(l.expiry):L('Licence à vie — aucune expiration','Lifetime licence — no expiry'))
   +(l.account?' · '+L('Compte MT','MT account')+' '+esc(l.account):'')+'</div>'
@@ -3957,7 +3957,7 @@ licenceLine=function(l,admin){
      +'<button class="btn ghost sm" type="button" onclick="toggleRevokeLicence(\''+l.id+'\')">'
      +(l.status==='revoked'?L('Réactiver','Reactivate'):L('Révoquer','Revoke'))+'</button>'
     :(l.expiry&&l.type==='rent'?'<button class="btn solid sm" type="button" onclick="renewLicenceClient(\''+l.id+'\')">'+L('Renouveler 1 mois','Renew 1 month')+'</button>':'')
-     +'<button class="btn ghost sm" type="button" onclick="toast(L(\'Téléchargement du fichier EA — prototype\',\'EA file download — prototype\'))">'+L('Télécharger','Download')+'</button>')
+     +(l.type==='service'?'':'<button class="btn ghost sm" type="button" onclick="toast(L(\'Téléchargement du fichier EA — prototype\',\'EA file download — prototype\'))">'+L('Télécharger','Download')+'</button>'))
   +'</div>';
 };
 function renewLicenceClient(id){
@@ -3991,8 +3991,12 @@ validatePayment=function(paymentId){
    +'<b>'+L('Ta licence est active','Your licence is active')+'</b>'
    +lics.map(function(l){
      return '<div style="margin-top:12px"><div class="small muted">'+esc(l.robot)+' · '+esc(l.platform)+' · '
-      +(l.expiry?L('location 1 mois — expire le','1-month rental — expires')+' '+fmtLicDate(l.expiry)
-                :L('achat — licence à vie, aucune expiration','purchase — lifetime licence, no expiry'))+'</div>'
+      +(l.expiry?(l.type==='service'
+          ?L('licence ','licence ')+licenseDurationLabel(l.duration)
+           +L(' — expire le ',' — expires ')
+          :L('location 1 mois — expire le ','1-month rental — expires '))
+         +fmtLicDate(l.expiry)
+        :L('licence à vie, aucune expiration','lifetime licence, no expiry'))+'</div>'
       +'<div style="display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-top:4px"><span class="lic-key">'+esc(l.key)+'</span>'
       +'<button class="btn ghost sm" type="button" onclick="copyText12(\''+l.key+'\',\''+L('Clé de licence copiée.','Licence key copied.')+'\')">'+L('Copier','Copy')+'</button></div></div>';
     }).join('')
@@ -9341,6 +9345,11 @@ function markQuoteItemsPaid28(items){
   if(i.quoteId)quoteCartPaid28[i.quoteId]=true;
  });
 }
+function quoteDelivery28(item){
+ var q=typeof quoteById28==='function'?quoteById28(item.quoteId):null;
+ var dv=q&&(q.delivery||q.deliveryDate||q.delay);
+ return /^\d{4}-\d{2}-\d{2}$/.test(String(dv||''))?dv:'';
+}
 function startQuoteRealCheckout28(provider,email,name,item){
  if(!name)name=firstNameOf('',email);
  ensureAccount(email,name,'purchase');
@@ -9351,7 +9360,8 @@ function startQuoteRealCheckout28(provider,email,name,item){
   btn.textContent=L('Création du paiement…','Creating checkout…');}
  apiCall('/api/checkout','POST',
   {robot:item.name,robotId:item.id,plan:'lifetime',price:item.price,
-   email:email,provider:provider,quoteId:item.quoteId,contact:contact},
+   email:email,provider:provider,quoteId:item.quoteId,contact:contact,
+   kind:'service',withLicense:false,delivery:quoteDelivery28(item)},
   15000).then(function(result){
   if(btn){btn.disabled=false;setPay(payMethod);}
   var d=result.data||{};
@@ -9378,8 +9388,8 @@ function startQuoteRealCheckout28(provider,email,name,item){
     +'<h3 style="font-size:26px;margin:14px 0 8px">'
     +L('Redirection vers le paiement sécurisé…','Redirecting to secure checkout…')+'</h3>'
     +'<p class="muted">'+esc(item.name)+' · '+money(item.price)+'<br>'
-    +L('Après confirmation du paiement, ton projet démarre et le suivi se fait dans ton espace client.',
-       'After payment confirmation, your project starts and tracking happens in your client area.')
+    +L('Après confirmation du paiement, tu recevras un e-mail de confirmation et de remerciement avec le récapitulatif de ton achat. Ton projet démarre et le suivi se fait dans ton espace client.',
+       'After payment confirmation, you will receive a confirmation and thank-you email with your purchase summary. Your project starts and tracking happens in your client area.')
     +'</p><a class="btn solid" style="margin-top:22px" href="'+esc(String(url))+'">'
     +L('Ouvrir la page de paiement','Open the checkout page')+'</a></div>';
    setTimeout(function(){window.location.assign(String(url));},400);
@@ -10316,6 +10326,8 @@ renderLegal();
 .pl-url input{flex:1;min-width:200px;padding:11px 13px;border-radius:11px;border:1px solid var(--line);background:var(--glass);color:var(--ink);outline:0;min-height:44px;font-family:var(--mono);font-size:12.5px}
 .pl-check{display:flex;gap:10px;align-items:center;font-weight:700;font-size:14px;min-height:44px;cursor:pointer}
 .pl-check input{width:20px;height:20px;accent-color:var(--ink)}
+.pl-licence-toggle.off{opacity:1}
+.pl-licence-toggle.off .offer-toggle-txt small{text-decoration:none}
 @media(max-width:900px){.pl-grid{grid-template-columns:1fr}}
 @media(max-width:760px){.rev-cards{grid-template-columns:1fr}.rev-avg{font-size:46px}}
 </style>
@@ -10349,11 +10361,12 @@ TITLES.payer='Paiement du service — EDGEFX';TITLES_EN.payer='Service checkout 
 var PAY_LINKS=[];
 var curPayLinkId=null,svcPayMethod='whop',svcPayBusy=false,revFilter='all';
 var svcRating={},editingPayLinkId=null;
-var payLinkDraft={title:'',desc:'',price:'',delivery:'',telegram:'https://t.me/edgefxsav',active:true};
+var payLinkDraft={title:'',desc:'',price:'',delivery:'',telegram:'https://t.me/edgefxsav',active:true,withLicense:false,licenseMonths:0};
 
 function normalizePayLink(raw){
  if(!raw||typeof raw!=='object'||!raw.id||!raw.title)return null;
  var price=parseFloat(raw.price);
+ var months=parseInt(raw.licenseMonths,10);
  return{id:String(raw.id).replace(/[^a-zA-Z0-9_-]/g,''),
   title:String(raw.title).slice(0,140),
   desc:strOr(raw.desc).slice(0,2000),
@@ -10361,6 +10374,8 @@ function normalizePayLink(raw){
   delivery:/^\d{4}-\d{2}-\d{2}$/.test(strOr(raw.delivery))?raw.delivery:'',
   telegram:/^https:\/\//.test(strOr(raw.telegram))?raw.telegram:'',
   active:raw.active!==false,
+  withLicense:raw.withLicense===true,
+  licenseMonths:[0,1,3,6,12].indexOf(months)>=0?months:0,
   createdAt:strOr(raw.createdAt)};
 }
 function payLinkById(id){
@@ -10381,6 +10396,11 @@ function fmtDelivery(iso){
  var p=String(iso).split('-');
  if(p.length!==3)return iso;
  return LANG==='en'?p[1]+'/'+p[2]+'/'+p[0]:p[2]+'/'+p[1]+'/'+p[0];
+}
+function licenseDurationLabel(months){
+ var m=parseInt(months,10);
+ if(!m)return L('À vie','Lifetime');
+ return m===1?L('1 mois','1 month'):m+' '+L('mois','months');
 }
 function telegramOf(link){
  return (link&&link.telegram)||supportLink('telegram')
@@ -10428,7 +10448,8 @@ finishSiteStateLoad=function(){
  if(curView==='payer')renderPayerPage();
 };
 
-/* --- un service payé ne génère pas de licence robot --- */
+/* --- un service payé ne génère une licence que si le lien a
+       l'option « Attribuer une licence au client » activée --- */
 var _modeLabel33=modeLabel;
 modeLabel=function(mode){
  if(mode==='service')
@@ -10440,9 +10461,24 @@ var _generateLicences33=generateLicencesForOrder;
 generateLicencesForOrder=function(order){
  if(!order)return [];
  var keep=order.items;
+ var svcItems=keep.filter(function(i){return i.serviceId&&i.withLicense;});
  order.items=keep.filter(function(i){return !i.serviceId;});
  var created=_generateLicences33(order);
  order.items=keep;
+ svcItems.forEach(function(i){
+  var exists=DB.licences.filter(function(l){
+   return l.orderId===order.id
+    &&(l.serviceId===i.serviceId||l.robot===i.name);})[0];
+  if(exists){created.push(exists);return;}
+  var months=parseInt(i.licenseMonths,10);
+  if([0,1,3,6,12].indexOf(months)<0)months=0;
+  var lic=createLicence({robotId:'service:'+i.serviceId,robot:i.name,
+   platform:'MT5',client:order.client,mail:order.mail,type:'service',
+   duration:months===0?'lifetime':months,orderId:order.id,
+   mine:!!order.mine});
+  lic.serviceId=i.serviceId;
+  created.push(lic);
+ });
  return created;
 };
 
@@ -10469,6 +10505,12 @@ function syncPayLinksTabLabel(){
  if(el)el.textContent=L('Liens de paiement','Payment links');
 }
 function plDraft(field,value){payLinkDraft[field]=value;}
+function togglePayLinkLicence(){
+ payLinkDraft.withLicense=!payLinkDraft.withLicense;
+ renderPayLinksAdmin();
+ var el=$('plLicenceToggle');
+ if(el)el.focus({preventScroll:true});
+}
 function renderPayLinksAdmin(){
  var box=$('payLinksAdmin');if(!box)return;
  var d=payLinkDraft;
@@ -10479,7 +10521,10 @@ function renderPayLinksAdmin(){
    +'<div class="small muted"><b style="color:var(--ink)">'+money(l.price)
    +'</b> · '+L('Livraison estimée','Estimated delivery')+' : '
    +fmtDelivery(l.delivery)
-   +(l.telegram?' · Telegram : '+esc(l.telegram):'')+'</div>'
+   +(l.telegram?' · Telegram : '+esc(l.telegram):'')
+   +(l.withLicense?' · <b style="color:var(--ink)">'
+     +L('Licence incluse','Licence included')+' · '
+     +licenseDurationLabel(l.licenseMonths)+'</b>':'')+'</div>'
    +(l.desc?'<div class="small muted">'+esc(l.desc)+'</div>':'')
    +'</div>'
    +'<button class="btn solid sm" type="button" onclick="copyPayLink(\''
@@ -10506,8 +10551,8 @@ function renderPayLinksAdmin(){
   +L('Liens de paiement — services particuliers',
      'Payment links — custom services')+'</h3>'
   +'<p class="small muted" style="margin-bottom:16px">'
-  +L('Pour un devis particulier ou un service tiers (application mobile, projet sur mesure…) : crée un lien avec son titre, sa description, son prix, sa date de livraison estimée et le support Telegram. Envoie le lien à ton client : il paie sur le site par carte bancaire ou en crypto, avec le même checkout que les robots, puis il peut laisser son avis depuis son espace client. Les liens sont sauvegardés automatiquement, comme les robots.',
-     'For a specific quote or a third-party service (mobile app, custom project…): create a link with its title, description, price, estimated delivery date and Telegram support. Send the link to your client: they pay on the site by card or crypto, with the same checkout as the robots, then they can leave a review from their client area. Links are saved automatically, just like robots.')
+  +L('Pour un devis particulier ou un service tiers (application mobile, projet sur mesure…) : crée un lien avec son titre, sa description, son prix, sa date de livraison estimée et le support Telegram. Envoie le lien à ton client : il paie sur le site par carte bancaire ou en crypto, avec le même checkout que les robots, puis il peut laisser son avis depuis son espace client. Active « Attribuer une licence au client » si le paiement doit aussi générer une clé de licence (1/3/6/12 mois ou à vie), envoyée par e-mail avec le récapitulatif et retrouvable dans son espace client. Les liens sont sauvegardés automatiquement, comme les robots.',
+     'For a specific quote or a third-party service (mobile app, custom project…): create a link with its title, description, price, estimated delivery date and Telegram support. Send the link to your client: they pay on the site by card or crypto, with the same checkout as the robots, then they can leave a review from their client area. Turn on “Give the client a licence” if payment should also generate a licence key (1/3/6/12 months or lifetime), emailed with the purchase summary and available in their client area. Links are saved automatically, just like robots.')
   +'</p>'
   +'<form class="form" onsubmit="submitPayLink(event)">'
   +'<div class="f2">'
@@ -10544,6 +10589,26 @@ function renderPayLinksAdmin(){
   +'onchange="plDraft(\'active\',this.checked)"> '
   +L('Lien actif (le client peut payer)','Active link (client can pay)')
   +'</label>'
+  +'<button type="button" id="plLicenceToggle" class="offer-toggle pl-licence-toggle'
+  +(d.withLicense?' on':' off')+'" aria-pressed="'
+  +(d.withLicense?'true':'false')+'" onclick="togglePayLinkLicence()">'
+  +'<span class="offer-toggle-txt"><b>'
+  +L('Attribuer une licence au client','Give the client a licence')+'</b>'
+  +'<small>'
+  +L('Après paiement confirmé (carte bancaire ou crypto), une clé de licence est générée automatiquement : le client la reçoit par e-mail avec le récapitulatif de son achat et la retrouve dans son espace client, comme pour un robot.',
+     'After confirmed payment (card or crypto), a licence key is generated automatically: the client receives it by email with their purchase summary and finds it in their client area, just like a robot.')
+  +'</small></span>'
+  +'<span class="switch" aria-hidden="true"><i></i></span></button>'
+  +(d.withLicense
+    ?'<div class="field"><label for="plLicenseMonths">'
+     +L('Durée de la licence','Licence duration')+'</label>'
+     +'<select id="plLicenseMonths" onchange="plDraft(\'licenseMonths\',parseInt(this.value,10))">'
+     +[1,3,6,12,0].map(function(m){
+        return '<option value="'+m+'"'
+         +((d.licenseMonths||0)===m?' selected':'')+'>'
+         +licenseDurationLabel(m)+'</option>';}).join('')
+     +'</select></div>'
+    :'')
   +'<div style="display:flex;gap:10px;flex-wrap:wrap">'
   +'<button class="btn solid sm" type="submit">'
   +(editingPayLinkId
@@ -10574,7 +10639,11 @@ function submitPayLink(e){
   price:Math.round(price*100)/100,
   delivery:/^\d{4}-\d{2}-\d{2}$/.test(payLinkDraft.delivery||'')
    ?payLinkDraft.delivery:'',
-  telegram:telegram,active:!!payLinkDraft.active};
+  telegram:telegram,active:!!payLinkDraft.active,
+  withLicense:!!payLinkDraft.withLicense,
+  licenseMonths:[0,1,3,6,12].indexOf(
+   parseInt(payLinkDraft.licenseMonths,10))>=0
+   ?parseInt(payLinkDraft.licenseMonths,10):0};
  if(editingPayLinkId&&payLinkById(editingPayLinkId)){
   var l=payLinkById(editingPayLinkId);
   Object.keys(data).forEach(function(k){l[k]=data[k];});
@@ -10595,7 +10664,8 @@ function editPayLink(id){
  var l=payLinkById(id);if(!l)return;
  editingPayLinkId=id;
  payLinkDraft={title:l.title,desc:l.desc,price:String(l.price),
-  delivery:l.delivery,telegram:l.telegram,active:l.active};
+  delivery:l.delivery,telegram:l.telegram,active:l.active,
+  withLicense:!!l.withLicense,licenseMonths:l.licenseMonths||0};
  renderPayLinksAdmin();
  var el=$('plTitle');
  if(el){el.focus();el.scrollIntoView({behavior:'smooth',block:'center'});}
@@ -10603,7 +10673,8 @@ function editPayLink(id){
 function newPayLink(){
  editingPayLinkId=null;
  payLinkDraft={title:'',desc:'',price:'',delivery:'',
-  telegram:'https://t.me/edgefxsav',active:true};
+  telegram:'https://t.me/edgefxsav',active:true,
+  withLicense:false,licenseMonths:0};
  renderPayLinksAdmin();
  var el=$('plTitle');if(el)el.focus();
 }
@@ -10622,7 +10693,8 @@ function deletePayLink(id){
  if(editingPayLinkId===id){
   editingPayLinkId=null;
   payLinkDraft={title:'',desc:'',price:'',delivery:'',
-   telegram:'https://t.me/edgefxsav',active:true};
+   telegram:'https://t.me/edgefxsav',active:true,
+   withLicense:false,licenseMonths:0};
  }
  scheduleSiteSave();renderPayLinksAdmin();
  toast(L('Lien de paiement supprimé.','Payment link deleted.'));
@@ -10729,6 +10801,16 @@ function renderPayerPage(){
   +'<div><span class="ic" aria-hidden="true">◷</span><div><b>'
   +L('Livraison estimée','Estimated delivery')+'</b><span>'
   +fmtDelivery(link.delivery)+'</span></div></div>'
+  +(link.withLicense
+    ?'<div><span class="ic" aria-hidden="true">'
+     +'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4.5"/><path d="m11.2 11.8 8.3-8.3"/><path d="m16 6 3 3"/></svg>'
+     +'</span><div><b>'
+     +L('Licence incluse','Licence included')+' · '
+     +licenseDurationLabel(link.licenseMonths)+'</b><span>'
+     +L('Après confirmation du paiement, ta clé de licence est générée automatiquement : tu la reçois par e-mail avec le récapitulatif de ton achat et tu la retrouves dans ton espace client.',
+        'After payment confirmation, your licence key is generated automatically: you receive it by email with your purchase summary and find it in your client area.')
+     +'</span></div></div>'
+    :'')
   +'<div><span class="ic" aria-hidden="true">✈</span><div><b>'
   +'Support Telegram</b><span>'
   +L('Une question avant ou après le paiement ? Écris-nous, on te répond en direct.',
@@ -10811,12 +10893,18 @@ function renderPayerPage(){
   +'<p class="small muted" style="text-align:center">'
   +L('Livraison estimée : ','Estimated delivery: ')
   +fmtDelivery(link.delivery)+' · '
-  +L('Support Telegram en direct','Direct Telegram support')+'</p>'
+  +L('Support Telegram en direct','Direct Telegram support')+'<br>'
+  +L('E-mail de confirmation avec récapitulatif après paiement, par carte bancaire comme en crypto.',
+     'Confirmation email with purchase summary after payment, by card and crypto alike.')
+  +'</p>'
   +'</form></aside></div>';
 }
 function serviceOrderItem(link){
  return{id:'service:'+link.id,name:link.title,mode:'service',
-  price:link.price,serviceId:link.id};
+  price:link.price,serviceId:link.id,
+  withLicense:!!link.withLicense,
+  licenseMonths:link.licenseMonths||0,
+  delivery:link.delivery||''};
 }
 function startServiceRealCheckout(provider,email,name,link,contact){
  if(!name)name=firstNameOf('',email);
@@ -10830,7 +10918,10 @@ function startServiceRealCheckout(provider,email,name,link,contact){
   {robot:link.title,robotId:'service:'+link.id,plan:'lifetime',
    price:link.price,email:email,provider:provider,contact:contact,
    serviceId:link.id,title:link.title,description:link.desc,
-   deliveryDate:link.delivery},
+   deliveryDate:link.delivery,kind:'service',
+   withLicense:!!link.withLicense,
+   licenseMonths:link.licenseMonths||0,
+   delivery:link.delivery||''},
   15000).then(function(result){
   var d=result.data||{};
   var url=d.payment_url||d.paymentUrl||d.checkout_url
@@ -10862,8 +10953,11 @@ function startServiceRealCheckout(provider,email,name,link,contact){
     +'<p class="muted">'+esc(link.title)+' · '+money(link.price)+'<br>'
     +L('Livraison estimée : ','Estimated delivery: ')
     +fmtDelivery(link.delivery)+'<br>'
-    +L('Après confirmation du paiement, ton service démarre : suivi dans ton espace client, et tu pourras y laisser ton avis.',
-       'After payment confirmation, your service starts: tracking in your client area, where you can leave your review.')
+    +(link.withLicense
+      ?L('Après confirmation du paiement, tu recevras un e-mail de confirmation et de remerciement avec le récapitulatif de ton achat et ta clé de licence ('+licenseDurationLabel(link.licenseMonths)+') : tu la retrouveras aussi dans ton espace client.',
+         'After payment confirmation, you will receive a confirmation and thank-you email with your purchase summary and your licence key ('+licenseDurationLabel(link.licenseMonths)+'): you will also find it in your client area.')
+      :L('Après confirmation du paiement, tu recevras un e-mail de confirmation et de remerciement avec le récapitulatif de ton achat. Ton service démarre : suivi dans ton espace client, et tu pourras y laisser ton avis.',
+         'After payment confirmation, you will receive a confirmation and thank-you email with your purchase summary. Your service starts: tracking in your client area, where you can leave your review.'))
     +'</p><a class="btn solid" style="margin-top:22px" href="'
     +esc(String(url))+'">'
     +L('Ouvrir la page de paiement','Open the checkout page')
@@ -10963,7 +11057,7 @@ validatePayment=function(paymentId){
  if(!item)return;
  var box=$('checkoutFlow').firstElementChild;
  if(!box)return;
- box.innerHTML=box.innerHTML
+ if(!item.withLicense)box.innerHTML=box.innerHTML
   .replace('Licence active dans ton espace client, commande confirmée dans le superadmin.',
            'Commande confirmée : ton service démarre, le suivi se fait dans ton espace client.')
   .replace('Licence active in your client area, order confirmed in the super admin.',
@@ -10981,6 +11075,11 @@ validatePayment=function(paymentId){
   +(link&&link.delivery
     ?L('Livraison estimée : ','Estimated delivery: ')
      +fmtDelivery(link.delivery)+'. ':'')
+  +(item.withLicense
+    ?L('Ta clé de licence est active ci-dessus : tu la retrouves dans ton espace client (section licences) et dans l’e-mail de confirmation avec le récapitulatif de ton achat. ',
+       'Your licence key is active above: you will find it in your client area (licences section) and in the confirmation email with your purchase summary. ')
+    :L('Tu recevras un e-mail de confirmation et de remerciement avec le récapitulatif de ton achat. ',
+       'You will receive a confirmation and thank-you email with your purchase summary. '))
   +L('Une question ? Écris au support Telegram. Et dès que tu le souhaites, laisse ton avis sur ce service depuis ton espace client (Achats & paiements) : il apparaîtra dans la page Avis avec le badge « Achat vérifié ».',
      'Any question? Message Telegram support. And whenever you like, leave your review of this service from your client area (Purchases & payments): it will appear on the Reviews page with the “Verified purchase” badge.')
   +'</p><div style="display:flex;gap:10px;flex-wrap:wrap">'
@@ -11642,7 +11741,10 @@ if(typeof LANG!=='undefined'&&LANG==='en'&&typeof applyLang==='function')
 /* --- ecran de remerciement : robot, devis paye, lien de paiement --- */
 var thanksClientTab35='c-orders';
 function thanksItemLabel35(i){
- if(i.serviceId)return L('Service sur mesure','Custom service');
+ if(i.serviceId)return i.withLicense
+  ?L('Service sur mesure · licence incluse ('+licenseDurationLabel(i.licenseMonths)+')',
+     'Custom service · licence included ('+licenseDurationLabel(i.licenseMonths)+')')
+  :L('Service sur mesure','Custom service');
  if(i.quoteId)return L('Devis accepté','Accepted quote');
  if(i.mode==='rent')return L('Location · 1 mois','Rental · 1 month');
  return L('Achat · licence à vie','Purchase · lifetime licence');
@@ -11652,7 +11754,7 @@ function showThanks35(p){
  var name=firstNameOf(order.client,p.mail);
  var lics=DB.licences.filter(function(l){return l.orderId===order.id;});
  var hasService=order.items.some(function(i){return i.serviceId||i.quoteId;});
- thanksClientTab35=hasService?'c-orders':'c-robots';
+ thanksClientTab35=(lics.length||!hasService)?'c-robots':'c-orders';
  var rows=order.items.map(function(i){
   var extra='';
   if(i.serviceId){
@@ -11719,8 +11821,12 @@ function showThanks35(p){
   +'<p class="thanks-note">'
   +L('Ta commande est rattachée à ','Your order is linked to ')
   +'<b style="color:var(--ink)">'+esc(p.mail)+'</b>'
-  +L('. Une question, un souci d’installation ? Écris-nous, on répond en direct.',
-      '. Any question or installation issue? Message us, we reply directly.')
+  +L('. Tu recevras aussi un e-mail de confirmation et de remerciement avec le récapitulatif de ton achat'
+     +(lics.length?' et ta clé de licence':'')
+     +'. Une question, un souci d’installation ? Écris-nous, on répond en direct.',
+     '. You will also receive a confirmation and thank-you email with your purchase summary'
+     +(lics.length?' and your licence key':'')
+     +'. Any question or installation issue? Message us, we reply directly.')
   +'</p></div>';
  el.classList.add('on');
  lockScroll(true);
