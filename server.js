@@ -604,7 +604,7 @@ const server = http.createServer(async (req, res) => {
     saveQuotes();
     return json(res, 200, {ok:true, quote:q});
   }
-  if (p.startsWith('/api/wl/') || p.startsWith('/wl-assets/')) {
+  if (p.startsWith('/api/wl/') || p.startsWith('/wl-assets/') || p.startsWith('/wl/')) {
     try { if (await whiteLabel.handle(req, res, p, url.searchParams)) return; }
     catch(e) { return json(res, 500, {error:'erreur white label'}); }
   }

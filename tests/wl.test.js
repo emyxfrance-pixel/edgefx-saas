@@ -2,6 +2,7 @@
 // Module testé directement avec une auth factice (mêmes règles que les cookies
 // serveur : admin booléen + e-mail de session). Aucun secret réel.
 process.env.WL_DATA_FILE = '/tmp/wl-test-' + Date.now() + '.json';
+process.env.WL_INTERNAL_SECRET = 'test-internal-secret-1234';
 delete process.env.DATABASE_URL;
 const { EventEmitter } = require('events');
 const assert = require('assert');
@@ -11,12 +12,14 @@ const wl = createWhiteLabel({ secret: 'test-secret-local', getAuth: (req) => ({
   admin: req.headers['x-test-admin'] === '1',
   email: req.headers['x-test-email'] || null }) });
 
-function call(method, path, { admin, email, body } = {}) {
+function call(method, path, { admin, email, body, internal } = {}) {
   return new Promise((resolve) => {
     const req = new EventEmitter();
     req.method = method; req.headers = {};
     if (admin) req.headers['x-test-admin'] = '1';
     if (email) req.headers['x-test-email'] = email;
+    if (internal) req.headers['x-edgefx-internal'] = internal === true
+      ? process.env.WL_INTERNAL_SECRET : internal;
     const url = new URL(path, 'http://x');
     const res = { code: 0, body: '',
       writeHead(c) { this.code = c; },
@@ -68,6 +71,27 @@ function ok(cond, label) { assert(cond, label); passed++; console.log('OK -', la
     { admin: true, body: { status: 'active' } });
   ok(r.code === 200 && r.json.tenant.status === 'active', 'activation après propriétaire + clé');
 
+  // ---- endpoint interne config : la clé ne sort QUE là, avec le secret ----
+  r = await call('GET', '/api/wl/internal/tenants/monsterea/config');
+  ok(r.code === 403, 'config interne refusée sans secret interne');
+  r = await call('GET', '/api/wl/internal/tenants/monsterea/config', { internal: 'mauvais-secret-123456' });
+  ok(r.code === 403, 'config interne refusée avec un mauvais secret');
+  r = await call('GET', '/api/wl/internal/tenants/monsterea/config', { admin: true });
+  ok(r.code === 403, 'config interne refusée même en superadmin (secret serveur exigé)');
+  r = await call('GET', '/api/wl/internal/tenants/monsterea/config', { internal: true });
+  ok(r.code === 200 && r.json.tickerallKey === 'cle-de-test-locale-123456'
+     && r.json.tickerallKeyConfigured === true, 'config interne : clé TickerAll déchiffrée via le secret');
+  ok(r.json.tenant.slug === 'monsterea' && r.json.tenant.defaultLang === 'fr'
+     && r.json.tenant.slotsLiveAccounts === 3 && r.json.tenant.quotaMaxLiveAccounts === 3
+     && Array.isArray(r.json.tenant.strategies) && r.json.tenant.newOpensBlocked === false,
+     'config interne complète : branding, langue, statut, stratégies, slots, plafond');
+  r = await call('GET', '/api/wl/internal/config?host=monsterea.edgefx.fr', { internal: true });
+  ok(r.code === 200 && r.json.tenant.slug === 'monsterea', 'config interne résolue par sous-domaine (host)');
+  r = await call('GET', '/api/wl/internal/config?slug=inconnu', { internal: true });
+  ok(r.code === 404, 'config interne : tenant inconnu = 404 propre');
+  r = await call('GET', '/api/wl/internal/tenants/inconnu/config', { internal: true });
+  ok(r.code === 404, 'config interne par chemin : tenant inconnu = 404');
+
   // deuxième tenant pour l'isolation
   r = await call('POST', '/api/wl/admin/tenants',
     { admin: true, body: { name: 'Autre Marque', ownerEmail: 'autre@exemple.fr', pricePerAccountEur: 7 } });
@@ -104,6 +128,24 @@ function ok(cond, label) { assert(cond, label); passed++; console.log('OK -', la
     { email: 'client@exemple.fr', body: { defaultLang: 'fr' } });
   ok(r.code === 200 && r.json.tenant.defaultLang === 'fr', 'propriétaire remet le français');
 
+  // texte d'invitation : défaut par langue, édition propriétaire, limites
+  r = await call('GET', '/api/wl/public/monsterea');
+  ok(typeof r.json.inviteText === 'string' && r.json.inviteText.includes('Bienvenue'),
+     'branding public : texte d\'invitation par défaut (FR)');
+  r = await call('PATCH', '/api/wl/me/tenants/' + monster.id,
+    { email: 'client@exemple.fr', body: { inviteText: 'Rejoins mon équipe, installe l\'app et branche ton MT5.' } });
+  ok(r.code === 200 && r.json.tenant.inviteText.includes('Rejoins mon équipe'),
+     'propriétaire personnalise le texte d\'invitation');
+  r = await call('GET', '/api/wl/public/monsterea');
+  ok(r.json.inviteText.includes('Rejoins mon équipe'), 'texte personnalisé visible dans le branding public');
+  r = await call('PATCH', '/api/wl/me/tenants/' + monster.id,
+    { email: 'client@exemple.fr', body: { inviteText: 'x'.repeat(2001) } });
+  ok(r.code === 400 && wl._store.tenants.get(monster.id).inviteText.includes('Rejoins'),
+     'texte d\'invitation trop long refusé, valeur intacte');
+  r = await call('PATCH', '/api/wl/me/tenants/' + monster.id,
+    { email: 'client@exemple.fr', body: { inviteText: '' } });
+  ok(r.code === 200 && r.json.tenant.inviteText === null, 'texte vidé = retour au défaut');
+
   // isolation propriétaire
   r = await call('GET', '/api/wl/me/tenants', { email: 'client@exemple.fr' });
   ok(r.json.tenants.length === 1 && r.json.tenants[0].slug === 'monsterea',
@@ -129,7 +171,7 @@ function ok(cond, label) { assert(cond, label); passed++; console.log('OK -', la
   // invitation + acceptation
   r = await call('POST', '/api/wl/me/tenants/' + monster.id + '/invitations',
     { email: 'client@exemple.fr', body: { email: 'ami@exemple.fr' } });
-  ok(r.code === 201 && r.json.inviteUrl.includes('monsterea.edgefx.fr/invite/'), 'invitation créée avec lien');
+  ok(r.code === 201 && r.json.inviteUrl.includes('edgefx.fr/wl/monsterea/invite/'), 'invitation créée avec lien (page servie par edgefx.fr)');
   const token = r.json.inviteUrl.split('/invite/')[1];
   const invId = r.json.invitation.id;
   ok(!JSON.stringify([...wl._store.invitations.values()]).includes(token), 'token invitation stocké haché seulement');
@@ -139,6 +181,63 @@ function ok(cond, label) { assert(cond, label); passed++; console.log('OK -', la
   r = await call('POST', '/api/wl/invitations/accept',
     { body: { token, email: 'ami@exemple.fr' } });
   ok(r.code === 404, 'invitation à usage unique');
+
+  // ---- page d'invitation à la marque (HTML servie par edgefx.fr) ----
+  r = await call('POST', '/api/wl/me/tenants/' + monster.id + '/invitations',
+    { email: 'client@exemple.fr', body: {} });
+  const token2 = r.json.inviteUrl.split('/invite/')[1];
+  r = await call('GET', '/wl/monsterea/invite/' + token2);
+  ok(r.code === 200 && r.raw.includes('Monster EA Pro') && r.raw.includes('Bienvenue'),
+     'page d\'invitation : marque + texte par défaut affichés');
+  ok(!r.raw.includes('cle-de-test'), 'page d\'invitation sans aucun secret');
+  r = await call('GET', '/wl/monsterea/invite/token-invalide');
+  ok(r.code === 404 && r.raw.includes('invalide'), 'page d\'invitation : token invalide = page d\'erreur à la marque');
+  r = await call('GET', '/wl/inconnu/invite/' + token2);
+  ok(r.code === 404, 'page d\'invitation : tenant inconnu = 404');
+
+  // ---- code d'accès moteur à usage unique (flux de connexion app-core) ----
+  r = await call('POST', '/api/wl/me/access-code', { body: { tenant: 'monsterea' } });
+  ok(r.code === 401, 'émission de code refusée sans connexion edgefx.fr');
+  r = await call('POST', '/api/wl/me/access-code',
+    { email: 'etranger@exemple.fr', body: { tenant: 'monsterea' } });
+  ok(r.code === 403, 'émission de code refusée pour un compte sans accès au tenant');
+  r = await call('POST', '/api/wl/me/access-code',
+    { email: 'ami@exemple.fr', body: { tenant: 'monsterea' } });
+  ok(r.code === 201 && r.json.role === 'member' && !!r.json.accessCode.code,
+     'membre accepté : code d\'accès émis');
+  const codeAmi = r.json.accessCode.code;
+  ok(!JSON.stringify([...wl._store.access_codes.values()]).includes(codeAmi),
+     'code d\'accès stocké haché seulement');
+  r = await call('POST', '/api/wl/internal/session/exchange',
+    { body: { slug: 'monsterea', code: codeAmi } });
+  ok(r.code === 403, 'échange refusé sans secret interne');
+  r = await call('POST', '/api/wl/internal/session/exchange',
+    { internal: true, body: { slug: 'autre-marque', code: codeAmi } });
+  ok(r.code === 403, 'échange refusé pour un mauvais tenant');
+  r = await call('POST', '/api/wl/internal/session/exchange',
+    { internal: true, body: { slug: 'monsterea', code: codeAmi } });
+  ok(r.code === 200 && r.json.email === 'ami@exemple.fr' && r.json.role === 'member'
+     && r.json.access.granted === true, 'échange réussi après le refus mauvais tenant (code non consommé)');
+  r = await call('POST', '/api/wl/internal/session/exchange',
+    { internal: true, body: { slug: 'monsterea', code: codeAmi } });
+  ok(r.code === 409, 'code à usage unique : réutilisation refusée');
+  r = await call('POST', '/api/wl/me/access-code',
+    { email: 'client@exemple.fr', body: { tenant: 'monsterea' } });
+  ok(r.code === 201 && r.json.role === 'owner', 'propriétaire : code émis avec rôle owner');
+  const codeOwner = r.json.accessCode.code;
+  r = await call('POST', '/api/wl/internal/session/exchange',
+    { internal: true, body: { slug: 'monsterea', code: codeOwner } });
+  ok(r.code === 200 && r.json.role === 'owner', 'échange propriétaire : rôle owner confirmé');
+  // vérification interne rôle/accès
+  r = await call('POST', '/api/wl/internal/access',
+    { internal: true, body: { slug: 'monsterea', email: 'client@exemple.fr' } });
+  ok(r.json.role === 'owner' && r.json.access === true, 'interne access : propriétaire reconnu');
+  r = await call('POST', '/api/wl/internal/access',
+    { internal: true, body: { slug: 'monsterea', email: 'ami@exemple.fr' } });
+  ok(r.json.role === 'member' && r.json.access === true, 'interne access : membre reconnu');
+  r = await call('POST', '/api/wl/internal/access',
+    { internal: true, body: { slug: 'monsterea', email: 'personne@exemple.fr' } });
+  ok(r.json.role === 'none' && r.json.access === false, 'interne access : inconnu = aucun accès');
 
   // comptes MT5 + compteur facture 7 €
   for (let i = 0; i < 3; i++) {
@@ -210,6 +309,17 @@ function ok(cond, label) { assert(cond, label); passed++; console.log('OK -', la
   ok(r.code === 403, 'invitations bloquées en suspension');
   r = await call('GET', '/api/wl/me/tenants/' + monster.id + '/accounts', { email: 'client@exemple.fr' });
   ok(r.code === 200 && r.json.accounts.length === 4, 'comptes existants toujours lisibles en suspension');
+  r = await call('GET', '/api/wl/internal/tenants/monsterea/config', { internal: true });
+  ok(r.code === 200 && r.json.tenant.status === 'suspended' && r.json.tenant.newOpensBlocked === true
+     && r.json.tickerallKey === 'cle-de-test-locale-123456',
+     'config interne en suspension : statut + blocage nouvelles ouvertures transmis, clé toujours fournie au moteur (positions gérées)');
+  r = await call('POST', '/api/wl/me/access-code',
+    { email: 'ami@exemple.fr', body: { tenant: 'monsterea' } });
+  const codeSusp = r.json.accessCode && r.json.accessCode.code;
+  r = await call('POST', '/api/wl/internal/session/exchange',
+    { internal: true, body: { slug: 'monsterea', code: codeSusp } });
+  ok(r.code === 200 && r.json.access.granted === true && r.json.access.newOpensBlocked === true,
+     'échange en suspension : accès accordé (gestion des positions), nouvelles ouvertures signalées bloquées');
 
   // audit
   r = await call('GET', '/api/wl/admin/tenants/' + monster.id + '/audit', { admin: true });

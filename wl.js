@@ -8,7 +8,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
-const COLLECTIONS = ['tenants','tenant_users','mt5_accounts','invitations','usage_daily','invoices','audit_log','app_kv'];
+const COLLECTIONS = ['tenants','tenant_users','mt5_accounts','invitations','usage_daily','invoices','audit_log','app_kv','access_codes'];
 const DEMO_CAP = 5;
 const STATUSES = ['preparation','trial','active','suspended'];
 const LANGS = ['fr','en'];
@@ -46,8 +46,18 @@ function createWhiteLabel(opts){
     const enc = Buffer.concat([cipher.update(String(plain), 'utf8'), cipher.final()]);
     return ['v1', iv.toString('base64url'), cipher.getAuthTag().toString('base64url'), enc.toString('base64url')].join('.');
   }
-  // Pas de fonction de déchiffrement exposée par l'API : la clé ne ressort jamais.
-  // L'app-core la récupérera via l'endpoint interne authentifié (Phase 2).
+  // Déchiffrement INTERNE uniquement : utilisé par le seul endpoint interne
+  // app-core (secret serveur WL_INTERNAL_SECRET). Aucune route publique ou
+  // admin ne renvoie jamais la clé en clair (l'admin ne voit qu'un booléen).
+  function decryptSecret(enc){
+    try {
+      const parts = String(enc || '').split('.');
+      if (parts.length !== 4 || parts[0] !== 'v1') return null;
+      const decipher = crypto.createDecipheriv('aes-256-gcm', encKey, Buffer.from(parts[1], 'base64url'));
+      decipher.setAuthTag(Buffer.from(parts[2], 'base64url'));
+      return Buffer.concat([decipher.update(Buffer.from(parts[3], 'base64url')), decipher.final()]).toString('utf8');
+    } catch(e) { return null; }
+  }
 
   // ---------- stockage ----------
   const db = { mode: databaseUrl ? 'postgres' : 'file-fallback', error: null, pool: null };
@@ -121,6 +131,45 @@ function createWhiteLabel(opts){
     return store.tenants.get(idOrSlug) ||
       [...store.tenants.values()].find(t => t.slug === idOrSlug) || null;
   }
+  // Résolution par sous-domaine : « monsterea.edgefx.fr » → slug « monsterea »
+  function findTenantByHost(host){
+    const label = String(host || '').split('.')[0].toLowerCase();
+    return label ? findTenant(label) : null;
+  }
+  // Texte d'invitation : personnalisé par le propriétaire, sinon défaut par langue
+  const INVITE_TEXT_DEFAULTS = {
+    fr: 'Bienvenue ! Installe l\'application, connecte-toi avec ton adresse e-mail, puis branche ton compte MT5 (serveur, login et mot de passe de ton broker). Tes identifiants MT5 ne sont jamais visibles par le propriétaire de l\'application. Le trading comporte un risque de perte.',
+    en: 'Welcome! Install the app, sign in with your email address, then connect your MT5 account (your broker\'s server, login and password). Your MT5 credentials are never visible to the app owner. Trading involves a risk of loss.' };
+  function inviteTextOf(t){
+    const custom = String(t.inviteText || '').trim();
+    if (custom) return custom;
+    return INVITE_TEXT_DEFAULTS[validLang(t.defaultLang) || 'fr'];
+  }
+  function validInviteText(v){
+    if (v === null || v === '') return null; // retour au texte par défaut
+    const s = String(v);
+    return s.length <= 2000 ? s : undefined; // undefined = invalide
+  }
+  // Rôle d'un e-mail vis-à-vis d'un tenant : propriétaire / membre / aucun
+  function roleOf(t, email){
+    const e = String(email || '').toLowerCase();
+    if (!e) return 'none';
+    if (t.ownerEmail && t.ownerEmail === e) return 'owner';
+    const u = [...store.tenant_users.values()].find(x => x.tenantId === t.id && x.email === e);
+    if (u && u.status === 'active') return 'member';
+    return 'none';
+  }
+  // Code d'accès moteur à usage unique (voir flux documenté plus bas) :
+  // seul le hash est stocké, expiration 10 minutes.
+  async function issueAccessCode(t, email, role){
+    const code = crypto.randomBytes(24).toString('base64url');
+    const rec = { id: uid('acc'), tenantId: t.id, email: String(email).toLowerCase(), role,
+      codeHash: sha256(code), status: 'pending', createdAt: nowIso(),
+      expiresAt: new Date(Date.now() + 10 * 60 * 1000).toISOString(), usedAt: null };
+    await put('access_codes', rec);
+    return { code, expiresAt: rec.expiresAt,
+      appUrl: 'https://' + t.slug + '.edgefx.fr/wl-auth?code=' + code };
+  }
   function tenantAccounts(tenantId){ return [...store.mt5_accounts.values()].filter(a => a.tenantId === tenantId); }
   function liveCount(tenantId){ return tenantAccounts(tenantId).filter(a => a.kind === 'live' && a.status !== 'disabled').length; }
   function demoCount(tenantId){ return tenantAccounts(tenantId).filter(a => a.kind === 'demo' && a.status !== 'disabled').length; }
@@ -148,7 +197,7 @@ function createWhiteLabel(opts){
     const t = { id: uid('ten'), slug: 'monsterea', name: 'Monster EA', color: '#22e06c',
       logoUrl: '/wl-assets/monster-ea-logo.webp', ownerEmail: null,
       pricePerAccountEur: 7, minMonthlyEur: 0, quotaLiveAccounts: 10, slotsLiveAccounts: 10,
-      defaultLang: 'fr',
+      defaultLang: 'fr', inviteText: null,
       strategies: ['burst-gold','aura','forex-burst'], status: 'preparation',
       tickerallKeyEnc: null, createdAt: nowIso(), note: 'En préparation : propriétaire et clé TickerAll à renseigner dans le superadmin.' };
     await put('tenants', t);
@@ -176,6 +225,58 @@ function createWhiteLabel(opts){
         try { resolve(d ? JSON.parse(d) : {}); } catch(e){ resolve(null); } });
     });
   }
+  function escHtml(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+  function sendHtml(res, code, html){
+    res.writeHead(code, {'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});
+    res.end(html);
+  }
+  // Page d'invitation publique à la marque, servie par edgefx.fr
+  // (route /wl/:slug/invite/:token) : c'est edgefx.fr qui connaît le branding,
+  // le texte du propriétaire et l'état de l'invitation ; app-core ne sert que
+  // l'app elle-même, rejointe via le code d'accès à usage unique émis à
+  // l'acceptation.
+  function invitePageHtml(t, inv, token){
+    const lang = validLang(t.defaultLang) || 'fr';
+    const L = lang === 'en' ? {
+      install: 'You are invited to join', email: 'Your email address', consent: 'I agree that my MT5 account will be connected to this app and managed according to its settings.',
+      accept: 'Accept the invitation and open the app', open: 'Open the app', invalid: 'This invitation link is invalid, expired or already used.',
+      done: 'Invitation accepted. Use this button right away (link valid 10 minutes):' }
+    : { install: 'Tu es invité à rejoindre', email: 'Ton adresse e-mail', consent: 'J\'accepte que mon compte MT5 soit connecté à cette application et géré selon ses réglages.',
+      accept: 'Accepter l\'invitation et ouvrir l\'application', open: 'Ouvrir l\'application', invalid: 'Ce lien d\'invitation est invalide, expiré ou déjà utilisé.',
+      done: 'Invitation acceptée. Utilise ce bouton tout de suite (lien valable 10 minutes) :' };
+    const head = '<!doctype html><html lang="' + lang + '"><head><meta charset="utf-8">'
+      + '<meta name="viewport" content="width=device-width,initial-scale=1">'
+      + '<title>' + escHtml(t.name) + '</title></head>'
+      + '<body style="margin:0;background:#0b0b0d;color:#f2f2f2;font-family:Arial,Helvetica,sans-serif">'
+      + '<main style="max-width:520px;margin:0 auto;padding:36px 20px;text-align:center">';
+    const logo = t.logoDataUrl || t.logoUrl;
+    const brand = (logo ? '<img src="' + escHtml(logo) + '" alt="" style="width:96px;height:96px;object-fit:cover;border-radius:24px">' : '')
+      + '<h1 style="margin:16px 0 4px;font-size:30px">' + escHtml(t.name) + '</h1>'
+      + '<p style="color:#aaa;margin:0 0 20px">' + escHtml(L.install) + ' ' + escHtml(t.name) + '</p>'
+      + '<p style="line-height:1.6;color:#ddd;text-align:left;background:#151518;border-radius:14px;padding:16px">'
+      + escHtml(inviteTextOf(t)).replace(/\n/g, '<br>') + '</p>';
+    if (!inv) return head + brand
+      + '<p style="background:#2a1215;border-radius:14px;padding:16px;color:#ffb3ba">' + escHtml(L.invalid) + '</p></main></body></html>';
+    return head + brand
+      + '<form id="f" style="text-align:left;margin-top:20px">'
+      + '<label style="display:block;font-size:13px;color:#aaa;margin-bottom:6px">' + escHtml(L.email) + '</label>'
+      + '<input id="em" type="email" required value="' + escHtml(inv.email || '') + '" style="width:100%;box-sizing:border-box;padding:13px;border-radius:12px;border:1px solid #333;background:#151518;color:#fff;font-size:16px">'
+      + '<label style="display:flex;gap:10px;align-items:flex-start;margin:16px 0;font-size:13px;color:#ccc;line-height:1.5">'
+      + '<input id="cs" type="checkbox" required style="margin-top:3px"><span>' + escHtml(L.consent) + '</span></label>'
+      + '<button type="submit" style="width:100%;padding:15px;border:0;border-radius:13px;background:' + escHtml(t.color || '#22e06c')
+      + ';color:#04150a;font-weight:800;font-size:16px;cursor:pointer">' + escHtml(L.accept) + '</button>'
+      + '<p id="msg" style="font-weight:700"></p></form>'
+      + '<script>document.getElementById("f").addEventListener("submit",function(e){e.preventDefault();'
+      + 'fetch("/api/wl/invitations/accept",{method:"POST",headers:{"Content-Type":"application/json"},'
+      + 'body:JSON.stringify({token:' + JSON.stringify(token) + ',email:document.getElementById("em").value,consent:document.getElementById("cs").checked})})'
+      + '.then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error||r.status);return d;});})'
+      + '.then(function(d){document.getElementById("f").innerHTML="<p>" + ' + JSON.stringify(L.done) + ' + "</p>"'
+      + '+"<a href=\\""+d.appAccess.appUrl+"\\" style=\\"display:block;padding:15px;border-radius:13px;background:'
+      + escHtml(t.color || '#22e06c') + ';color:#04150a;font-weight:800;text-decoration:none\\">" + ' + JSON.stringify(L.open) + ' + "</a>";})'
+      + '.catch(function(err){document.getElementById("msg").textContent=err.message;});});</script>'
+      + '</main></body></html>';
+  }
+
   function isInternal(req){
     if (!internalSecret || internalSecret.length < 16) return false;
     const given = String(req.headers['x-edgefx-internal'] || '');
@@ -241,6 +342,16 @@ function createWhiteLabel(opts){
       });
       return true;
     }
+    // ---- public : page d'invitation à la marque (HTML, servie par edgefx.fr) ----
+    const pm = p.match(/^\/wl\/([a-z0-9-]+)\/invite\/([A-Za-z0-9_-]+)$/);
+    if (pm && method === 'GET') {
+      const t = findTenant(pm[1]);
+      if (!t) { res.writeHead(404, {'Content-Type':'text/plain; charset=utf-8'}); res.end('application introuvable'); return true; }
+      let inv = [...store.invitations.values()].find(i => i.tokenHash === sha256(pm[2]) && i.tenantId === t.id);
+      if (inv && (inv.status !== 'pending' || new Date(inv.expiresAt) < new Date())) inv = null;
+      sendHtml(res, inv ? 200 : 404, invitePageHtml(t, inv, pm[2]));
+      return true;
+    }
     if (!p.startsWith('/api/wl/')) return false;
 
     // ---- public : branding d'une marque (page d'installation PWA) ----
@@ -250,6 +361,7 @@ function createWhiteLabel(opts){
       if (!t) { send(res, 404, {error:'application introuvable'}); return true; }
       send(res, 200, { slug: t.slug, name: t.name, color: t.color, logoUrl: t.logoUrl,
         logoDataUrl: t.logoDataUrl || null, status: t.status, strategies: t.strategies,
+        inviteText: inviteTextOf(t),
         defaultLang: validLang(t.defaultLang) || 'fr' });
       return true;
     }
@@ -272,9 +384,94 @@ function createWhiteLabel(opts){
       inv.status = 'accepted'; inv.acceptedBy = email; inv.acceptedAt = nowIso();
       await put('invitations', inv);
       await audit(email, 'invitation.accept', t.id, email);
+      // L'acceptation émet directement le code d'accès moteur à usage unique :
+      // la page d'invitation s'en sert pour le bouton « Ouvrir l'application ».
+      const appAccess = await issueAccessCode(t, email, 'member');
       send(res, 200, { ok: true, tenant: { slug: t.slug, name: t.name, color: t.color, logoUrl: t.logoUrl,
           defaultLang: validLang(t.defaultLang) || 'fr' },
+        appAccess,
         next: 'connecter le compte MT5 dans l\'application ' + t.name });
+      return true;
+    }
+
+    // ---- interne app-core : CONFIG COMPLÈTE d'un tenant (secret serveur
+    // WL_INTERNAL_SECRET uniquement, en-tête x-edgefx-internal). C'est le SEUL
+    // endroit où la clé TickerAll ressort, déchiffrée, pour le moteur. ----
+    function tenantConfig(t){
+      return { tenant: { id: t.id, slug: t.slug, name: t.name, color: t.color,
+          logoUrl: t.logoUrl, logoDataUrl: t.logoDataUrl || null,
+          defaultLang: validLang(t.defaultLang) || 'fr', inviteText: inviteTextOf(t),
+          status: t.status, newOpensBlocked: t.status === 'suspended' || t.status === 'preparation',
+          strategies: t.strategies, slotsLiveAccounts: slotsOf(t),
+          quotaMaxLiveAccounts: Math.max(0, parseInt(t.quotaLiveAccounts, 10) || 0),
+          ownerEmail: t.ownerEmail, publicUrl: 'https://' + t.slug + '.edgefx.fr' },
+        tickerallKey: t.tickerallKeyEnc ? decryptSecret(t.tickerallKeyEnc) : null,
+        tickerallKeyConfigured: !!t.tickerallKeyEnc };
+    }
+    m = p.match(/^\/api\/wl\/internal\/tenants\/([^/]+)\/config$/);
+    if (m && method === 'GET') {
+      if (!isInternal(req)) { send(res, 403, {error:'secret interne invalide'}); return true; }
+      const t = findTenant(decodeURIComponent(m[1]));
+      if (!t) { send(res, 404, {error:'tenant introuvable'}); return true; }
+      send(res, 200, tenantConfig(t));
+      return true;
+    }
+    if (p === '/api/wl/internal/config' && method === 'GET') {
+      if (!isInternal(req)) { send(res, 403, {error:'secret interne invalide'}); return true; }
+      const t = (query && query.get('slug')) ? findTenant(query.get('slug'))
+        : findTenantByHost(query && (query.get('host') || query.get('subdomain')));
+      if (!t) { send(res, 404, {error:'tenant introuvable'}); return true; }
+      send(res, 200, tenantConfig(t));
+      return true;
+    }
+    // ---- interne app-core : rôle/accès d'un e-mail pour un tenant ----
+    if (p === '/api/wl/internal/access' && method === 'POST') {
+      if (!isInternal(req)) { send(res, 403, {error:'secret interne invalide'}); return true; }
+      const b = await readBody(req);
+      const t = b && findTenant(b.slug || b.tenantId);
+      if (!t) { send(res, 404, {error:'tenant introuvable'}); return true; }
+      const role = roleOf(t, b.email);
+      send(res, 200, { email: String(b.email || '').toLowerCase(), role,
+        access: role !== 'none' && t.status !== 'preparation',
+        tenantStatus: t.status, newOpensBlocked: t.status === 'suspended' || t.status === 'preparation' });
+      return true;
+    }
+    // ---- interne app-core : échange d'un code d'accès à usage unique ----
+    // Flux de connexion retenu (la session edgefx.fr est un cookie hôte-seul
+    // adossé à une Map mémoire de server.js : non transportable vers le
+    // sous-domaine/domaine d'app-core, et non signée) :
+    //  1. l'utilisateur connecté sur edgefx.fr (ou venant d'accepter une
+    //     invitation) obtient un code à usage unique, 10 min, hash stocké ;
+    //  2. l'app du tenant reçoit le code (lien /wl-auth?code=…) ;
+    //  3. app-core appelle cet endpoint serveur-à-serveur, le code est
+    //     consommé, edgefx.fr renvoie e-mail + rôle + statut d'accès ;
+    //  4. app-core crée SA session moteur à partir de cette réponse.
+    if (p === '/api/wl/internal/session/exchange' && method === 'POST') {
+      if (!isInternal(req)) { send(res, 403, {error:'secret interne invalide'}); return true; }
+      const b = await readBody(req);
+      if (!b || !b.code) { send(res, 400, {error:'code requis'}); return true; }
+      const rec = [...store.access_codes.values()].find(c => c.codeHash === sha256(b.code));
+      if (!rec) { send(res, 404, {error:'code introuvable'}); return true; }
+      const t = findTenant(rec.tenantId);
+      const asked = b.slug || b.tenantId;
+      if (asked && (!t || (asked !== t.slug && asked !== t.id))) {
+        send(res, 403, {error:'code émis pour un autre tenant'}); return true; } // non consommé
+      if (!t) { send(res, 404, {error:'tenant introuvable'}); return true; }
+      if (rec.status !== 'pending') { send(res, 409, {error:'code déjà utilisé'}); return true; }
+      if (new Date(rec.expiresAt) < new Date()) { send(res, 410, {error:'code expiré'}); return true; }
+      if (t.status === 'preparation') { send(res, 403, {error:'application en préparation'}); return true; }
+      const role = roleOf(t, rec.email); // revérifié au moment de l'échange (révocation entre-temps)
+      if (role === 'none') { send(res, 403, {error:'accès révoqué ou inexistant pour ce tenant'}); return true; }
+      rec.status = 'used'; rec.usedAt = nowIso();
+      await put('access_codes', rec);
+      await audit(rec.email, 'access-code.exchange', t.id, 'rôle ' + role);
+      send(res, 200, { ok: true, email: rec.email, role,
+        tenant: { slug: t.slug, name: t.name, color: t.color, logoUrl: t.logoUrl,
+          defaultLang: validLang(t.defaultLang) || 'fr', status: t.status,
+          newOpensBlocked: t.status === 'suspended', strategies: t.strategies,
+          slotsLiveAccounts: slotsOf(t) },
+        access: { granted: true, tenantStatus: t.status,
+          newOpensBlocked: t.status === 'suspended' } });
       return true;
     }
 
@@ -316,6 +513,8 @@ function createWhiteLabel(opts){
           slotsLiveAccounts: b.slotsLiveAccounts !== undefined
             ? Math.min(quotaNew, Math.max(0, parseInt(b.slotsLiveAccounts, 10) || 0)) : quotaNew,
           defaultLang: validLang(b.defaultLang) || 'fr',
+          inviteText: b.inviteText !== undefined && validInviteText(b.inviteText) !== undefined
+            ? validInviteText(b.inviteText) : null,
           strategies: Array.isArray(b.strategies) ? b.strategies.slice(0, 12).map(String) : [],
           status: 'preparation', tickerallKeyEnc: null, createdAt: nowIso() };
         await put('tenants', t);
@@ -342,6 +541,11 @@ function createWhiteLabel(opts){
           if (b.slotsLiveAccounts !== undefined) // jamais au-dessus du plafond superadmin
             t.slotsLiveAccounts = Math.min(Math.max(0, parseInt(t.quotaLiveAccounts, 10) || 0),
               Math.max(0, parseInt(b.slotsLiveAccounts, 10) || 0));
+          if (b.inviteText !== undefined) {
+            const it = validInviteText(b.inviteText);
+            if (it === undefined) { send(res, 400, {error:'texte d\'invitation trop long (2000 caractères max)'}); return true; }
+            t.inviteText = it;
+          }
           if (Array.isArray(b.strategies)) t.strategies = b.strategies.slice(0, 12).map(String);
           if (b.status !== undefined) {
             if (!STATUSES.includes(b.status)) { send(res, 400, {error:'statut invalide'}); return true; }
@@ -419,6 +623,21 @@ function createWhiteLabel(opts){
     // ---- propriétaire (espace client) : isolation stricte par ownerEmail ----
     if (p.startsWith('/api/wl/me/')) {
       if (!auth.email) { send(res, 401, {error:'connexion requise'}); return true; }
+      // émission d'un code d'accès moteur (propriétaire OU membre accepté) :
+      // l'utilisateur connecté sur edgefx.fr l'utilise pour ouvrir l'app du
+      // tenant, app-core l'échange via /api/wl/internal/session/exchange.
+      if (p === '/api/wl/me/access-code' && method === 'POST') {
+        const b = await readBody(req);
+        const t = b && findTenant(b.tenant || b.slug || b.tenantId);
+        if (!t) { send(res, 404, {error:'application introuvable'}); return true; }
+        const role = roleOf(t, auth.email);
+        if (role === 'none') { send(res, 403, {error:'aucun accès à cette application pour ce compte'}); return true; }
+        if (t.status === 'preparation') { send(res, 403, {error:'application en préparation'}); return true; }
+        const ac = await issueAccessCode(t, auth.email, role);
+        await audit(auth.email, 'access-code.issue', t.id, 'rôle ' + role);
+        send(res, 201, { ok: true, accessCode: ac, tenant: { slug: t.slug, name: t.name }, role });
+        return true;
+      }
       const mine = [...store.tenants.values()].filter(t => t.ownerEmail === auth.email);
       if (p === '/api/wl/me/tenants' && method === 'GET') {
         send(res, 200, { tenants: mine.map(t => ({ ...tenantView(t),
@@ -454,6 +673,11 @@ function createWhiteLabel(opts){
           if (!Number.isInteger(s) || s < 0 || s > q) {
             send(res, 400, {error:'slots invalides : choisis entre 0 et ' + q + ' (plafond fixé par EDGEFX)'}); return true; }
           t.slotsLiveAccounts = s;
+        }
+        if (b.inviteText !== undefined) { // texte de SA page d'invitation
+          const it = validInviteText(b.inviteText);
+          if (it === undefined) { send(res, 400, {error:'texte d\'invitation trop long (2000 caractères max)'}); return true; }
+          t.inviteText = it;
         }
         await put('tenants', t);
         await audit(actor, 'tenant.branding', t.id, t.name);
@@ -504,8 +728,8 @@ function createWhiteLabel(opts){
         await put('invitations', inv);
         await audit(actor, 'invitation.create', t.id, inv.email || 'lien libre');
         send(res, 201, { ok: true, invitation: { id: inv.id, email: inv.email, expiresAt: inv.expiresAt },
-          inviteUrl: 'https://' + t.slug + '.edgefx.fr/invite/' + token,
-          note: 'lien affiché une seule fois, seul son empreinte est stockée' });
+          inviteUrl: 'https://edgefx.fr/wl/' + t.slug + '/invite/' + token,
+          note: 'page d\'invitation à la marque servie par edgefx.fr ; lien affiché une seule fois, seul son empreinte est stockée' });
         return true;
       }
       m = sub.match(/^\/invitations\/([^/]+)$/);

@@ -7,6 +7,7 @@
 //    conteneur, et que la ligne PWA est ajoutée. Ce n'est PAS un navigateur :
 //    le rendu visuel réel reste à valider par Killian après déploiement.
 process.env.WL_DATA_FILE = '/tmp/wl-http-test-' + Date.now() + '.json';
+process.env.WL_INTERNAL_SECRET = 'test-http-internal-secret-99';
 delete process.env.DATABASE_URL;
 const http = require('http');
 const fs = require('fs');
@@ -42,6 +43,20 @@ async function httpPart() {
     r = await fetch(base + '/api/wl/public/http-marque');
     j = await r.json();
     ok(j.defaultLang === 'en', 'HTTP : langue en relue via le branding public');
+    ok(typeof j.inviteText === 'string' && j.inviteText.includes('Welcome'),
+       'HTTP : branding public expose le texte d\'invitation par défaut EN');
+    ok(js.includes('wlInviteText'), 'HTTP : panel servi contient l\'édition du texte d\'invitation');
+    r = await fetch(base + '/api/wl/internal/tenants/monsterea/config');
+    ok(r.status === 403, 'HTTP : config interne refusée sans secret');
+    r = await fetch(base + '/api/wl/internal/tenants/monsterea/config',
+      { headers: { 'x-edgefx-internal': process.env.WL_INTERNAL_SECRET } });
+    j = await r.json();
+    ok(r.status === 200 && j.tenant.slug === 'monsterea' && j.tickerallKey === null
+       && j.tickerallKeyConfigured === false, 'HTTP : config interne OK avec secret (aucune clé posée = null)');
+    r = await fetch(base + '/wl/monsterea/invite/token-invalide');
+    const html = await r.text();
+    ok(r.status === 404 && html.includes('Monster EA') && html.includes('invalide'),
+       'HTTP : page d\'invitation servie par edgefx.fr (erreur à la marque si token invalide)');
   } finally { srv.close(); }
 }
 

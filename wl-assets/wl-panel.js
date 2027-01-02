@@ -225,6 +225,10 @@ function renderClientPanel(sub){
         +'<p class="small muted" style="margin-top:6px">Plafond fixé par EDGEFX : '+esc(t.quotaLiveAccounts)+' compte(s). '
         +'Au-delà de tes slots, les invitations et nouvelles connexions live sont bloquées. '
         +'Ta facture reste calculée sur les comptes live réellement actifs : '+eur(t.pricePerAccountEur)+'/compte/mois.</p></div>'
+        +'<div class="field"><label>Texte de ta page d\'invitation</label>'
+        +'<textarea id="wlInviteText" rows="5" maxlength="2000" placeholder="Texte par défaut si vide : bienvenue, installation de l\'app, connexion MT5, avertissement risque.">'
+        +esc(t.inviteText||'')+'</textarea>'
+        +'<p class="small muted" style="margin-top:6px">Affiché sur la page que tes invités ouvrent depuis leur lien d\'invitation (nom, logo, couleur et langue de ta marque, bouton d\'installation). Vide = texte par défaut dans la langue de ta marque.</p></div>'
         +'<div class="field"><label>Logo (image, 300 Ko max)</label><input id="wlLogo" type="file" accept="image/png,image/jpeg,image/webp"></div>'
         +'<button class="btn solid sm" id="wlSaveBrand">Enregistrer et appliquer</button>'
         +'<p class="small muted" style="margin-top:10px">Appliqué immédiatement à ton application, aucun redéploiement.</p>'
@@ -251,6 +255,7 @@ function renderClientPanel(sub){
         var body={name:document.getElementById('wlName').value,
                   color:document.getElementById('wlColor').value,
                   defaultLang:document.getElementById('wlLang').value,
+                  inviteText:document.getElementById('wlInviteText').value,
                   slotsLiveAccounts:Number(document.getElementById('wlSlots').value)};
         if(logoData)body.logoDataUrl=logoData;
         api('/api/wl/me/tenants/'+t.id,{method:'PATCH',body:JSON.stringify(body)})
