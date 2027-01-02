@@ -136,6 +136,13 @@ const hash = (s) => crypto.createHash('sha256').update(SECRET + s).digest('hex')
 const json = (res, code, obj) => { res.writeHead(code, {'Content-Type':'application/json'}); res.end(JSON.stringify(obj)); };
 const readBody = (req) => new Promise((ok) => { let d=''; req.on('data',c=>d+=c); req.on('end',()=>{ try{ok(JSON.parse(d||'{}'))}catch{ok({})} }); });
 const cookies = (req) => Object.fromEntries((req.headers.cookie||'').split(';').map(s=>s.trim().split('=').map(decodeURIComponent)).filter(p=>p[0]));
+// ---- White labels (Monster EA…) : module séparé wl.js, hooks minimaux ----
+const { createWhiteLabel } = require('./wl');
+const whiteLabel = createWhiteLabel({ secret: SECRET, getAuth: (req) => {
+  const c = cookies(req); const sess = sessions.get(c.edgefx_session);
+  return { admin: isAdminToken(c.edgefx_admin),
+           email: (sess && Date.now() < sess.exp) ? sess.email : null };
+}});
 const validEmail = (e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e||'');
 
 function emailHtml(title, body, code) {
@@ -345,7 +352,7 @@ const server = http.createServer(async (req, res) => {
     return json(res, 200, {ok:true, email, plan:order.plan, product:order.robot,
       expiresAt:order.expiresAt || null});
   }
-  if (p === '/api/health') return json(res, 200, {ok:true, brevo:!!BREVO_API_KEY, sender:SENDER_EMAIL, whop:!!WHOP_API_KEY, nowpayments:!!NOWPAYMENTS_API_KEY, webhookWhop:SITE_URL+'/webhooks/whop', ipnNowpayments:SITE_URL+'/ipn/nowpayments', github:!!GH_TOKEN, licenceVerify:!!process.env.LICENCE_VERIFY_SECRET});
+  if (p === '/api/health') return json(res, 200, {ok:true, brevo:!!BREVO_API_KEY, sender:SENDER_EMAIL, whop:!!WHOP_API_KEY, nowpayments:!!NOWPAYMENTS_API_KEY, webhookWhop:SITE_URL+'/webhooks/whop', ipnNowpayments:SITE_URL+'/ipn/nowpayments', github:!!GH_TOKEN, licenceVerify:!!process.env.LICENCE_VERIFY_SECRET, ...whiteLabel.health()});
   if (p === '/api/admin/status') {
     if (!isAdminToken(cookies(req).edgefx_admin)) return json(res, 401, {error:'admin requis'});
     return json(res, 200, {brevo:!!BREVO_API_KEY, sender:SENDER_EMAIL, accounts:[...accounts.entries()].map(([email,a])=>({email,...a})), emailLog:emailLog.slice(0,50), payments:{whop:!!WHOP_API_KEY,nowpayments:!!NOWPAYMENTS_API_KEY,webhookWhop:SITE_URL+'/webhooks/whop',ipnNowpayments:SITE_URL+'/ipn/nowpayments'}, orders:[...orders.values()].slice(-50), dayEndAck:siteState?siteState.dayEndAck:null, dayEndChecklist:siteState?siteState.dayEndChecklist:null, pushQuietUntil:siteState?siteState.pushQuietUntil:null});
@@ -596,6 +603,10 @@ const server = http.createServer(async (req, res) => {
     if (b.reply !== undefined) q.reply = b.reply;
     saveQuotes();
     return json(res, 200, {ok:true, quote:q});
+  }
+  if (p.startsWith('/api/wl/') || p.startsWith('/wl-assets/')) {
+    try { if (await whiteLabel.handle(req, res, p, url.searchParams)) return; }
+    catch(e) { return json(res, 500, {error:'erreur white label'}); }
   }
   if (p.startsWith('/api/')) return json(res, 404, {error:'route inconnue'});
 
