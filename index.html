@@ -13709,6 +13709,13 @@ if(LANG==='en')applyLang();
  .pwa-card{padding:18px 16px}
  .pwa-actions .btn{flex:1}
 }
+/* v44b : sur PC (grand ecran + pointeur fin), la carte d'installation
+   iPhone n'a aucun sens : masquee completement. Elle reste visible
+   sur mobile (petit ecran ou pointeur tactile, iPhone Safari comme
+   PWA installee) ou l'activation des notifications se fait. */
+@media(min-width:861px) and (hover:hover) and (pointer:fine){
+ .pwa-card{display:none!important}
+}
 /* champs admin : 16px sur mobile, aucun zoom automatique iOS au focus */
 @media(max-width:860px){
  #view-admin input,#view-admin select,#view-admin textarea{font-size:16px}
