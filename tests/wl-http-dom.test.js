@@ -152,8 +152,145 @@ function domPart() {
   ok(pwaCalls.includes('a-whitelabel'), 'DOM PWA : clic sur la ligne → pwaOpenSection45(a-whitelabel)');
 }
 
+/* ---------- DOM : confirmation de sauvegarde superadmin ----------
+   Simule une carte tenant (champs + boutons factices, car le stub ne parse
+   pas innerHTML) et un fetch scénarisé : succès, statut non appliqué par le
+   serveur, et erreur serveur 409. Vérifie le retour visuel exigé par
+   Killian : toast de confirmation nommé, bouton « Enregistré ✓ », et
+   erreur affichée en rouge — jamais d'échec silencieux. */
+async function domSavePart() {
+  for (const k of Object.keys(registry)) delete registry[k];
+  const flush = () => new Promise(r => setTimeout(r, 30));
+
+  const adminShell = new El('div');
+  const adminAside = new El('aside');
+  ['a-quotes', 'a-orders', 'a-clients'].forEach(t => {
+    const b = new El('button'); b.setAttribute('data-tab', t); adminAside.appendChild(b);
+  });
+  adminShell.appendChild(adminAside); adminShell.appendChild(new El('div'));
+  const clientAside = new El('aside');
+  const body = new El('body');
+  body.classList = { contains: () => false, toggle: () => {}, add: () => {}, remove: () => {} };
+
+  const fields = {};
+  ['ownerEmail', 'status', 'pricePerAccountEur', 'quotaLiveAccounts', 'slotsLiveAccounts',
+   'defaultLang', 'minMonthlyEur', 'tickerallKey'].forEach(f => { fields[f] = { value: '1' }; });
+  fields.ownerEmail.value = 'client@exemple.fr';
+  fields.status.value = 'active'; // statut demandé au serveur
+  fields.defaultLang.value = 'fr';
+  fields.tickerallKey.value = ''; // pas de nouvelle clé dans ce scénario
+  const saveBtn = { textContent: 'Enregistrer', disabled: false, style: {}, onclick: null };
+  const invBtn = { textContent: 'Générer la facture du mois', disabled: false, style: {}, onclick: null };
+  const fakeCard = {
+    getAttribute: () => 'ten_test1',
+    querySelector(sel) {
+      if (sel === '[data-act="save"]') return saveBtn;
+      if (sel === '[data-act="invoice"]') return invBtn;
+      if (sel === '[data-act="delkey"]') return null;
+      const m = sel.match(/\[data-f="(.+)"\]/);
+      return m ? fields[m[1]] : null;
+    },
+  };
+  const tenant = { id: 'ten_test1', name: 'Marque Test', publicUrl: 'https://marque-test.edgefx.fr',
+    status: 'trial', liveAccounts: 0, slotsLiveAccounts: 1, quotaLiveAccounts: 5, demoAccounts: 0,
+    users: 0, defaultLang: 'fr', billing: { totalEur: 0, peakLiveAccounts: 0 },
+    pricePerAccountEur: 7, minMonthlyEur: 0, ownerEmail: 'client@exemple.fr',
+    tickerallKeyConfigured: true };
+
+  let patchMode = 'ok';
+  const toastCalls = [];
+  global.window = globalThis;
+  global.document = {
+    readyState: 'complete',
+    documentElement: new El('html'),
+    body,
+    querySelector(sel) {
+      if (sel === '#view-admin .side') return adminAside;
+      if (sel === '#view-client .side') return clientAside;
+      return null;
+    },
+    getElementById(id) {
+      if (registry[id]) return registry[id];
+      if (KNOWN_IDS.includes(id)) { const e = new El('div'); e.id = id; return e; }
+      return null;
+    },
+    createElement(tag) { return new El(tag); },
+    addEventListener() {},
+  };
+  global.addEventListener = () => {};
+  global.tab = () => {};
+  global.toast = m => toastCalls.push(m);
+  global.MutationObserver = class { observe() {} disconnect() {} };
+  global.fetch = (p, opts) => {
+    const method = (opts && opts.method) || 'GET';
+    const resp = (okRes, status, data) => Promise.resolve({ ok: okRes, status,
+      json: () => Promise.resolve(data) });
+    if (p === '/api/wl/admin/tenants' && method === 'GET') return resp(true, 200, { tenants: [tenant] });
+    if (p.indexOf('/api/wl/admin/tenants/') === 0 && method === 'PATCH') {
+      if (patchMode === 'ok')
+        return resp(true, 200, { ok: true, tenant: Object.assign({}, tenant, { status: fields.status.value }) });
+      if (patchMode === 'mismatch') // 200 mais le statut renvoyé n'est pas celui demandé
+        return resp(true, 200, { ok: true, tenant: Object.assign({}, tenant, { status: 'trial' }) });
+      return resp(false, 409, { error: 'activation impossible : il manque la clé TickerAll' });
+    }
+    return resp(true, 200, { tenants: [] });
+  };
+  const listEl = global.document.getElementById('wlAdminList');
+  listEl.querySelectorAll = sel => (sel === '[data-wl-tenant]' ? [fakeCard] : []);
+  const realInterval = global.setInterval;
+  global.setInterval = () => 0;
+  const code = fs.readFileSync(path.join(__dirname, '..', 'wl-assets', 'wl-panel.js'), 'utf8');
+  eval(code);
+  global.setInterval = realInterval;
+
+  const wlBtn = adminAside.children.find(c => c.getAttribute && c.getAttribute('data-tab') === 'a-whitelabel');
+  ok(!!wlBtn, 'DOM save : bouton white label injecté');
+  wlBtn.onclick(); // → loadAdmin() : la carte factice reçoit ses handlers
+  await flush();
+  ok(typeof saveBtn.onclick === 'function', 'DOM save : handler « Enregistrer » attaché à la carte tenant');
+
+  // 1) Succès : toast nommé + bouton « Enregistré ✓ »
+  saveBtn.onclick();
+  await flush();
+  ok(toastCalls.some(t => t.includes('✅') && t.includes('Marque Test')),
+     'DOM save : sauvegarde réussie → toast « ✅ Tenant enregistré : Marque Test »');
+  ok(saveBtn.textContent.includes('Enregistré ✓'),
+     'DOM save : bouton passé à « Enregistré ✓ » après la réponse serveur');
+
+  // 2) Statut non appliqué par le serveur : traité comme une erreur, en rouge
+  saveBtn.textContent = 'Enregistrer'; saveBtn.disabled = false;
+  patchMode = 'mismatch';
+  saveBtn.onclick();
+  await flush();
+  const errEl1 = registry['wlToast'];
+  ok(!!errEl1 && errEl1.textContent.includes('n\'a pas appliqué le statut'),
+     'DOM save : statut renvoyé différent du demandé → erreur affichée, pas de confirmation');
+  ok(errEl1 && errEl1.style.background === '#c81e25',
+     'DOM save : erreur de statut affichée en rouge');
+  ok(saveBtn.textContent === 'Enregistrer' && saveBtn.disabled === false,
+     'DOM save : bouton restauré après l\'erreur de statut');
+
+  // 3) Erreur serveur 409 : message exact affiché en rouge, jamais silencieux
+  const successesBefore = toastCalls.length;
+  patchMode = 'err';
+  saveBtn.onclick();
+  await flush();
+  const errEl2 = registry['wlToast'];
+  ok(!!errEl2 && errEl2.textContent.includes('activation impossible : il manque la clé TickerAll'),
+     'DOM save : erreur serveur 409 affichée en clair avec son message exact');
+  ok(errEl2 && errEl2.style.background === '#c81e25',
+     'DOM save : erreur serveur affichée en rouge');
+  ok(toastCalls.length === successesBefore,
+     'DOM save : aucun toast de succès émis quand le serveur refuse');
+  ok(saveBtn.textContent === 'Enregistrer' && saveBtn.disabled === false,
+     'DOM save : bouton restauré après l\'erreur serveur');
+
+  for (const k of Object.keys(registry)) delete registry[k];
+}
+
 (async () => {
   await httpPart();
+  await domSavePart();
   domPart();
   console.log('\n' + passed + ' tests HTTP/DOM white label OK');
 })().catch(e => { console.error('ÉCHEC:', e.message); process.exit(1); });

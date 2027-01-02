@@ -12,6 +12,59 @@ function api(path,opts){
 }
 var STATUS_FR={preparation:'En préparation',trial:'Essai',active:'Active',suspended:'Suspendue (nouvelles ouvertures bloquées)'};
 
+/* ===== Confirmations de sauvegarde =====
+   Avant : les handlers écrivaient un petit texte discret (msg / wlBrandMsg)
+   que Killian ne voyait pas — aucune preuve que l'enregistrement avait
+   réussi, et un échec pouvait passer inaperçu. Maintenant, pour CHAQUE
+   sauvegarde (superadmin comme espace client) :
+   - le bouton passe en « Enregistrement… » (désactivé) pendant l'appel,
+   - la confirmation n'arrive QU'APRÈS la réponse du serveur, et seulement
+     si le serveur renvoie bien l'état demandé (statut du tenant, clé
+     configurée/révoquée, slots du client) — sinon c'est traité en erreur,
+   - succès : toast bien visible (le toast maison d'edgefx.fr, design
+     noir/blanc, quand il est disponible) + bouton « Enregistré ✓ »,
+   - erreur : panneau ROUGE avec le message exact du serveur + bouton
+     restauré. Jamais d'échec silencieux. */
+var wlToastTimer=null;
+function wlToastEl(){
+  var el=document.getElementById('wlToast');
+  if(el)return el;
+  el=document.createElement('div');
+  el.id='wlToast';el.setAttribute('role','alert');
+  el.style.cssText='position:fixed;left:50%;top:96px;transform:translate(-50%,-24px);'
+    +'opacity:0;visibility:hidden;z-index:600;font-weight:800;font-size:15px;'
+    +'padding:15px 24px;border-radius:15px;box-shadow:0 18px 50px rgba(0,0,0,.35);'
+    +'transition:.35s cubic-bezier(.2,.8,.2,1);max-width:calc(100vw - 32px);text-align:center';
+  if(document.body)document.body.appendChild(el);
+  return el;
+}
+function wlToast(text,isError){
+  if(!isError&&typeof window!=='undefined'&&typeof window.toast==='function'){
+    try{window.toast(text);return;}catch(e){/* repli sur le panneau ci-dessous */}
+  }
+  var el=wlToastEl();if(!el)return;
+  el.textContent=text;
+  el.style.background=isError?'#c81e25':'#111113';
+  el.style.color='#fff';
+  el.style.border=isError?'2px solid #ff6b6b':'1px solid rgba(255,255,255,.25)';
+  el.style.opacity='1';el.style.visibility='visible';el.style.transform='translate(-50%,0)';
+  clearTimeout(wlToastTimer);
+  wlToastTimer=setTimeout(function(){
+    el.style.opacity='0';el.style.visibility='hidden';el.style.transform='translate(-50%,-24px)';
+  },isError?6500:4000);
+}
+function wlBtnBusy(btn,busyLabel,okLabel){
+  if(!btn)return function(){};
+  var old=btn.textContent;
+  btn.disabled=true;btn.textContent=busyLabel||'Enregistrement…';
+  return function(okDone){
+    if(okDone){
+      btn.textContent=okLabel||'Enregistré ✓';
+      setTimeout(function(){btn.disabled=false;btn.textContent=old;},2600);
+    }else{btn.disabled=false;btn.textContent=old;}
+  };
+}
+
 /* ================= SUPERADMIN ================= */
 function paneContainer(aside){
   // Vrai conteneur des tabpanes : le <div> frère de l'aside dans .shell
@@ -58,8 +111,13 @@ function injectAdmin(){
       ownerEmail:document.getElementById('wlNewOwner').value||null,
       defaultLang:document.getElementById('wlNewLang').value,
       pricePerAccountEur:Number(document.getElementById('wlNewPrice').value)})})
-    .then(function(){msg('Marque créée en préparation.');loadAdmin();})
-    .catch(function(err){msg(err.message);});
+    .then(function(d){
+      if(!d||!d.tenant)throw new Error('réponse serveur incomplète : création non confirmée');
+      msg('✅ Marque « '+d.tenant.name+' » créée en préparation.');
+      wlToast('✅ Marque créée : '+d.tenant.name);
+      loadAdmin();
+    })
+    .catch(function(err){msg('❌ '+err.message);wlToast('❌ '+err.message,true);});
   });
 }
 function msg(t){var el=document.getElementById('wlAdminMsg');if(el)el.textContent=t;}
@@ -98,31 +156,83 @@ function loadAdmin(){
       +(t.tickerallKeyConfigured?'<button class="btn ghost sm" data-act="delkey">Révoquer la clé</button>':'')
       +'</div></div>';
     }).join('');
+    var byId={};d.tenants.forEach(function(t){byId[t.id]=t;});
     el.querySelectorAll('[data-wl-tenant]').forEach(function(card){
       var id=card.getAttribute('data-wl-tenant');
-      card.querySelector('[data-act="save"]').onclick=function(){
+      var t=byId[id]||{name:id};
+      var saveBtn=card.querySelector('[data-act="save"]');
+      saveBtn.onclick=function(){
         var get=function(f){return card.querySelector('[data-f="'+f+'"]').value;};
         var key=get('tickerallKey');
+        var wantedStatus=get('status');
+        var done=wlBtnBusy(saveBtn);
         var chain=api('/api/wl/admin/tenants/'+id,{method:'PATCH',body:JSON.stringify({
-          ownerEmail:get('ownerEmail')||null,status:get('status'),
+          ownerEmail:get('ownerEmail')||null,status:wantedStatus,
           pricePerAccountEur:Number(get('pricePerAccountEur')),
           quotaLiveAccounts:Number(get('quotaLiveAccounts')),
           slotsLiveAccounts:Number(get('slotsLiveAccounts')),
           defaultLang:get('defaultLang'),
-          minMonthlyEur:Number(get('minMonthlyEur'))})});
-        if(key)chain=chain.then(function(){return api('/api/wl/admin/tenants/'+id+'/tickerall-key',
-          {method:'POST',body:JSON.stringify({key:key})});});
-        chain.then(function(){msg('Enregistré.');loadAdmin();}).catch(function(e){msg(e.message);});
+          minMonthlyEur:Number(get('minMonthlyEur'))})})
+        .then(function(d){
+          // Pas de confirmation tant que le serveur n'a pas renvoyé le
+          // tenant AVEC le statut demandé : un 200 qui n'applique pas le
+          // statut (ex. activation refusée en douce) est une erreur.
+          if(!d||!d.tenant)throw new Error('réponse serveur incomplète : enregistrement non confirmé');
+          if(d.tenant.status!==wantedStatus)throw new Error('le serveur n\'a pas appliqué le statut demandé : '
+            +(STATUS_FR[d.tenant.status]||d.tenant.status)+' au lieu de '+(STATUS_FR[wantedStatus]||wantedStatus));
+          return d;
+        });
+        if(key)chain=chain.then(function(){
+          return api('/api/wl/admin/tenants/'+id+'/tickerall-key',
+            {method:'POST',body:JSON.stringify({key:key})})
+          .then(function(kd){
+            if(!kd||kd.tickerallKeyConfigured!==true)
+              throw new Error('clé TickerAll non confirmée par le serveur');
+          });
+        });
+        chain.then(function(){
+          done(true);
+          msg('✅ Tenant « '+t.name+' » enregistré ('+(STATUS_FR[wantedStatus]||wantedStatus)+').');
+          wlToast('✅ Tenant enregistré : '+t.name);
+          loadAdmin();
+        }).catch(function(e){
+          done(false);
+          msg('❌ '+e.message);
+          wlToast('❌ '+e.message,true);
+        });
       };
-      card.querySelector('[data-act="invoice"]').onclick=function(){
+      var invBtn=card.querySelector('[data-act="invoice"]');
+      invBtn.onclick=function(){
+        var done=wlBtnBusy(invBtn,'Génération…','Générée ✓');
         api('/api/wl/admin/tenants/'+id+'/invoices/generate',{method:'POST',body:'{}'})
-        .then(function(d){msg('Facture '+d.invoice.month+' : '+eur(d.invoice.amountEur)+' ('+d.invoice.status+'). Envoie le lien de paiement au client, puis marque-la payée.');})
-        .catch(function(e){msg(e.message);});
+        .then(function(d){
+          if(!d||!d.invoice)throw new Error('réponse serveur incomplète : facture non confirmée');
+          done(true);
+          msg('Facture '+d.invoice.month+' : '+eur(d.invoice.amountEur)+' ('+d.invoice.status+'). Envoie le lien de paiement au client, puis marque-la payée.');
+          wlToast('✅ Facture '+d.invoice.month+' générée : '+eur(d.invoice.amountEur)+' — '+t.name);
+        })
+        .catch(function(e){
+          done(false);
+          msg('❌ '+e.message);
+          wlToast('❌ '+e.message,true);
+        });
       };
       var dk=card.querySelector('[data-act="delkey"]');
       if(dk)dk.onclick=function(){
+        var done=wlBtnBusy(dk,'Révocation…','Révoquée ✓');
         api('/api/wl/admin/tenants/'+id+'/tickerall-key',{method:'DELETE'})
-        .then(function(){msg('Clé révoquée.');loadAdmin();}).catch(function(e){msg(e.message);});
+        .then(function(d){
+          if(!d||d.tickerallKeyConfigured!==false)
+            throw new Error('révocation non confirmée par le serveur');
+          done(true);
+          msg('✅ Clé TickerAll révoquée pour « '+t.name+' ».');
+          wlToast('✅ Clé TickerAll révoquée : '+t.name);
+          loadAdmin();
+        }).catch(function(e){
+          done(false);
+          msg('❌ '+e.message);
+          wlToast('❌ '+e.message,true);
+        });
       };
     });
   }).catch(function(e){
@@ -251,16 +361,35 @@ function renderClientPanel(sub){
           var img=document.getElementById('wlPhoneLogo');if(img)img.src=logoData;};
         r.readAsDataURL(f);
       };
-      document.getElementById('wlSaveBrand').onclick=function(){
+      var saveBrandBtn=document.getElementById('wlSaveBrand');
+      saveBrandBtn.onclick=function(){
         var body={name:document.getElementById('wlName').value,
                   color:document.getElementById('wlColor').value,
                   defaultLang:document.getElementById('wlLang').value,
                   inviteText:document.getElementById('wlInviteText').value,
                   slotsLiveAccounts:Number(document.getElementById('wlSlots').value)};
         if(logoData)body.logoDataUrl=logoData;
+        var done=wlBtnBusy(saveBrandBtn);
+        var mEl=document.getElementById('wlBrandMsg');
         api('/api/wl/me/tenants/'+t.id,{method:'PATCH',body:JSON.stringify(body)})
-        .then(function(){document.getElementById('wlBrandMsg').textContent='Appliqué immédiatement à ton application.';})
-        .catch(function(e){document.getElementById('wlBrandMsg').textContent=e.message;});
+        .then(function(d){
+          // Confirmation seulement si le serveur renvoie la marque avec
+          // les réglages demandés (nom + slots) : sinon, erreur affichée.
+          if(!d||!d.tenant)throw new Error('réponse serveur incomplète : réglages non confirmés');
+          if(d.tenant.name!==String(body.name).slice(0,60))
+            throw new Error('le serveur n\'a pas appliqué le nom demandé');
+          if(Number(d.tenant.slotsLiveAccounts)!==body.slotsLiveAccounts)
+            throw new Error('le serveur n\'a pas appliqué le nombre de slots demandé');
+          done(true);
+          if(mEl){mEl.textContent='✅ Enregistré — appliqué immédiatement à ton application.';
+            mEl.style.color='';}
+          wlToast('✅ Réglages enregistrés : '+d.tenant.name);
+        })
+        .catch(function(e){
+          done(false);
+          if(mEl){mEl.textContent='❌ '+e.message;mEl.style.color='#e5484d';}
+          wlToast('❌ '+e.message,true);
+        });
       };
     }
     if(sub==='comptes'){
