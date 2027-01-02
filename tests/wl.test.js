@@ -36,6 +36,7 @@ function ok(cond, label) { assert(cond, label); passed++; console.log('OK -', la
   let r = await call('GET', '/api/wl/public/monsterea');
   ok(r.code === 200 && r.json.name === 'Monster EA' && r.json.status === 'preparation'
      && r.json.color === '#22e06c', 'seed Monster EA en préparation, branding public');
+  ok(r.json.defaultLang === 'fr', 'branding public : langue par défaut fr (seed/migration douce)');
   ok(!JSON.stringify(r.json).includes('tickerall'), 'branding public sans aucune clé');
 
   // admin requis
@@ -72,6 +73,36 @@ function ok(cond, label) { assert(cond, label); passed++; console.log('OK -', la
     { admin: true, body: { name: 'Autre Marque', ownerEmail: 'autre@exemple.fr', pricePerAccountEur: 7 } });
   const autre = r.json.tenant;
   ok(r.code === 201 && autre.slug === 'autre-marque', 'création 2e tenant');
+  ok(autre.defaultLang === 'fr' && autre.slotsLiveAccounts === autre.quotaLiveAccounts,
+     'tenant sans choix explicite : langue fr, slots = quota max');
+
+  // langue par défaut : création superadmin en anglais + validations strictes
+  r = await call('POST', '/api/wl/admin/tenants',
+    { admin: true, body: { name: 'Marque EN', defaultLang: 'en' } });
+  ok(r.code === 201 && r.json.tenant.defaultLang === 'en', 'création tenant avec langue en');
+  r = await call('GET', '/api/wl/public/marque-en');
+  ok(r.json.defaultLang === 'en', 'branding public expose la langue en');
+  r = await call('POST', '/api/wl/admin/tenants',
+    { admin: true, body: { name: 'Marque XX', defaultLang: 'xx' } });
+  ok(r.code === 400, 'création refusée si langue invalide');
+  r = await call('PATCH', '/api/wl/admin/tenants/' + monster.id,
+    { admin: true, body: { defaultLang: 'de' } });
+  ok(r.code === 400 && wl._store.tenants.get(monster.id).defaultLang === 'fr',
+     'PATCH superadmin langue invalide refusé, valeur intacte');
+
+  // langue modifiable par le propriétaire (sa marque seulement)
+  r = await call('PATCH', '/api/wl/me/tenants/' + monster.id,
+    { email: 'client@exemple.fr', body: { defaultLang: 'en' } });
+  ok(r.code === 200 && r.json.tenant.defaultLang === 'en', 'propriétaire change la langue de sa marque');
+  r = await call('GET', '/api/wl/public/monsterea');
+  ok(r.json.defaultLang === 'en', 'langue propriétaire visible dans le branding public');
+  r = await call('PATCH', '/api/wl/me/tenants/' + monster.id,
+    { email: 'client@exemple.fr', body: { defaultLang: 'es' } });
+  ok(r.code === 400 && wl._store.tenants.get(monster.id).defaultLang === 'en',
+     'propriétaire : langue invalide refusée, valeur intacte');
+  r = await call('PATCH', '/api/wl/me/tenants/' + monster.id,
+    { email: 'client@exemple.fr', body: { defaultLang: 'fr' } });
+  ok(r.code === 200 && r.json.tenant.defaultLang === 'fr', 'propriétaire remet le français');
 
   // isolation propriétaire
   r = await call('GET', '/api/wl/me/tenants', { email: 'client@exemple.fr' });
@@ -141,6 +172,31 @@ function ok(cond, label) { assert(cond, label); passed++; console.log('OK -', la
   r = await call('PATCH', '/api/wl/admin/tenants/' + monster.id + '/invoices/' + inv.id,
     { admin: true, body: { status: 'paid', paymentProvider: 'whop' } });
   ok(r.json.invoice.status === 'paid' && !!r.json.invoice.paidAt, 'facture marquée payée');
+
+  // slots choisis par le propriétaire (≤ quota max superadmin = 3)
+  r = await call('PATCH', '/api/wl/me/tenants/' + monster.id,
+    { email: 'client@exemple.fr', body: { slotsLiveAccounts: 99 } });
+  ok(r.code === 400, 'slots au-dessus du quota max refusés au propriétaire');
+  r = await call('PATCH', '/api/wl/me/tenants/' + monster.id,
+    { email: 'client@exemple.fr', body: { slotsLiveAccounts: 2 } });
+  ok(r.code === 200 && r.json.tenant.slotsLiveAccounts === 2
+     && r.json.tenant.quotaMaxLiveAccounts === 3, 'propriétaire choisit 2 slots (plafond 3)');
+  r = await call('POST', '/api/wl/admin/tenants/' + monster.id + '/accounts',
+    { admin: true, body: { kind: 'live', login: '4242' } });
+  ok(r.code === 409 && /slots/.test(r.json.error), 'nouveau compte live bloqué quand les slots sont pleins (3 actifs ≥ 2 slots)');
+  r = await call('POST', '/api/wl/me/tenants/' + monster.id + '/invitations',
+    { email: 'client@exemple.fr', body: {} });
+  ok(r.code === 409 && /slots/.test(r.json.error), 'invitations bloquées au-delà des slots');
+  r = await call('PATCH', '/api/wl/me/tenants/' + monster.id,
+    { email: 'client@exemple.fr', body: { slotsLiveAccounts: 3 } });
+  ok(r.code === 200 && r.json.tenant.slotsLiveAccounts === 3, 'propriétaire remonte ses slots à 3');
+  r = await call('GET', '/api/wl/me/tenants/' + monster.id + '/billing', { email: 'client@exemple.fr' });
+  ok(r.json.estimate.totalEur === 21 && r.json.estimate.slotsLiveAccounts === 3,
+     'facturation inchangée par les slots : toujours le pic réel × 7 € = 21 €');
+  r = await call('PATCH', '/api/wl/admin/tenants/' + monster.id,
+    { admin: true, body: { slotsLiveAccounts: 50 } });
+  ok(r.code === 200 && r.json.tenant.slotsLiveAccounts === 3,
+     'superadmin : slots plafonnés au quota max (50 → 3)');
 
   // suspension = nouvelles ouvertures bloquées seulement
   r = await call('PATCH', '/api/wl/admin/tenants/' + monster.id,

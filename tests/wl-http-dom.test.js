@@ -1,0 +1,144 @@
+// Tests complémentaires white label — node tests/wl-http-dom.test.js
+// A) HTTP local réel : le module wl.js monté sur un vrai serveur http (même
+//    branchement que server.js), on vérifie le panel servi et l'API publique.
+// B) DOM (stub minimal fidèle à la structure d'index.html : .shell > aside.side
+//    + div de panes) : on exécute wl-panel.js et on vérifie que le bouton
+//    « White label » est injecté en 2e position, que le pane va dans le vrai
+//    conteneur, et que la ligne PWA est ajoutée. Ce n'est PAS un navigateur :
+//    le rendu visuel réel reste à valider par Killian après déploiement.
+process.env.WL_DATA_FILE = '/tmp/wl-http-test-' + Date.now() + '.json';
+delete process.env.DATABASE_URL;
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const assert = require('assert');
+const { createWhiteLabel } = require('../wl');
+
+let passed = 0;
+function ok(cond, label) { assert(cond, label); passed++; console.log('OK -', label); }
+
+async function httpPart() {
+  const wl = createWhiteLabel({ secret: 'test-http', getAuth: () => ({ admin: true, email: null }) });
+  const srv = http.createServer(async (req, res) => {
+    const url = new URL(req.url, 'http://x');
+    const handled = await wl.handle(req, res, url.pathname, url.searchParams);
+    if (!handled) { res.writeHead(404); res.end('nope'); }
+  });
+  await new Promise(r => srv.listen(0, '127.0.0.1', r));
+  const base = 'http://127.0.0.1:' + srv.address().port;
+  try {
+    let r = await fetch(base + '/wl-assets/wl-panel.js');
+    const js = await r.text();
+    ok(r.status === 200 && js.includes('White label'), 'HTTP : panel wl-panel.js servi (200)');
+    ok(js.includes('wlNewLang') && js.includes('defaultLang'), 'HTTP : panel servi contient le sélecteur de langue');
+    ok(js.includes('slotsLiveAccounts') && js.includes('wlPwaRow'), 'HTTP : panel servi contient slots + ligne PWA');
+    r = await fetch(base + '/api/wl/public/monsterea');
+    let j = await r.json();
+    ok(r.status === 200 && j.defaultLang === 'fr', 'HTTP : branding public Monster EA, langue fr par défaut');
+    r = await fetch(base + '/api/wl/admin/tenants', { method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'HTTP Marque', defaultLang: 'en' }) });
+    ok(r.status === 201 && (await r.json()).tenant.defaultLang === 'en', 'HTTP : création tenant langue en');
+    r = await fetch(base + '/api/wl/public/http-marque');
+    j = await r.json();
+    ok(j.defaultLang === 'en', 'HTTP : langue en relue via le branding public');
+  } finally { srv.close(); }
+}
+
+/* ---------- stub DOM minimal ---------- */
+const registry = {};
+class El {
+  constructor(tag) {
+    this.tagName = (tag || 'div').toUpperCase();
+    this.children = []; this.parentElement = null;
+    this.attributes = {}; this._id = ''; this.innerHTML = '';
+    this.hidden = false; this.className = ''; this.onclick = null; this.style = {};
+    this.classList = { contains: () => false, toggle: () => {}, add: () => {}, remove: () => {} };
+  }
+  set id(v) { this._id = v; if (v) registry[v] = this; }
+  get id() { return this._id; }
+  setAttribute(k, v) { this.attributes[k] = v; }
+  getAttribute(k) { return this.attributes[k] || null; }
+  appendChild(c) { c.parentElement = this; this.children.push(c); return c; }
+  insertBefore(c, ref) { c.parentElement = this; const i = ref ? this.children.indexOf(ref) : -1;
+    if (i < 0) this.children.push(c); else this.children.splice(i, 0, c); return c; }
+  querySelectorAll(sel) { if (sel === 'button') return this.children.filter(c => c.tagName === 'BUTTON'); return []; }
+  querySelector() { return null; }
+  addEventListener() {}
+}
+const KNOWN_IDS = ['wlCreateForm', 'wlAdminList', 'wlAdminMsg', 'wlClientPanel'];
+
+function domPart() {
+  // structure fidèle à index.html : .shell > aside.side + div(panes)
+  const adminShell = new El('div');
+  const adminAside = new El('aside');
+  ['a-quotes', 'a-orders', 'a-clients'].forEach(t => {
+    const b = new El('button'); b.setAttribute('data-tab', t); adminAside.appendChild(b);
+  });
+  const adminPanes = new El('div');
+  adminShell.appendChild(adminAside); adminShell.appendChild(adminPanes);
+  const clientAside = new El('aside');
+  const clientShell = new El('div');
+  const cBtn = new El('button'); cBtn.setAttribute('data-tab', 'c-home'); clientAside.appendChild(cBtn);
+  const cBtn2 = new El('button'); cBtn2.setAttribute('data-tab', 'c-orders'); clientAside.appendChild(cBtn2);
+  clientShell.appendChild(clientAside); clientShell.appendChild(new El('div'));
+
+  // écran PWA « Plus » simulé
+  const pwaApp = new El('div'); pwaApp.id = 'pwaApp';
+  const pwaList = new El('div');
+  pwaApp.querySelectorAll = sel => (sel === '.pwa-list' ? [pwaList] : []);
+  pwaApp.appendChild(pwaList);
+  const body = new El('body');
+  body.classList = { contains: c => c === 'pwa-app', toggle: () => {}, add: () => {}, remove: () => {} };
+
+  const tabCalls = []; const pwaCalls = [];
+  global.window = globalThis;
+  global.document = {
+    readyState: 'complete',
+    documentElement: new El('html'),
+    body,
+    querySelector(sel) {
+      if (sel === '#view-admin .side') return adminAside;
+      if (sel === '#view-client .side') return clientAside;
+      return null;
+    },
+    getElementById(id) {
+      if (registry[id]) return registry[id];
+      if (KNOWN_IDS.includes(id)) { const e = new El('div'); e.id = id; return e; }
+      return null;
+    },
+    createElement(tag) { return new El(tag); },
+    addEventListener() {},
+  };
+  global.addEventListener = () => {};
+  global.tab = btn => tabCalls.push(btn.getAttribute('data-tab'));
+  global.pwaOpenSection45 = id => pwaCalls.push(id);
+  global.MutationObserver = class { observe() {} disconnect() {} };
+  global.fetch = () => Promise.resolve({ ok: true,
+    json: () => Promise.resolve({ tenants: [] }) });
+  const realInterval = global.setInterval;
+  global.setInterval = () => 0;
+
+  const code = fs.readFileSync(path.join(__dirname, '..', 'wl-assets', 'wl-panel.js'), 'utf8');
+  eval(code);
+  global.setInterval = realInterval;
+
+  const wlBtn = adminAside.children.find(c => c.getAttribute && c.getAttribute('data-tab') === 'a-whitelabel');
+  ok(!!wlBtn, 'DOM : bouton white label injecté dans la side superadmin');
+  ok(adminAside.children.indexOf(wlBtn) === 1, 'DOM : bouton en 2e position (haut de liste, impossible à manquer)');
+  ok(wlBtn.innerHTML.includes('White label'), 'DOM : libellé clair « White label »');
+  const pane = registry['a-whitelabel'];
+  ok(!!pane && pane.parentElement === adminPanes, 'DOM : pane ajouté au vrai conteneur des tabpanes (shell.children[1])');
+  wlBtn.onclick();
+  ok(tabCalls.includes('a-whitelabel'), 'DOM : clic sur le bouton → tab() appelé avec a-whitelabel');
+  const row = registry['wlPwaRow'];
+  ok(!!row && row.parentElement === pwaList, 'DOM PWA : ligne « White label » ajoutée à l\'écran Plus (#pwaApp)');
+  row.onclick();
+  ok(pwaCalls.includes('a-whitelabel'), 'DOM PWA : clic sur la ligne → pwaOpenSection45(a-whitelabel)');
+}
+
+(async () => {
+  await httpPart();
+  domPart();
+  console.log('\n' + passed + ' tests HTTP/DOM white label OK');
+})().catch(e => { console.error('ÉCHEC:', e.message); process.exit(1); });

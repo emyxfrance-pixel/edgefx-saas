@@ -11,6 +11,15 @@ const crypto = require('crypto');
 const COLLECTIONS = ['tenants','tenant_users','mt5_accounts','invitations','usage_daily','invoices','audit_log','app_kv'];
 const DEMO_CAP = 5;
 const STATUSES = ['preparation','trial','active','suspended'];
+const LANGS = ['fr','en'];
+function validLang(v){ return LANGS.includes(v) ? v : null; }
+// Slots = comptes live max CHOISIS par le propriétaire, toujours ≤ quotaLiveAccounts
+// (plafond fixé par le superadmin). Sans choix explicite, slots = quota.
+function slotsOf(t){
+  const q = Math.max(0, parseInt(t.quotaLiveAccounts, 10) || 0);
+  if (t.slotsLiveAccounts === undefined || t.slotsLiveAccounts === null) return q;
+  return Math.min(q, Math.max(0, parseInt(t.slotsLiveAccounts, 10) || 0));
+}
 
 function nowIso(){ return new Date().toISOString(); }
 function uid(prefix){ return prefix + '_' + crypto.randomBytes(8).toString('hex'); }
@@ -102,6 +111,9 @@ function createWhiteLabel(opts){
     if (!t) return null;
     const { tickerallKeyEnc, ...rest } = t;
     return { ...rest, tickerallKeyConfigured: !!tickerallKeyEnc,
+      defaultLang: validLang(t.defaultLang) || 'fr', // migration douce : 'fr' si absent (données existantes)
+      slotsLiveAccounts: slotsOf(t),
+      quotaMaxLiveAccounts: Math.max(0, parseInt(t.quotaLiveAccounts, 10) || 0),
       newOpensBlocked: t.status === 'suspended' || t.status === 'preparation',
       publicUrl: 'https://' + t.slug + '.edgefx.fr' };
   }
@@ -125,6 +137,7 @@ function createWhiteLabel(opts){
     const total = t.status === 'active' || t.status === 'trial'
       ? Math.max(subtotal, minimum) : subtotal;
     return { tenantId: t.id, month: m, peakLiveAccounts: peak, currentLiveAccounts: current,
+      slotsLiveAccounts: slotsOf(t), quotaMaxLiveAccounts: Math.max(0, parseInt(t.quotaLiveAccounts, 10) || 0),
       demoAccounts: demoCount(t.id), demoCap: DEMO_CAP, pricePerAccountEur: price,
       subtotalEur: subtotal, minMonthlyEur: minimum, totalEur: Math.round(total * 100) / 100,
       currency: 'EUR', rule: 'pic de comptes live actifs dans le mois × prix par compte, démo gratuit plafonné' };
@@ -134,7 +147,8 @@ function createWhiteLabel(opts){
     if ([...store.tenants.values()].some(t => t.slug === 'monsterea')) return;
     const t = { id: uid('ten'), slug: 'monsterea', name: 'Monster EA', color: '#22e06c',
       logoUrl: '/wl-assets/monster-ea-logo.webp', ownerEmail: null,
-      pricePerAccountEur: 7, minMonthlyEur: 0, quotaLiveAccounts: 10,
+      pricePerAccountEur: 7, minMonthlyEur: 0, quotaLiveAccounts: 10, slotsLiveAccounts: 10,
+      defaultLang: 'fr',
       strategies: ['burst-gold','aura','forex-burst'], status: 'preparation',
       tickerallKeyEnc: null, createdAt: nowIso(), note: 'En préparation : propriétaire et clé TickerAll à renseigner dans le superadmin.' };
     await put('tenants', t);
@@ -176,8 +190,9 @@ function createWhiteLabel(opts){
     if (kind === 'live') {
       if (t.status === 'suspended') return { code: 403, error: 'application suspendue : nouvelles ouvertures bloquées, positions ouvertes toujours gérées' };
       if (t.status === 'preparation') return { code: 403, error: 'application en préparation' };
-      if (!b.force && liveCount(t.id) >= (Number(t.quotaLiveAccounts) || 0))
-        return { code: 409, error: 'quota de comptes live atteint (' + t.quotaLiveAccounts + ') : augmente le quota ou paie le supplément' };
+      if (!b.force && liveCount(t.id) >= slotsOf(t))
+        return { code: 409, error: 'slots de comptes live pleins (' + slotsOf(t) + ' choisi(s), plafond ' +
+          (Number(t.quotaLiveAccounts) || 0) + ') : le propriétaire peut augmenter ses slots jusqu\'au plafond fixé par EDGEFX' };
     } else if (!b.force && demoCount(t.id) >= DEMO_CAP) {
       return { code: 409, error: 'plafond de comptes démo atteint (' + DEMO_CAP + ')' };
     }
@@ -234,7 +249,8 @@ function createWhiteLabel(opts){
       const t = findTenant(m[1]);
       if (!t) { send(res, 404, {error:'application introuvable'}); return true; }
       send(res, 200, { slug: t.slug, name: t.name, color: t.color, logoUrl: t.logoUrl,
-        logoDataUrl: t.logoDataUrl || null, status: t.status, strategies: t.strategies });
+        logoDataUrl: t.logoDataUrl || null, status: t.status, strategies: t.strategies,
+        defaultLang: validLang(t.defaultLang) || 'fr' });
       return true;
     }
     // ---- public : acceptation d'invitation (crée l'utilisateur tenant) ----
@@ -256,7 +272,8 @@ function createWhiteLabel(opts){
       inv.status = 'accepted'; inv.acceptedBy = email; inv.acceptedAt = nowIso();
       await put('invitations', inv);
       await audit(email, 'invitation.accept', t.id, email);
-      send(res, 200, { ok: true, tenant: { slug: t.slug, name: t.name, color: t.color, logoUrl: t.logoUrl },
+      send(res, 200, { ok: true, tenant: { slug: t.slug, name: t.name, color: t.color, logoUrl: t.logoUrl,
+          defaultLang: validLang(t.defaultLang) || 'fr' },
         next: 'connecter le compte MT5 dans l\'application ' + t.name });
       return true;
     }
@@ -287,13 +304,18 @@ function createWhiteLabel(opts){
         const slug = slugify(b && (b.slug || b.name));
         if (!slug || !b.name) { send(res, 400, {error:'nom et slug requis'}); return true; }
         if ([...store.tenants.values()].some(t => t.slug === slug)) { send(res, 409, {error:'slug déjà pris'}); return true; }
+        if (b.defaultLang !== undefined && !validLang(b.defaultLang)) { send(res, 400, {error:'langue par défaut invalide (fr ou en)'}); return true; }
+        const quotaNew = Math.max(0, parseInt(b.quotaLiveAccounts, 10) || 10);
         const t = { id: uid('ten'), slug, name: String(b.name).slice(0, 60),
           color: /^#[0-9a-f]{6}$/i.test(b.color || '') ? b.color : '#111111',
           logoUrl: String(b.logoUrl || '').slice(0, 500) || null, logoDataUrl: null,
           ownerEmail: validEmail(b.ownerEmail) ? String(b.ownerEmail).toLowerCase() : null,
           pricePerAccountEur: Number.isFinite(Number(b.pricePerAccountEur)) ? Number(b.pricePerAccountEur) : 7,
           minMonthlyEur: Number.isFinite(Number(b.minMonthlyEur)) ? Number(b.minMonthlyEur) : 0,
-          quotaLiveAccounts: Math.max(0, parseInt(b.quotaLiveAccounts, 10) || 10),
+          quotaLiveAccounts: quotaNew,
+          slotsLiveAccounts: b.slotsLiveAccounts !== undefined
+            ? Math.min(quotaNew, Math.max(0, parseInt(b.slotsLiveAccounts, 10) || 0)) : quotaNew,
+          defaultLang: validLang(b.defaultLang) || 'fr',
           strategies: Array.isArray(b.strategies) ? b.strategies.slice(0, 12).map(String) : [],
           status: 'preparation', tickerallKeyEnc: null, createdAt: nowIso() };
         await put('tenants', t);
@@ -312,6 +334,14 @@ function createWhiteLabel(opts){
           if (b.pricePerAccountEur !== undefined && Number.isFinite(Number(b.pricePerAccountEur))) t.pricePerAccountEur = Number(b.pricePerAccountEur);
           if (b.minMonthlyEur !== undefined && Number.isFinite(Number(b.minMonthlyEur))) t.minMonthlyEur = Number(b.minMonthlyEur);
           if (b.quotaLiveAccounts !== undefined) t.quotaLiveAccounts = Math.max(0, parseInt(b.quotaLiveAccounts, 10) || 0);
+          if (b.defaultLang !== undefined) {
+            const l = validLang(b.defaultLang);
+            if (!l) { send(res, 400, {error:'langue par défaut invalide (fr ou en)'}); return true; }
+            t.defaultLang = l;
+          }
+          if (b.slotsLiveAccounts !== undefined) // jamais au-dessus du plafond superadmin
+            t.slotsLiveAccounts = Math.min(Math.max(0, parseInt(t.quotaLiveAccounts, 10) || 0),
+              Math.max(0, parseInt(b.slotsLiveAccounts, 10) || 0));
           if (Array.isArray(b.strategies)) t.strategies = b.strategies.slice(0, 12).map(String);
           if (b.status !== undefined) {
             if (!STATUSES.includes(b.status)) { send(res, 400, {error:'statut invalide'}); return true; }
@@ -413,6 +443,18 @@ function createWhiteLabel(opts){
           t.logoDataUrl = b.logoDataUrl || null;
         }
         if (Array.isArray(b.strategies)) t.strategies = b.strategies.slice(0, 12).map(String);
+        if (b.defaultLang !== undefined) { // langue de SA marque : page d'invitation + app installée
+          const l = validLang(b.defaultLang);
+          if (!l) { send(res, 400, {error:'langue invalide (fr ou en)'}); return true; }
+          t.defaultLang = l;
+        }
+        if (b.slotsLiveAccounts !== undefined) { // slots choisis par le propriétaire, ≤ plafond superadmin
+          const q = Math.max(0, parseInt(t.quotaLiveAccounts, 10) || 0);
+          const s = parseInt(b.slotsLiveAccounts, 10);
+          if (!Number.isInteger(s) || s < 0 || s > q) {
+            send(res, 400, {error:'slots invalides : choisis entre 0 et ' + q + ' (plafond fixé par EDGEFX)'}); return true; }
+          t.slotsLiveAccounts = s;
+        }
         await put('tenants', t);
         await audit(actor, 'tenant.branding', t.id, t.name);
         send(res, 200, { ok: true, tenant: tenantView(t), appliedImmediately: true });
@@ -446,6 +488,11 @@ function createWhiteLabel(opts){
           send(res, 403, {error: t.status === 'suspended'
             ? 'application suspendue : invitations bloquées, positions ouvertes toujours gérées'
             : 'application en préparation : activation par EDGEFX requise avant les invitations'});
+          return true;
+        }
+        if (liveCount(t.id) >= slotsOf(t)) {
+          send(res, 409, {error:'slots pleins (' + liveCount(t.id) + '/' + slotsOf(t) +
+            ' comptes live) : augmente tes slots dans « Mon application » pour inviter plus de monde'});
           return true;
         }
         const b = await readBody(req) || {};

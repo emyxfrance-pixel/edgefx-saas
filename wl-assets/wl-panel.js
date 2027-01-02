@@ -13,15 +13,29 @@ function api(path,opts){
 var STATUS_FR={preparation:'En préparation',trial:'Essai',active:'Active',suspended:'Suspendue (nouvelles ouvertures bloquées)'};
 
 /* ================= SUPERADMIN ================= */
+function paneContainer(aside){
+  // Vrai conteneur des tabpanes : le <div> frère de l'aside dans .shell
+  // (même cible que injectPlanningAdmin / injectPayLinksAdmin dans index.html).
+  var shell=aside&&aside.parentElement;
+  if(shell&&shell.children&&shell.children[1]&&shell.children[1].tagName==='DIV')
+    return shell.children[1];
+  return shell?shell.querySelector('div'):null;
+}
 function injectAdmin(){
   var aside=document.querySelector('#view-admin .side');
   if(!aside||document.getElementById('a-whitelabel'))return;
   var btn=document.createElement('button');
   btn.setAttribute('data-tab','a-whitelabel');btn.setAttribute('role','tab');
-  btn.innerHTML='<span class="ic">👹</span> Applications white label';
+  btn.setAttribute('aria-selected','false');
+  btn.innerHTML='<span class="ic">👹</span> White label';
   btn.onclick=function(){ if(window.tab)tab(btn); loadAdmin(); };
-  aside.appendChild(btn);
-  var panes=aside.parentElement.querySelector('div');
+  // En HAUT de la liste (2e position, juste après le premier onglet) :
+  // avant, appendChild le plaçait tout en bas, après « Réglages », dans une
+  // aside sticky sans défilement interne → invisible en pratique.
+  var sideBtns=aside.querySelectorAll('button');
+  if(sideBtns.length>1)aside.insertBefore(btn,sideBtns[1]);else aside.appendChild(btn);
+  var panes=paneContainer(aside);
+  if(!panes)return;
   var pane=document.createElement('div');
   pane.className='tabpane';pane.id='a-whitelabel';pane.hidden=true;
   pane.innerHTML='<div class="card glass"><h3 class="adm-h">Applications white label</h3>'
@@ -31,6 +45,8 @@ function injectAdmin(){
     +'<input id="wlNewName" required placeholder="Nom de la marque, ex. Monster EA">'
     +'<input id="wlNewOwner" type="email" placeholder="E-mail du client propriétaire">'
     +'<input id="wlNewPrice" type="number" min="0" step="0.01" value="7" title="Prix €/compte/mois">'
+    +'<select id="wlNewLang" title="Langue par défaut de la marque (page d\'invitation + app)">'
+    +'<option value="fr">Français</option><option value="en">English</option></select>'
     +'<button class="btn solid sm" type="submit">Créer la marque</button></form>'
     +'<p class="small" id="wlAdminMsg" role="status" style="font-weight:700"></p>'
     +'<div id="wlAdminList">Chargement…</div></div>';
@@ -40,6 +56,7 @@ function injectAdmin(){
     api('/api/wl/admin/tenants',{method:'POST',body:JSON.stringify({
       name:document.getElementById('wlNewName').value,
       ownerEmail:document.getElementById('wlNewOwner').value||null,
+      defaultLang:document.getElementById('wlNewLang').value,
       pricePerAccountEur:Number(document.getElementById('wlNewPrice').value)})})
     .then(function(){msg('Marque créée en préparation.');loadAdmin();})
     .catch(function(err){msg(err.message);});
@@ -54,7 +71,7 @@ function loadAdmin(){
       return '<div class="card glass" style="margin-top:14px" data-wl-tenant="'+esc(t.id)+'">'
       +'<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center">'
       +'<b style="font-size:18px">'+esc(t.name)+'</b><span class="small muted">'+esc(t.publicUrl)+' · '+esc(STATUS_FR[t.status]||t.status)+'</span></div>'
-      +'<p class="small muted">'+t.liveAccounts+' compte(s) live · '+t.demoAccounts+' démo · '+t.users+' utilisateur(s) · '
+      +'<p class="small muted">'+t.liveAccounts+' compte(s) live · slots choisis : <b>'+t.slotsLiveAccounts+'</b>/'+t.quotaLiveAccounts+' max · '+t.demoAccounts+' démo · '+t.users+' utilisateur(s) · langue : <b>'+(t.defaultLang==='en'?'English':'Français')+'</b> · '
       +'facture estimée ce mois : <b>'+eur(t.billing.totalEur)+'</b> (pic '+t.billing.peakLiveAccounts+' × '+eur(t.pricePerAccountEur)+') · '
       +'clé TickerAll : '+(t.tickerallKeyConfigured?'configurée ••••':'<b>non configurée</b>')+'</p>'
       +'<div class="f2"><div class="field"><label>E-mail du client propriétaire</label>'
@@ -64,8 +81,13 @@ function loadAdmin(){
       +'</select></div></div>'
       +'<div class="f2"><div class="field"><label>Prix € / compte live / mois</label>'
       +'<input data-f="pricePerAccountEur" type="number" min="0" step="0.01" value="'+esc(t.pricePerAccountEur)+'"></div>'
-      +'<div class="field"><label>Quota comptes live</label>'
+      +'<div class="field"><label>Quota max comptes live (plafond fixé par toi)</label>'
       +'<input data-f="quotaLiveAccounts" type="number" min="0" step="1" value="'+esc(t.quotaLiveAccounts)+'"></div></div>'
+      +'<div class="f2"><div class="field"><label>Langue par défaut (page d\'invitation + app)</label>'
+      +'<select data-f="defaultLang"><option value="fr"'+(t.defaultLang!=='en'?' selected':'')+'>Français</option>'
+      +'<option value="en"'+(t.defaultLang==='en'?' selected':'')+'>English</option></select></div>'
+      +'<div class="field"><label>Slots live choisis par le propriétaire (≤ quota max)</label>'
+      +'<input data-f="slotsLiveAccounts" type="number" min="0" step="1" value="'+esc(t.slotsLiveAccounts)+'"></div></div>'
       +'<div class="f2"><div class="field"><label>Minimum mensuel € (0 = aucun)</label>'
       +'<input data-f="minMonthlyEur" type="number" min="0" step="0.01" value="'+esc(t.minMonthlyEur||0)+'"></div>'
       +'<div class="field"><label>Clé API TickerAll isolée (coller ici uniquement)</label>'
@@ -85,6 +107,8 @@ function loadAdmin(){
           ownerEmail:get('ownerEmail')||null,status:get('status'),
           pricePerAccountEur:Number(get('pricePerAccountEur')),
           quotaLiveAccounts:Number(get('quotaLiveAccounts')),
+          slotsLiveAccounts:Number(get('slotsLiveAccounts')),
+          defaultLang:get('defaultLang'),
           minMonthlyEur:Number(get('minMonthlyEur'))})});
         if(key)chain=chain.then(function(){return api('/api/wl/admin/tenants/'+id+'/tickerall-key',
           {method:'POST',body:JSON.stringify({key:key})});});
@@ -107,6 +131,33 @@ function loadAdmin(){
   });
 }
 
+/* ================= PWA ADMIN (iPhone) =================
+   En mode app, index.html masque #view-admin .side (display:none) et la
+   navigation passe par l'écran « Plus », dont les lignes sont générées depuis
+   les boutons .side — mais avec un rendu mis en cache par signature qui peut
+   précéder notre injection. On ajoute donc aussi une ligne directe dans
+   #pwaApp dès qu'elle manque. */
+function injectPwaRow(){
+  try{
+    if(!document.body||!document.body.classList||!document.body.classList.contains('pwa-app'))return;
+    var app=document.getElementById('pwaApp');
+    if(!app||document.getElementById('wlPwaRow'))return;
+    if(!document.getElementById('a-whitelabel'))return; // pane pas encore injecté
+    if(app.querySelector('[onclick*="a-whitelabel"]'))return; // ligne native déjà rendue
+    var lists=app.querySelectorAll('.pwa-list');
+    if(!lists.length)return;
+    var row=document.createElement('button');
+    row.type='button';row.className='pwa-row';row.id='wlPwaRow';
+    row.innerHTML='<span class="ic">👹</span><span class="grow"><b>White label</b>'
+      +'<span>Marques, clients, clés TickerAll</span></span><span class="chev">›</span>';
+    row.onclick=function(){
+      if(window.pwaOpenSection45)pwaOpenSection45('a-whitelabel','plus');
+      else{var b=document.querySelector('#view-admin .side button[data-tab="a-whitelabel"]');if(b)b.click();}
+    };
+    lists[lists.length-1].appendChild(row);
+  }catch(e){/* la PWA reste utilisable sans cette ligne */}
+}
+
 /* ================= ESPACE CLIENT ================= */
 var myTenant=null;
 function injectClient(){
@@ -120,8 +171,10 @@ function injectClient(){
     btn.setAttribute('data-tab','c-myapp');btn.setAttribute('role','tab');
     btn.innerHTML='<span class="ic">📱</span> Gérer mon application mobile';
     btn.onclick=function(){ if(window.tab)tab(btn); renderClientPanel(); };
-    aside.appendChild(btn);
-    var panes=aside.parentElement.querySelector('div');
+    var cBtns=aside.querySelectorAll('button');
+    if(cBtns.length>1)aside.insertBefore(btn,cBtns[1]);else aside.appendChild(btn);
+    var panes=paneContainer(aside);
+    if(!panes)return;
     var pane=document.createElement('div');
     pane.className='tabpane';pane.id='c-myapp';pane.hidden=true;
     pane.innerHTML='<div id="wlClientPanel">Chargement…</div>';
@@ -152,7 +205,7 @@ function renderClientPanel(sub){
     var box=document.getElementById('wlSub');
     if(sub==='apercu'){
       box.innerHTML='<div class="kpis">'
-        +'<div class="kpi glass"><span>Comptes MT5 live</span><b>'+t.liveAccounts+' / '+t.quotaLiveAccounts+'</b></div>'
+        +'<div class="kpi glass"><span>Comptes MT5 live</span><b>'+t.liveAccounts+' / '+t.slotsLiveAccounts+' slots</b></div>'
         +'<div class="kpi glass"><span>Facture estimée ce mois</span><b>'+eur(t.billing.totalEur)+'</b></div>'
         +'<div class="kpi glass"><span>Tarif par compte</span><b>'+eur(t.pricePerAccountEur)+' / mois</b></div></div>'
         +'<p class="small muted">Lien d\'installation de ton app : <b>'+esc(t.publicUrl)+'</b>. '
@@ -164,6 +217,14 @@ function renderClientPanel(sub){
       box.innerHTML='<div class="duo" style="align-items:start"><div>'
         +'<div class="field"><label>Nom de l\'application</label><input id="wlName" value="'+esc(t.name)+'"></div>'
         +'<div class="field"><label>Couleur principale</label><input id="wlColor" type="color" value="'+esc(t.color||'#111111')+'" style="height:48px;padding:4px"></div>'
+        +'<div class="field"><label>Langue par défaut (page d\'invitation + application installée)</label>'
+        +'<select id="wlLang"><option value="fr"'+(t.defaultLang!=='en'?' selected':'')+'>Français</option>'
+        +'<option value="en"'+(t.defaultLang==='en'?' selected':'')+'>English</option></select></div>'
+        +'<div class="field"><label>Slots — comptes MT5 live maximum pour tes invités</label>'
+        +'<input id="wlSlots" type="number" min="0" step="1" max="'+esc(t.quotaLiveAccounts)+'" value="'+esc(t.slotsLiveAccounts)+'">'
+        +'<p class="small muted" style="margin-top:6px">Plafond fixé par EDGEFX : '+esc(t.quotaLiveAccounts)+' compte(s). '
+        +'Au-delà de tes slots, les invitations et nouvelles connexions live sont bloquées. '
+        +'Ta facture reste calculée sur les comptes live réellement actifs : '+eur(t.pricePerAccountEur)+'/compte/mois.</p></div>'
         +'<div class="field"><label>Logo (image, 300 Ko max)</label><input id="wlLogo" type="file" accept="image/png,image/jpeg,image/webp"></div>'
         +'<button class="btn solid sm" id="wlSaveBrand">Enregistrer et appliquer</button>'
         +'<p class="small muted" style="margin-top:10px">Appliqué immédiatement à ton application, aucun redéploiement.</p>'
@@ -188,7 +249,9 @@ function renderClientPanel(sub){
       };
       document.getElementById('wlSaveBrand').onclick=function(){
         var body={name:document.getElementById('wlName').value,
-                  color:document.getElementById('wlColor').value};
+                  color:document.getElementById('wlColor').value,
+                  defaultLang:document.getElementById('wlLang').value,
+                  slotsLiveAccounts:Number(document.getElementById('wlSlots').value)};
         if(logoData)body.logoDataUrl=logoData;
         api('/api/wl/me/tenants/'+t.id,{method:'PATCH',body:JSON.stringify(body)})
         .then(function(){document.getElementById('wlBrandMsg').textContent='Appliqué immédiatement à ton application.';})
@@ -262,11 +325,16 @@ function renderClientPanel(sub){
   });
 }
 
-function boot(){ injectAdmin(); injectClient(); }
+function boot(){ injectAdmin(); injectClient(); injectPwaRow(); }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
 window.addEventListener('hashchange',function(){setTimeout(boot,400);});
+if(window.MutationObserver){
+  var wlMo=new MutationObserver(function(){ injectPwaRow(); });
+  wlMo.observe(document.documentElement,{childList:true,subtree:true});
+}
 setInterval(function(){ // session client/admin ouverte après coup
   if(!document.getElementById('c-myapp'))injectClient();
   if(!document.getElementById('a-whitelabel'))injectAdmin();
+  injectPwaRow();
 },4000);
 })();
