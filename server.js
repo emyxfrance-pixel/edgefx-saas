@@ -94,7 +94,7 @@ function makeLicense(order){
   if (wantLicense) {
     const part=()=>crypto.randomBytes(2).toString('hex').toUpperCase();
     order.license=`EDGEFX-${part()}-${part()}-${part()}`;
-    const months = order.licenseMonths || (order.plan==='monthly'?1:0);
+    const months = order.licenseMonths || (order.plan==='monthly'?1:order.plan==='annual'?12:0);
     order.expiresAt = months ? new Date(Date.now()+months*30*24*3600*1000).toISOString() : null;
   }
   sendPushAll('💰 Nouvelle vente EDGEFX',`${order.robot} — ${Number(order.price).toFixed(2).replace('.',',')} € (${order.provider==='whop'?'carte':'crypto'})${order.contact?' · '+order.contact:''}`,'/#/superadmin',true);
@@ -317,7 +317,35 @@ const server = http.createServer(async (req, res) => {
     sendPushAll('EDGEFX Admin connecté','Notifications activées sur cet appareil. Tu recevras ventes, relances et rappels ici.');
     return json(res,200,{ok:true,count:pushSubs.length});
   }
-  if (p === '/api/health') return json(res, 200, {ok:true, brevo:!!BREVO_API_KEY, sender:SENDER_EMAIL, whop:!!WHOP_API_KEY, nowpayments:!!NOWPAYMENTS_API_KEY, webhookWhop:SITE_URL+'/webhooks/whop', ipnNowpayments:SITE_URL+'/ipn/nowpayments', github:!!GH_TOKEN});
+
+  // Vérification de licence pour les produits EDGEFX externes (ex. EDGEFX Signals
+  // en location mensuelle/annuelle/achat). Réutilise les licences automatiques de
+  // la marketplace : e-mail du compte edgefx.fr + clé EDGEFX-XXXX-XXXX-XXXX.
+  // Protégé par secret partagé serveur-à-serveur, jamais utilisable depuis un navigateur.
+  if (p === '/api/licence/verify' && req.method === 'POST') {
+    const secret = process.env.LICENCE_VERIFY_SECRET || '';
+    const given = String(req.headers['x-edgefx-secret'] || '');
+    const okSecret = secret.length >= 16 && given.length === secret.length &&
+      crypto.timingSafeEqual(Buffer.from(given), Buffer.from(secret));
+    if (!okSecret) return json(res, 403, {ok:false, error:'secret invalide'});
+    const b = await readBody(req);
+    const email = String((b && b.email) || '').toLowerCase().trim();
+    const key = String((b && b.key) || '').toUpperCase().trim();
+    const product = String((b && b.product) || '').toLowerCase().trim();
+    const order = [...orders.values()].find(o =>
+      o.status === 'paid' && o.license === key &&
+      String(o.email || '').toLowerCase() === email &&
+      (!product || String(o.robot || '').toLowerCase().includes(product.replace(/^edgefx\s+/, ''))));
+    if (!order) return json(res, 403, {ok:false,
+      error:"Licence introuvable pour cet e-mail, ou produit différent. Vérifie l'e-mail de ton compte edgefx.fr et la clé dans ton espace client."});
+    if (order.expiresAt && new Date(order.expiresAt) < new Date())
+      return json(res, 403, {ok:false,
+        error:"Licence expirée le " + new Date(order.expiresAt).toLocaleDateString('fr-FR') +
+              ". Renouvelle ta location sur edgefx.fr."});
+    return json(res, 200, {ok:true, email, plan:order.plan, product:order.robot,
+      expiresAt:order.expiresAt || null});
+  }
+  if (p === '/api/health') return json(res, 200, {ok:true, brevo:!!BREVO_API_KEY, sender:SENDER_EMAIL, whop:!!WHOP_API_KEY, nowpayments:!!NOWPAYMENTS_API_KEY, webhookWhop:SITE_URL+'/webhooks/whop', ipnNowpayments:SITE_URL+'/ipn/nowpayments', github:!!GH_TOKEN, licenceVerify:!!process.env.LICENCE_VERIFY_SECRET});
   if (p === '/api/admin/status') {
     if (!isAdminToken(cookies(req).edgefx_admin)) return json(res, 401, {error:'admin requis'});
     return json(res, 200, {brevo:!!BREVO_API_KEY, sender:SENDER_EMAIL, accounts:[...accounts.entries()].map(([email,a])=>({email,...a})), emailLog:emailLog.slice(0,50), payments:{whop:!!WHOP_API_KEY,nowpayments:!!NOWPAYMENTS_API_KEY,webhookWhop:SITE_URL+'/webhooks/whop',ipnNowpayments:SITE_URL+'/ipn/nowpayments'}, orders:[...orders.values()].slice(-50), dayEndAck:siteState?siteState.dayEndAck:null, dayEndChecklist:siteState?siteState.dayEndChecklist:null, pushQuietUntil:siteState?siteState.pushQuietUntil:null});
